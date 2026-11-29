@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 import { supportedLngs } from "@src/config/languages";
-import { trackAnalyticsEvent } from "@src/db/firebase";
+import { trackAnalyticsEvent } from "@src/utils/analytics";
 
 function describeRoute(pathname) {
     const parts = pathname.split("/").filter(Boolean);

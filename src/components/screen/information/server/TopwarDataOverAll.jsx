@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
 import CompositionSearchInput from "@src/components/template/CompositionSearchInput";
-import { trackAnalyticsEvent } from "@src/db/firebase";
+import { trackAnalyticsEvent } from "@src/utils/analytics";
 import { useParamState } from "@src/hooks/useParamState";
 import { normalizeOverallSearch as normalize } from "@src/utils/normalizeOverallSearch";
 import TopwarOverallGroupView from "./TopwarOverallGroupView";
