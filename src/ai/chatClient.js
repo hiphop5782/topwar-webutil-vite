@@ -73,6 +73,7 @@ export async function requestChat({ message, language, history = [] }) {
                 ],
             }),
         });
+        if (response.status === 429) throw new Error('질문이 너무 잦습니다. 1분 뒤에 다시 시도해 주세요.');
         if (!response.ok) throw new Error(`AI 서버 요청에 실패했습니다. (${response.status})`);
         return parseChatResponse(await response.json(), { message });
     } catch (error) {

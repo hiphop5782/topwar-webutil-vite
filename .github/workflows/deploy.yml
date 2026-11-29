@@ -71,9 +71,14 @@ jobs:
           PUPPETEER_CACHE_DIR: /home/runner/.cache/puppeteer
           VITE_CITY_REWARD_API_URL: ${{ vars.VITE_CITY_REWARD_API_URL }}
           VITE_TOPWAR_DATA_WORKER_URL: ${{ vars.VITE_TOPWAR_DATA_WORKER_URL || 'https://api.progamer.info/data/topwar-json' }}
+          # AI 프록시 Worker 배포 후 Repository Variable VITE_AI_PROXY_URL을 설정하면 Ollama 직접 호출을 대체한다.
+          VITE_OLLAMA_URL: ${{ vars.VITE_AI_PROXY_URL || 'https://ax.progamer.info' }}
 
       - name: Verify vote lifecycle and archives
         run: npm run verify:vote
+
+      - name: Verify AI proxy Worker
+        run: node scripts/verify-ai-proxy.mjs
 
       - name: Verify TopWar Worker integration
         run: node scripts/verify-topwar-worker.mjs
