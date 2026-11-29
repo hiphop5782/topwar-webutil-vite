@@ -9,19 +9,16 @@
 
   <!-- Page metadata is owned by React Helmet and prerendered into HTML. -->
 
-  <!-- Google tag (G-ZGZ1GRHTM9, AdSense 연결 속성) + Google Tag Manager -->
+  <!-- Google tag (G-ZGZ1GRHTM9, AdSense 연결 속성). GTM(GTM-MKHJT6LZ)은 같은 GA4 태그만 있어 중복 수집을 막으려고 뺐다. -->
   <!-- 프리렌더 중에는 불러오지 않는다. 불러오면 동적으로 추가된 태그가 정적 HTML에 박혀 방문 시 중복 실행된다. -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     (function (w, d) {
       if (w.__PRERENDER_INJECTED && w.__PRERENDER_INJECTED.building) return;
-      var load = function (src) { var j = d.createElement('script'); j.async = true; j.src = src; d.head.appendChild(j); };
       gtag('js', new Date());
       gtag('config', 'G-ZGZ1GRHTM9');
-      load('https://www.googletagmanager.com/gtag/js?id=G-ZGZ1GRHTM9');
-      w.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-      load('https://www.googletagmanager.com/gtm.js?id=GTM-MKHJT6LZ');
+      var j = d.createElement('script'); j.async = true; j.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZGZ1GRHTM9'; d.head.appendChild(j);
     })(window, document);
   </script>
 
@@ -62,10 +59,6 @@
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
-  <!-- Google Tag Manager (noscript) -->
-  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MKHJT6LZ" height="0" width="0"
-      style="display:none;visibility:hidden"></iframe></noscript>
-  <!-- End Google Tag Manager (noscript) -->
 </body>
 
 </html>
