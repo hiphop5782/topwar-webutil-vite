@@ -8,6 +8,7 @@ import * as safety from '../src/components/screen/vote/voteSafety.js';
 import { normalizeNicknameForSearch } from '../src/utils/normalizeNicknameForSearch.js';
 import * as history from '../src/components/screen/vote/voteHistory.js';
 import * as guildScope from '../src/components/screen/vote/voteGuildScope.js';
+import * as votePassword from '../src/components/screen/vote/votePassword.js';
 
 const require = createRequire(import.meta.url);
 async function loadWithMocks(path, mocks) {
@@ -48,6 +49,7 @@ let data, writes, docError, transactionError, snapshotError, unsubscribeCalled;
 let voteExists = true, sets = [];
 let scopeRoster = null;
 const firestore = {
+    deleteField: () => 'DELETE_FIELD',
     doc: (...parts) => { if (docError) throw docError; return { roster: parts.includes('snapshots') }; },
     getDoc: async () => ({ exists: () => voteExists, data: () => data }),
     onSnapshot: (ref, next, error) => {
@@ -66,6 +68,7 @@ const { useFirebase } = await loadWithMocks('../src/hooks/useFirebase.js', {
     '@src/components/screen/vote/voteSafety': safety,
     '@src/components/screen/vote/voteHistory': history,
     '@src/components/screen/vote/voteGuildScope': guildScope,
+    '@src/components/screen/vote/votePassword': votePassword,
     '@src/services/voteArchiveRepository': { loadArchivedVote: async () => { throw new Error('not configured'); } },
 });
 const api = useFirebase();
@@ -147,6 +150,37 @@ try {
     assert.equal(sets.length, 2, 'Vote and snapshot must be written in the same transaction');
     assert.equal(sets[0].schemaVersion, 2); assert.equal(sets[0].roster, undefined);
     assert.equal(sets[1].players[0].uid, '123');
+    assert.equal(sets[0].password, undefined, 'A vote without password stays public');
+    assert.equal(sets[0].passwordHash, undefined);
+    sets = [];
+    assert.equal(await api.saveVote({ ...creating, password: 'secret' }), true);
+    assert.equal(sets[0].password, undefined, 'Plaintext passwords are never stored');
+    assert.match(sets[0].passwordHash, /^[0-9a-f]{64}$/); assert.match(sets[0].passwordSalt, /^[0-9a-f]{32}$/);
+    assert.doesNotMatch(JSON.stringify(sets), /secret/);
+    const hashed = { ...poll(), serverId: '3223', passwordHash: sets[0].passwordHash, passwordSalt: sets[0].passwordSalt, passwordIterations: sets[0].passwordIterations };
+    const alertBefore = globalThis.alert; globalThis.alert = () => {}; voteExists = true;
+    try {
+        reset(); data = structuredClone(hashed);
+        assert.equal(await api.closeVoteManually('id', 'wrong'), false); assert.equal(writes.length, 0);
+        assert.equal(await api.closeVoteManually('id', ''), false, 'Empty input never opens a protected vote');
+        assert.equal(await api.closeVoteManually('id', 'secret'), true); assert.equal(writes.at(-1).status, 'paused');
+        assert.equal(writes.at(-1).passwordHash, undefined, 'Hashed votes are not rewritten');
+        reset(); data = { ...poll(), serverId: '3223', password: 'legacy' };
+        assert.equal(await api.closeVoteManually('id', 'legacy'), true);
+        assert.equal(writes.at(-1).password, 'DELETE_FIELD', 'Legacy plaintext is removed on first admin use');
+        assert.ok(await votePassword.checkVotePassword(writes.at(-1), 'legacy'));
+        reset(); data = structuredClone(hashed);
+        data.choices[0].players = [{ uid: '1', nickname: 'one' }]; data.choices[0].currentCount = 1;
+        assert.equal(await api.deletePlayerFromVote('id', 1, 'one', 'wrong', '1'), false); assert.equal(writes.length, 0);
+        assert.equal(await api.deletePlayerFromVote('id', 1, 'one', 'secret', '1'), true); assert.equal(writes.at(-1).choices[0].players.length, 0);
+        reset(); data = structuredClone(hashed); let managed;
+        api.getVoteManager('id', 'wrong', value => { managed = value; }); await new Promise(resolve => setTimeout(resolve, 300));
+        assert.equal(managed?.error, 'FORBIDDEN');
+        api.getVoteManager('id', 'secret', value => { managed = value; }); await new Promise(resolve => setTimeout(resolve, 300));
+        assert.equal(managed?.passwordHash, hashed.passwordHash);
+    } finally { globalThis.alert = alertBefore; }
+    assert.ok(await votePassword.checkVotePassword({}, ''), 'No password means public management');
+    assert.equal(await votePassword.checkVotePassword({ password: 'a' }, 'b'), false);
     voteExists = true; sets = [];
     await assert.rejects(api.saveVote(creating), /DUPLICATE/); assert.equal(sets.length, 0);
     voteExists = false;
