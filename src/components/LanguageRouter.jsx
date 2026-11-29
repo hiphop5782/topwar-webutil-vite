@@ -113,7 +113,13 @@ function WithLanguageRouter() {
             return;
         }
 
+        let frameId = 0;
         const dispatchPrerenderReady = () => {
+            // A lazy page still loading would be captured as its placeholder; wait for the real screen.
+            if (document.querySelector("[data-route-loading]")) {
+                frameId = window.requestAnimationFrame(dispatchPrerenderReady);
+                return;
+            }
             console.log(
                 `[PRERENDER] READY 발생: ${window.location.pathname}`
             );
@@ -133,16 +139,18 @@ function WithLanguageRouter() {
         const readyKey = isServerDirectory ? "serverDirectoryReady" : "homeStatisticsReady";
         const readyEvent = isServerDirectory ? "server-directory-ready" : "home-statistics-ready";
 
+        const cancelFrame = () => window.cancelAnimationFrame(frameId);
+
         if (!isHomePage && !isServerDirectory) {
             dispatchPrerenderReady();
-            return;
+            return cancelFrame;
         }
 
         if (
             document.documentElement.dataset[readyKey] === "true"
         ) {
             dispatchPrerenderReady();
-            return;
+            return cancelFrame;
         }
 
         document.addEventListener(
@@ -152,6 +160,7 @@ function WithLanguageRouter() {
         );
 
         return () => {
+            cancelFrame();
             document.removeEventListener(
                 readyEvent,
                 dispatchPrerenderReady

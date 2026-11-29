@@ -16,21 +16,23 @@ const origin=new URL(locations[0]).origin;
 const attrs=(html,tag)=>[...html.matchAll(new RegExp('<'+tag+'\\b[^>]*>','gi'))].map(m=>Object.fromEntries([...m[0].matchAll(/([\w:-]+)=["']([^"']*)["']/g)].map(a=>[a[1].toLowerCase(),a[2]])));
 const metadata=html=>({robots:attrs(html,'meta').filter(a=>a.name==='robots'),canonical:attrs(html,'link').filter(a=>a.rel==='canonical'),alternates:attrs(html,'link').filter(a=>a.hreflang)});
 // Derive actual routes from JSX rather than maintaining a second expected list.
-const tree=parse(await fs.readFile('src/components/MainContentView.jsx','utf8'),{sourceType:'module',plugins:['jsx']});
+// Routes are plain objects in appRoutes.jsx: { path | index, element, children }.
+const tree=parse(await fs.readFile('src/components/appRoutes.jsx','utf8'),{sourceType:'module',plugins:['jsx']});
 const routes=[];
+const prop=(node,name)=>node.properties.find(p=>p.type==='ObjectProperty'&&(p.key.name||p.key.value)===name)?.value;
 function visit(node,parent='') {
  if(!node||typeof node!=='object') return;
- if(node.type==='JSXElement'&&node.openingElement.name.name==='Route') {
-  const attr=node.openingElement.attributes.find(a=>a.name?.name==='path');
-  const suffix=attr?.value?.value||'';
+ if(node.type==='ObjectExpression'&&prop(node,'element')) {
+  const suffix=prop(node,'path')?.value||'';
   const route=(parent+'/'+suffix).replace(/\/+/g,'/');
   if(suffix!=='*') routes.push(route);
-  for(const child of node.children) visit(child,route);
+  prop(node,'children')?.elements.forEach(child=>visit(child,route));
   return;
  }
  for(const value of Object.values(node)) if(Array.isArray(value)) value.forEach(v=>visit(v,parent)); else if(value&&typeof value==='object') visit(value,parent);
 }
 visit(tree);
+assert.ok(routes.length>50,'Route config not found');
 for(const route of routes) {
  const sample=route.replace(/:[^/]+/g,'test');
  assert.notEqual(getRoutePolicy('/ko'+sample).key,'notFound','Missing policy: '+route);
