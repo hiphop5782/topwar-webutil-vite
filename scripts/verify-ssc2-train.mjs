@@ -4,7 +4,7 @@ import puppeteer from "puppeteer";
 
 const baseUrl = process.env.SSC2_VERIFY_URL ?? "http://127.0.0.1:4173";
 const source = JSON.parse(await readFile(
-    new URL("../src/assets/json/ssc2/train/CQ26-S1677-2026-10-28T14-02-01-033Z.json", import.meta.url),
+    new URL("../public/data/ssc2/train/CQ26-S1677-2026-10-28T14-02-01-033Z.json", import.meta.url),
     "utf8",
 ));
 const mismatchPlayer = source.players.find(player => Number(player.serverId) === 1852);

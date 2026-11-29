@@ -13,7 +13,7 @@ const latestDate = newestFile.match(/(\d{4}-\d{2}-\d{2})(?=\.json$)/)[1];
 const oldestDate = oldestFile.match(/(\d{4}-\d{2}-\d{2})(?=\.json$)/)[1];
 async function readLatest(file) {
     const reference = Object.values(manifest.sources[file].dates).sort((left, right) => right.date.localeCompare(left.date))[0];
-    return JSON.parse(await readFile(new URL(`snapshots/${reference.id}.json`, dataDirectory), "utf8"));
+    return JSON.parse(await readFile(new URL(`../public/data/ssc2/personal/snapshots/${reference.id}.json`, import.meta.url), "utf8"));
 }
 const latest = await readLatest(newestFile);
 const oldest = await readLatest(oldestFile);

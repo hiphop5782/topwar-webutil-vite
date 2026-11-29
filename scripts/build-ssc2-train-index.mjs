@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { getPlayerNicknameSearchKeys } from "../src/utils/playerSearchIndex.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const trainDirectory = path.resolve(__dirname, "../src/assets/json/ssc2/train");
+const trainDirectory = path.resolve(__dirname, "../public/data/ssc2/train");
 const sourcePattern = /^CQ26-S\d+-.*\.json$/;
 
 function number(value) {

@@ -114,9 +114,13 @@ function WithLanguageRouter() {
         }
 
         let frameId = 0;
+        let settledFrames = 0;
         const dispatchPrerenderReady = () => {
             // A lazy page still loading would be captured as its placeholder; wait for the real screen.
-            if (document.querySelector("[data-route-loading]")) {
+            // Then wait two more frames: react-helmet writes <title>/canonical in an animation frame,
+            // and a snapshot taken before that has no canonical (the sitemap build rejects it).
+            if (document.querySelector("[data-route-loading]") || settledFrames < 2) {
+                settledFrames = document.querySelector("[data-route-loading]") ? 0 : settledFrames + 1;
                 frameId = window.requestAnimationFrame(dispatchPrerenderReady);
                 return;
             }

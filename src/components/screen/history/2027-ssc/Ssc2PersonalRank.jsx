@@ -7,10 +7,10 @@ import { TableVirtuoso } from "react-virtuoso";
 import { normalizeNicknameForSearch } from "@src/utils/normalizeNicknameForSearch";
 
 import personalDataIndex from "@src/assets/json/ssc2/personal/index.json";
+import { loadStaticJson } from "@src/utils/staticData";
 
 import "./Ssc2PersonalRank.css";
 
-const PERSONAL_DATA_MODULES = import.meta.glob("/src/assets/json/ssc2/personal/snapshots/*.json", { import: "default" });
 const PERSONAL_SEARCH_PARAM_KEYS = {
     date: "date",
     nickname: "nickname",
@@ -27,8 +27,7 @@ const snapshotPromises = new Map();
 
 async function loadSourceSnapshot(source) {
     if (!snapshotPromises.has(source.id)) {
-        const load = PERSONAL_DATA_MODULES[`/src/assets/json/ssc2/personal/snapshots/${source.id}.json`];
-        snapshotPromises.set(source.id, load().catch(error => { snapshotPromises.delete(source.id); throw error; }));
+        snapshotPromises.set(source.id, loadStaticJson(`ssc2/personal/snapshots/${source.id}.json`).catch(error => { snapshotPromises.delete(source.id); throw error; }));
     }
     return { ...await snapshotPromises.get(source.id), date: source.date };
 }

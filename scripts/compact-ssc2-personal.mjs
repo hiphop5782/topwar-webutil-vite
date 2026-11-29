@@ -4,7 +4,8 @@ import { mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises";
 
 const directory = new URL("../src/assets/json/ssc2/personal/", import.meta.url);
 const manifestUrl = new URL("index.json", directory);
-const snapshotDirectory = new URL("snapshots/", directory);
+// Snapshots are served as static files (fetched at runtime), not bundled.
+const snapshotDirectory = new URL("../public/data/ssc2/personal/snapshots/", import.meta.url);
 let manifest;
 try { manifest = JSON.parse(await readFile(manifestUrl, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
 manifest ??= { schemaVersion: 1, sources: {} };

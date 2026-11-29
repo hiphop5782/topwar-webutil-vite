@@ -1,5 +1,7 @@
 # 개인 랭킹 데이터
 
+측정 데이터(`snapshots/`)는 번들 크기를 줄이려고 `public/data/ssc2/personal/snapshots/`에 둔다. 화면이 실행 중에 fetch로 받는다. `index.json`만 이 폴더에 남는다.
+
 ## 조사한 파일 추가하기
 
 1. 조사한 JSON 파일을 이 `personal` 폴더에 넣는다.
