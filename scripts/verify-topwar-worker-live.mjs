@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 const base = "https://api.progamer.info/data/topwar-json";
-const origin = "https://www.progamer.info";
+const origin = "https://topwar.sysout.co.kr";
 async function load(path, revision, text = false) {
     const response = await fetch(`${base}/${path}${revision ? `?revision=${encodeURIComponent(revision)}` : ""}`, { headers: { Origin: origin }, signal: AbortSignal.timeout(60000) });
     assert.equal(response.status, 200, `${path}: HTTP ${response.status} ${response.status === 200 ? "" : await response.text()}`);

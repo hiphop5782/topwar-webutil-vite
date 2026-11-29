@@ -3,7 +3,7 @@ import path from 'node:path';
 import { loadEnv } from 'vite';
 import { prerenderRoutes } from '../src/config/prerenderRoutes.js';
 const env = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), '');
-const rawOrigin = env.VITE_PUBLIC_URL || 'https://www.progamer.info';
+const rawOrigin = env.VITE_PUBLIC_URL || 'https://topwar.sysout.co.kr';
 const origin = new URL(rawOrigin.startsWith('//') ? 'https:' + rawOrigin : rawOrigin).origin;
 await copyFile('dist/ko/index.html', 'dist/index.html');
 for (const route of prerenderRoutes.filter(route => route !== '/')) {

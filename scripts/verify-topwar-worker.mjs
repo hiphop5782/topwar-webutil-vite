@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import worker from "../workers/topwar-data/worker.js";
 
-const origin = "https://www.progamer.info";
+const origin = "https://topwar.sysout.co.kr";
 const endpoint = "https://worker.example";
 const sha = "a".repeat(40);
 const previous = "b".repeat(40);

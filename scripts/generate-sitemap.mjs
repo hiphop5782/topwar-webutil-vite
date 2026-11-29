@@ -22,9 +22,9 @@ const env = loadEnv(
 );
 
 const publicUrl =
-    (env.VITE_PUBLIC_URL || "https://www.progamer.info").startsWith("//")
+    (env.VITE_PUBLIC_URL || "https://topwar.sysout.co.kr").startsWith("//")
         ? `https:${env.VITE_PUBLIC_URL}`
-        : (env.VITE_PUBLIC_URL || "https://www.progamer.info");
+        : (env.VITE_PUBLIC_URL || "https://topwar.sysout.co.kr");
 
 const SITE_ORIGIN =
     new URL(publicUrl).origin;

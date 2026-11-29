@@ -1,5 +1,5 @@
 const DEFAULT_SITE_ORIGIN =
-    "https://www.progamer.info";
+    "https://topwar.sysout.co.kr";
 
 function resolveSiteOrigin() {
     const publicUrl =
@@ -7,8 +7,8 @@ function resolveSiteOrigin() {
         DEFAULT_SITE_ORIGIN;
 
     /*
-     * //www.progamer.info 형태를
-     * https://www.progamer.info로 변환
+     * //topwar.sysout.co.kr 형태를
+     * https://topwar.sysout.co.kr로 변환
      */
     const absoluteUrl =
         publicUrl.startsWith("//")
@@ -26,7 +26,7 @@ export const SITE_ORIGIN =
  *
  * /en/information/data
  * →
- * https://www.progamer.info/en/information/data/
+ * https://topwar.sysout.co.kr/en/information/data/
  */
 export function createSiteUrl(pathname) {
     const normalizedPath =

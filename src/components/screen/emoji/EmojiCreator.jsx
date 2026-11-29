@@ -26,7 +26,7 @@ import "./EmojiCreator.css";
 
 const RAW_SITE_ORIGIN =
     import.meta.env.VITE_PUBLIC_URL ||
-    "https://www.progamer.info";
+    "https://topwar.sysout.co.kr";
 
 const SITE_ORIGIN = RAW_SITE_ORIGIN.startsWith("//")
     ? `https:${RAW_SITE_ORIGIN}`
