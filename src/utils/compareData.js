@@ -122,7 +122,7 @@ export function buildComparisonEntities(document, type) {
         const id = type === 'servers' ? String(server) : guildComparisonId(server, guildId);
         if (!entities.has(id)) {
             const name = type === 'servers' ? `s${server}` : [player.allianceTag ? `[${player.allianceTag}]` : '', player.allianceName].filter(Boolean).join(' ') || String(guildId);
-            entities.set(id, { id, name, server, detail: type === 'guilds' ? String(guildId) : '', observedAt: null, earliestAt: null, metrics: { players: 0, knownPower: 0, totalPower: null, averagePower: null, maxPower: null, guilds: 0 }, guildIds: new Set(), leaders: [], search: normalizeComparisonSearch(`${name} ${server} ${guildId || ''}`) });
+            entities.set(id, { id, name, server, detail: type === 'guilds' ? String(guildId) : '', tag: player.allianceTag || '', allianceName: player.allianceName || '', observedAt: null, earliestAt: null, metrics: { players: 0, knownPower: 0, totalPower: null, averagePower: null, maxPower: null, guilds: 0 }, guildIds: new Set(), leaders: [], search: normalizeComparisonSearch(`${name} ${server} ${guildId || ''}`) });
         }
         const group = entities.get(id);
         group.metrics.players++;

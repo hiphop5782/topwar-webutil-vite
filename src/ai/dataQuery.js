@@ -1,4 +1,4 @@
-import { comparableServerIds, comparisonPathForTargets, coverageRatio, coverageRatioLimit, defaultComparisonPeriod, freshnessCutoff, splitByFreshness } from '../utils/compareData.js';
+import { buildComparisonEntities, comparableServerIds, compareServerPopulation, comparisonPathForTargets, coverageRatio, defaultComparisonPeriod, defaultServerScope, freshnessCutoff, powerVerdict, splitByFreshness } from '../utils/compareData.js';
 
 export const queryKinds = ['player_summary', 'player_compare', 'guild_compare', 'server_summary', 'server_compare', 'server_history'];
 export const dataQuerySchema = {
@@ -51,12 +51,6 @@ function ambiguity(label, candidates) {
     return { text: `${label} 대상을 하나로 특정하지 못했습니다. 서버 번호와 정확한 이름 또는 ID를 함께 알려주세요.`, columns: ['대상', '서버', 'ID'], rows: candidates.slice(0, 8).map(item => [item.name, item.server, item.uid]), notes: [`후보 ${candidates.length}개 중 최대 8개 표시`], links: [] };
 }
 
-function statistics(players) {
-    const powers = players.map(numericPower).filter(value => value !== null);
-    const total = powers.reduce((sum, value) => sum + value, 0);
-    return [players.length, powers.length, powers.length ? total : null, powers.length ? total / powers.length : null, powers.length ? powers.reduce((max, value) => Math.max(max, value), 0) : null];
-}
-
 // comparableIds: servers allowed in comparisons (season 5 and champion); summaries are not restricted.
 export function querySnapshot(document, plan, comparableIds = null) {
     validateDataQuery(plan);
@@ -90,32 +84,37 @@ export function querySnapshot(document, plan, comparableIds = null) {
         if (old.length) base.notes.push(`${old.map(player => player.nickname || player.uid).join(', ')}: 최근 ${defaultComparisonPeriod}일보다 오래된 조사 기록입니다. 현재 상태와 다를 수 있습니다.`);
         return { ...base, text: plan.kind === 'player_compare' ? '유저별 최신 수집 정보를 비교했습니다.' : '유저의 최신 수집 정보입니다.', columns: ['닉네임', 'UID', '서버', '길드', '레벨', '전투력', '조사 시각'], rows: resolved.map(player => [player.nickname || '-', String(player.uid), player.server, `[${player.allianceTag || '-'}] ${player.allianceName || ''}`, player.level ?? '미수집', displayNumber(numericPower(player)), player.observedAt || '미수집']), links: resolved.map(player => ({ label: `${player.nickname || player.uid} 상세`, path: `/information/data/player-detail?nickname=${encodeURIComponent(player.nickname || '')}` })), context: { ...plan, targets: resolved.map(player => ({ name: player.nickname || '', uid: String(player.uid), server: Number(player.server) })) } };
     }
+    // Servers and guilds are aggregated by compareData.js, the same code the comparison page uses.
     const guild = plan.kind === 'guild_compare';
-    const groupId = player => guild ? `${player.server}|${player.allianceId && String(player.allianceId) !== '0' ? player.allianceId : player.allianceTag || player.allianceName}` : String(player.server);
-    const groups = new Map();
-    for (const player of players) {
-        if (guild && !player.allianceTag && !player.allianceName) continue;
-        if (restricted && !comparableIds.has(Number(player.server))) continue;
-        const id = groupId(player);
-        if (!groups.has(id)) groups.set(id, { id, server: Number(player.server), uid: guild && player.allianceId && String(player.allianceId) !== '0' ? String(player.allianceId) : '', name: guild ? `[${player.allianceTag || '-'}] ${player.allianceName || ''}` : `s${player.server}`, tag: player.allianceTag, fullName: player.allianceName, players: [] });
-        groups.get(id).players.push(player);
-    }
+    const type = guild ? 'guilds' : 'servers';
+    const compare = plan.kind.endsWith('_compare');
+    const scope = compare && !guild ? defaultServerScope : 'all';
     const blocked = restricted && plan.targets.find(target => target.server && !comparableIds.has(target.server));
     if (blocked) return { ...base, ...ineligible(blocked.server) };
+    const pool = { players: restricted ? players.filter(player => comparableIds.has(Number(player.server))) : players };
+    const entities = buildComparisonEntities(pool, type);
     for (const target of plan.targets) {
-        const scope = [...groups.values()].filter(group => !target.server || group.server === target.server);
-        const matches = plan.kind === 'guild_compare' ? scope.filter(group => target.uid ? group.uid === target.uid : [group.name, group.tag, group.fullName, `[${group.tag}]`].some(value => normalize(value) === normalize(target.name))) : scope;
+        const candidates = [...entities.values()].filter(entity => !target.server || entity.server === target.server);
+        const matches = guild ? candidates.filter(entity => target.uid ? entity.detail === target.uid : [entity.name, entity.tag, entity.allianceName, entity.tag && `[${entity.tag}]`].some(value => value && normalize(value) === normalize(target.name))) : candidates;
         if (!matches.length) return { ...base, text: `${target.name || `s${target.server}`}: ${target.server && stale.some(player => Number(player.server) === target.server) ? `최근 ${defaultComparisonPeriod}일 안에 조사된 기록이 없습니다. 그보다 오래된 기록만 있습니다.` : '최신 수집 데이터에서 찾지 못했습니다. 서버 번호와 길드 태그를 확인해 주세요.'}`, columns: [], rows: [] };
-        if (matches.length !== 1) return { ...base, ...ambiguity(target.name, matches) };
-        resolved.push(matches[0]);
+        if (matches.length !== 1) return { ...base, ...ambiguity(target.name, matches.map(entity => ({ name: entity.name, server: entity.server, uid: entity.detail }))) };
+        resolved.push(guild ? matches[0] : { ...matches[0], ...compareServerPopulation(pool, matches[0].server, scope) });
     }
-    if (new Set(resolved.map(group => group.id)).size !== resolved.length) throw new Error('같은 대상이 중복 선택됐습니다.');
-    const staleCounts = resolved.map(group => new Set(stale.filter(player => groupId(player) === group.id).map(player => String(player.uid))).size);
-    if (staleCounts.some(Boolean)) base.notes.push(`최근 ${defaultComparisonPeriod}일 안에 조사된 기록만 집계했습니다. 이전 기록 제외: ${resolved.map((group, index) => `${group.name} ${staleCounts[index]}명`).join(', ')}.`);
-    const known = resolved.map(group => statistics(group.players)[1]);
-    const ratio = coverageRatio(Math.min(...known), Math.max(...known));
-    if (plan.kind.endsWith('_compare') && (ratio === null || ratio >= coverageRatioLimit)) base.notes.push(`전투력 수집 인원이 ${ratio === null ? '한쪽에 없어' : `최대 ${ratio.toFixed(1)}배 차이 나서`} 전투력 합계는 실제 전력보다 수집량을 반영합니다. 평균 전투력이나 비교 페이지의 Top 범위로 판단해 주세요.`);
-    return { ...base, text: plan.kind === 'server_summary' ? '서버의 최신 수집 표본을 요약했습니다.' : '동일한 최신 통합 스냅샷에서 수집 표본을 비교했습니다.', columns: ['대상', '서버', '수집 인원', '전투력 수집 인원', '전투력 합계', '평균 전투력', '최대 전투력'], rows: resolved.map(group => [group.name, group.server, ...statistics(group.players).map(displayNumber)]), links: resolved.map(group => ({ label: `${group.name} 상세`, path: `/information/data/overall?view=${plan.kind === 'guild_compare' ? 'alliances' : 'servers'}&server=${group.server}${plan.kind === 'guild_compare' ? `&alliance=${encodeURIComponent(group.tag || group.fullName)}` : ''}` })), context: { ...plan, targets: resolved.map(group => ({ name: plan.kind === 'guild_compare' ? group.tag || group.fullName : '', uid: group.uid, server: group.server })) } };
+    if (new Set(resolved.map(entity => entity.id)).size !== resolved.length) throw new Error('같은 대상이 중복 선택됐습니다.');
+    const staleEntities = buildComparisonEntities({ players: stale }, type);
+    const staleCounts = resolved.map(entity => staleEntities.get(entity.id)?.metrics.players ?? 0);
+    if (staleCounts.some(Boolean)) base.notes.push(`최근 ${defaultComparisonPeriod}일 안에 조사된 기록만 집계했습니다. 이전 기록 제외: ${resolved.map((entity, index) => `${entity.name} ${staleCounts[index]}명`).join(', ')}.`);
+    const scopeLabel = scope === 'all' ? '' : `Top${scope} 기준 `;
+    let text = plan.kind === 'server_summary' ? '서버의 최근 수집 표본을 요약했습니다.' : `${scopeLabel}수집 표본을 비교했습니다.`;
+    if (compare && resolved.length === 2) {
+        const [a, b] = resolved;
+        const { winner, reason } = powerVerdict(type, a, b, scope);
+        const ratio = coverageRatio(a.metrics.knownPower, b.metrics.knownPower);
+        text = winner === 'a' || winner === 'b' ? `${scopeLabel}전투력 합계는 ${(winner === 'a' ? a : b).name} 우세입니다.` : winner === 'tie' ? `${scopeLabel}전투력 합계가 같습니다.` : reason === 'sample' ? `판정 보류: 전투력 수집 인원이 ${scope}명보다 적은 서버가 있어 같은 기준으로 비교할 수 없습니다.` : reason === 'coverage' ? `판정 보류: 전투력 수집 인원이 ${ratio === null ? '한쪽에 없어' : `${ratio.toFixed(1)}배 차이 나서`} 합계는 실제 전력보다 수집량을 반영합니다. 평균 전투력을 참고해 주세요.` : '판단할 데이터가 부족합니다.';
+    } else if (compare && scope !== 'all' && resolved.some(entity => entity.metrics.knownPower < Number(scope))) base.notes.push(`전투력 수집 인원이 ${scope}명보다 적은 서버가 있어 같은 기준의 비교가 아닙니다.`);
+    const metricKeys = guild ? ['players', 'knownPower', 'totalPower', 'averagePower', 'maxPower'] : compare ? ['knownPower', 'totalPower', 'averagePower', 'medianPower', 'maxPower'] : ['players', 'knownPower', 'totalPower', 'averagePower', 'medianPower', 'maxPower'];
+    const metricLabels = { players: '수집 인원', knownPower: scope === 'all' ? '전투력 수집 인원' : `Top${scope} 인원`, totalPower: '전투력 합계', averagePower: '평균 전투력', medianPower: '중앙값 전투력', maxPower: '최대 전투력' };
+    return { ...base, text, columns: ['대상', '서버', ...metricKeys.map(key => metricLabels[key])], rows: resolved.map(entity => [entity.name, entity.server, ...metricKeys.map(key => displayNumber(entity.metrics[key]))]), links: resolved.map(entity => ({ label: `${entity.name} 상세`, path: `/information/data/overall?view=${guild ? 'alliances' : 'servers'}&server=${entity.server}${guild ? `&alliance=${encodeURIComponent(entity.tag || entity.allianceName || entity.detail)}` : ''}` })), context: { ...plan, targets: resolved.map(entity => ({ name: guild ? entity.tag || entity.allianceName || '' : '', uid: guild ? entity.detail : '', server: entity.server })) } };
 }
 
 export function summarizeServerHistory(plan, files, results) {
