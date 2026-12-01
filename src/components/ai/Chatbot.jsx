@@ -35,7 +35,7 @@ export default function Chatbot() {
     const [messages, setMessages] = useState([
         {
             role: "assistant",
-            text: "유저·길드·서버 비교, 유저·서버 요약과 서버 이동 이력을 조회할 수 있습니다. 예: ‘3223과 1677 서버 비교해줘’",
+            text: "유저·길드·서버 비교, 유저·서버 요약과 서버 이동 이력을 조회할 수 있습니다. 예: ‘3223과 1677 서버 비교해줘’ (비교는 5시즌·챔피언 시즌 서버만)",
         },
     ]);
 

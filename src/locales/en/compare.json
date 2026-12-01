@@ -1,6 +1,8 @@
 {
     "title": "Compare",
     "description": "Put two subjects side by side and explore differences in collected data.",
+    "eligibility": "Only season 5 and Champion Season servers are compared. Newer servers are still growing and are excluded.",
+    "ineligible": "The selected target is not on a season 5 or Champion Season server, so it cannot be compared.",
     "share": "Share",
     "copied": "Comparison link copied.",
     "copyFallback": "Copy the address below.",

@@ -20,6 +20,17 @@ assert(freshResult.notes.some(note => /s3223 1명/.test(note)));
 assert.match(querySnapshot(withOld, plan('server_summary', [target(3225)])).text, /오래된 기록만/);
 assert(querySnapshot(withOld, plan('player_summary', [target(0, '', '9')])).notes.some(note => /오래된 조사 기록/.test(note)));
 assert.equal(querySnapshot(document, plan('server_compare', [target(3223), { ...target(3224) }])).notes.length, 2);
+// Comparisons are limited to season 5 / champion servers; summaries are not.
+const eligible = new Set([3223]);
+assert.match(querySnapshot(document, servers, eligible).text, /s3224: 5시즌·챔피언/);
+assert.match(querySnapshot(document, plan('player_compare', [target(0, '', '1'), target(0, '', '3')]), eligible).text, /s3224: 5시즌/);
+assert.match(querySnapshot(document, plan('guild_compare', [target(0, 'AAA'), target(3224, 'BBB')]), eligible).text, /s3224: 5시즌/);
+// AAA also exists on 3224; once that server is excluded both targets resolve to the 3223 guild.
+assert.throws(() => querySnapshot(document, plan('guild_compare', [target(0, 'AAA'), target(3223, 'AAA')]), eligible), /중복/);
+assert.equal(querySnapshot(document, plan('server_summary', [target(3224)]), eligible).rows.length, 1);
+const compareRepository = { loadOverallLatest: async () => document, loadServerDirectory: async () => ({ seasons: { S5: { servers: [3223] }, 'Champion Season': { servers: [3224] } } }) };
+assert.equal((await executeDataQuery(servers, compareRepository)).rows.length, 2);
+assert.match((await executeDataQuery(servers, { ...compareRepository, loadServerDirectory: async () => ({ seasons: { S5: { servers: [3223] } } }) })).text, /s3224: 5시즌/);
 assert.equal(querySnapshot(document, plan('server_summary', [target(3223)])).rows.length, 1);
 assert.equal(querySnapshot(document, plan('player_summary', [target(0, 'Alpha')])).rows.length, 2);
 assert.equal(querySnapshot(document, plan('player_summary', [target(3223, 'Alpha')])).context.targets[0].uid, '1');

@@ -7,6 +7,16 @@ export const defaultComparisonPeriod = '30';
 export const coverageRatioLimit = 1.5;
 
 // Records are scanned at different times (some back to 2022); keep only those observed within `period` days of the snapshot.
+// Newer servers are still growing, so comparisons only cover season 5 and champion servers (keys from servers/servers-object.json).
+export const comparableSeasons = ['S5', 'Champion Season'];
+export function comparableServerIds(directory) {
+    return new Set(comparableSeasons.flatMap(name => directory?.seasons?.[name]?.servers ?? []).map(Number));
+}
+
+export function onlyComparableServers(document, serverIds) {
+    return document ? { ...document, players: (document.players ?? []).filter(player => serverIds.has(Number(player.server))) } : document;
+}
+
 export function freshnessCutoff(document, period = defaultComparisonPeriod) {
     if (period === 'all') return null;
     return (Date.parse(document?.sourceUpdatedAt || document?.generatedAt) || Date.now()) - Number(period) * 86400000;

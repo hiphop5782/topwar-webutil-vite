@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer';
-import { buildComparisonEntities, comparisonDifference, comparisonPathForTargets, guildComparisonId, compareServerPopulation, compareKartzServer, serverComparisonScopes, comparisonAdvantage, kartzAdvantage, splitByFreshness, powerVerdict } from '../src/utils/compareData.js';
+import { buildComparisonEntities, comparisonDifference, comparisonPathForTargets, guildComparisonId, compareServerPopulation, compareKartzServer, serverComparisonScopes, comparisonAdvantage, kartzAdvantage, splitByFreshness, powerVerdict, comparableServerIds, onlyComparableServers } from '../src/utils/compareData.js';
 
 assert.equal(comparisonAdvantage('power', 100, 200), 'b');
 assert.equal(comparisonAdvantage('kartzBestRank', 10, 20), 'a');
@@ -19,7 +19,10 @@ const fixture = { sourceUpdatedAt: '2026-11-27T00:00:00Z', players: [
 ] };
 const servers = buildComparisonEntities(fixture, 'servers');
 // Records older than the period are excluded from groups; a target with only old records is reported, not compared.
-const pageFixture = { ...fixture, players: [...fixture.players, { uid: 'TEST_OLD', nickname: 'TEST_OLD', server: 99001, power: 5000, level: 99, observedAt: '2025-01-01T00:00:00Z' }, { uid: 'TEST_GONE', nickname: 'TEST_GONE', server: 99003, power: 10, observedAt: '2024-01-01T00:00:00Z' }] };
+const pageFixture = { ...fixture, players: [...fixture.players, { uid: 'TEST_OLD', nickname: 'TEST_OLD', server: 99001, power: 5000, level: 99, observedAt: '2025-01-01T00:00:00Z' }, { uid: 'TEST_GONE', nickname: 'TEST_GONE', server: 99003, power: 10, observedAt: '2024-01-01T00:00:00Z' }, { uid: 'TEST_NEW', nickname: 'TEST_NEW', server: 99004, power: 999999, observedAt: '2026-11-26T00:00:00Z' }] };
+const directoryFixture = { seasons: { S5: { servers: [99001] }, 'Champion Season': { servers: [99002, 99003] }, S1: { servers: [99004] } } };
+assert.deepEqual([...comparableServerIds(directoryFixture)], [99001, 99002, 99003]);
+assert.equal(onlyComparableServers(pageFixture, comparableServerIds(directoryFixture)).players.some(player => player.uid === 'TEST_NEW'), false);
 const split = splitByFreshness(pageFixture, '30');
 assert.deepEqual(split.stale.map(player => player.uid), ['TEST_OLD', 'TEST_GONE']);
 assert.equal(split.cutoff, '2026-10-28T00:00:00.000Z');
@@ -65,7 +68,7 @@ try {
     await page.setRequestInterception(true);
     page.on('request', request => {
         if (!request.url().includes('/data/topwar-json/')) return void request.continue();
-        const data = request.url().includes('overall/latest.json') ? pageFixture : request.url().includes('kartz/history/') ? kartzFixture : { revision: 'test', datasets: { kartz: { historyMonths: ['2026-11', '2026-10'] } } };
+        const data = request.url().includes('overall/latest.json') ? pageFixture : request.url().includes('servers/servers-object.json') ? directoryFixture : request.url().includes('kartz/history/') ? kartzFixture : { revision: 'test', datasets: { kartz: { historyMonths: ['2026-11', '2026-10'] } } };
         void request.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(data) });
     });
     await page.goto('http://localhost:5656/ko/simulation/compare/?type=players&left=TEST_A&right=TEST_B');
@@ -123,6 +126,13 @@ try {
     await page.click('[data-control="period"] button:last-child');
     await page.waitForSelector('.compare-results');
     assert.equal(new URL(page.url()).searchParams.get('period'), 'all');
+    await page.goto('http://localhost:5656/ko/simulation/compare/?type=servers&left=99004&right=99002');
+    await page.waitForSelector('[data-status="ineligible"]');
+    assert.equal(await page.$('.compare-results'), null);
+    await page.locator('#compare-search-a').fill('99004');
+    await page.waitForSelector('.compare-picker--a .compare-search-results p');
+    await page.goto('http://localhost:5656/ko/simulation/compare/?type=players&left=TEST_NEW&right=TEST_B');
+    await page.waitForSelector('[data-status="ineligible"]');
     await page.goto('http://localhost:5656/ko/simulation/compare/?type=players&left=TEST_OLD&right=TEST_B');
     await page.waitForSelector('[data-note="stale-player"]');
     await page.goto('http://localhost:5656/en/simulation/compare/?type=players&left=missing&right=TEST_B');

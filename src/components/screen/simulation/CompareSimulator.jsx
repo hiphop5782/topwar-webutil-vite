@@ -2,8 +2,8 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FaArrowRightArrowLeft, FaCheck, FaMagnifyingGlass, FaShareNodes, FaXmark } from 'react-icons/fa6';
-import { loadOverallLatest, listKartzHistoryFiles, loadDataFile } from '@src/services/topwarDataRepository';
-import { buildComparisonEntities, comparisonDifference, comparisonTypes, normalizeComparisonSearch, compareServerPopulation, compareKartzServer, serverComparisonScopes, defaultServerScope, comparisonPeriods, defaultComparisonPeriod, splitByFreshness, freshnessCutoff, powerVerdict, coverageRatio, comparisonAdvantage, kartzAdvantage } from '@src/utils/compareData';
+import { loadOverallLatest, loadServerDirectory, listKartzHistoryFiles, loadDataFile } from '@src/services/topwarDataRepository';
+import { buildComparisonEntities, comparisonDifference, comparisonTypes, normalizeComparisonSearch, compareServerPopulation, compareKartzServer, serverComparisonScopes, defaultServerScope, comparisonPeriods, defaultComparisonPeriod, splitByFreshness, freshnessCutoff, comparableServerIds, onlyComparableServers, powerVerdict, coverageRatio, comparisonAdvantage, kartzAdvantage } from '@src/utils/compareData';
 import './CompareSimulator.css';
 
 function TargetPicker({ side, selected, otherId, entities, onSelect, t }) {
@@ -38,7 +38,7 @@ export default function CompareSimulator() {
     const { t, i18n } = useTranslation('compare');
     const [params, setParams] = useSearchParams();
     const type = comparisonTypes.includes(params.get('type')) ? params.get('type') : 'players';
-    const [document, setDocument] = useState(null);
+    const [source, setSource] = useState(null);
     const [error, setError] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [shareStatus, setShareStatus] = useState('');
@@ -72,14 +72,17 @@ export default function CompareSimulator() {
     useEffect(() => {
         let active = true;
         setError(false);
-        loadOverallLatest().then(data => {
+        Promise.all([loadOverallLatest(), loadServerDirectory()]).then(([data, directory]) => {
             if (!Array.isArray(data?.players)) throw new Error('Invalid player snapshot');
-            if (active) setDocument(data);
+            const serverIds = comparableServerIds(directory);
+            if (!serverIds.size) throw new Error('No comparable servers in the server directory');
+            if (active) setSource({ data, serverIds });
         }).catch(() => { if (active) setError(true); });
         return () => { active = false; };
     }, [attempt]);
     useEffect(() => { setShareStatus(''); }, [params]);
     // Groups only count recently observed players; a single player is still searchable and flagged when old.
+    const document = useMemo(() => source && onlyComparableServers(source.data, source.serverIds), [source]);
     const fresh = useMemo(() => splitByFreshness(document, type === 'players' ? 'all' : period), [document, type, period]);
     const entities = useMemo(() => buildComparisonEntities({ players: fresh.recent }, type), [fresh, type]);
     const staleEntities = useMemo(() => type === 'players' ? new Map() : buildComparisonEntities({ players: fresh.stale }, type), [fresh, type]);
@@ -95,8 +98,11 @@ export default function CompareSimulator() {
     const right = enrich(selectedRight, 1);
     const ready = left && right && left.id !== right.id;
     const missingSides = document ? ['left', 'right'].filter(side => params.get(side) && !entities.has(params.get(side))) : [];
-    const staleOnly = missingSides.length > 0 && missingSides.every(side => staleEntities.has(params.get(side)));
-    const invalid = missingSides.length > 0 && !staleOnly;
+    // A target from a newer server is excluded on purpose; say so instead of calling the link broken.
+    const targetServer = id => type === 'servers' ? Number(id) : type === 'guilds' ? (() => { try { return Number(JSON.parse(id)[0]); } catch { return null; } })() : Number(source?.data.players.find(player => String(player.uid) === id)?.server);
+    const ineligible = missingSides.some(side => { const server = targetServer(params.get(side)); return Number.isInteger(server) && server > 0 && !source.serverIds.has(server); });
+    const staleOnly = !ineligible && missingSides.length > 0 && missingSides.every(side => staleEntities.has(params.get(side)));
+    const invalid = missingSides.length > 0 && !staleOnly && !ineligible;
     const formatter = useMemo(() => new Intl.NumberFormat(i18n.resolvedLanguage || 'ko', { maximumFractionDigits: 2 }), [i18n.resolvedLanguage]);
     const format = value => value == null ? t('missing') : formatter.format(value);
     const date = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString(i18n.resolvedLanguage || 'ko') : t('missing');
@@ -117,6 +123,7 @@ export default function CompareSimulator() {
     return <main className="compare-simulator">
         <header className="compare-header"><div><p className="compare-eyebrow">TOPWAR · COMPARE</p><h1>{t('title')}</h1><p>{t('description')}</p></div><button type="button" className="compare-share" onClick={share} disabled={!ready}><FaShareNodes aria-hidden="true" />{t('share')}</button></header>
         {shareStatus && <div role="status" className="compare-status">{t(shareStatus)}{shareStatus === 'copyFallback' && <input aria-label={t('share')} readOnly value={window.location.href} onFocus={event => event.target.select()} />}</div>}
+        <p className="compare-eligibility">{t('eligibility')}</p>
         <nav className="compare-tabs" aria-label={t('type')}>
             {comparisonTypes.map(item => <button key={item} type="button" aria-pressed={type === item} onClick={() => { if (type !== item) setParams({ type: item }); }}>{t(`types.${item}`)}</button>)}
         </nav>
@@ -131,6 +138,7 @@ export default function CompareSimulator() {
         </section>}
         {error ? <div role="alert" className="compare-empty"><p>{t('loadError')}</p><button type="button" className="btn btn-outline-primary" onClick={() => setAttempt(value => value + 1)}>{t('retry')}</button></div> : !document ? <div role="status" className="compare-empty">{t('loading')}</div> : <>
             {invalid && <p role="status" className="compare-status">{t('invalid')}</p>}
+            {ineligible && <p role="status" className="compare-status" data-status="ineligible">{t('ineligible')}</p>}
             {staleOnly && <p role="status" className="compare-status" data-status="stale-only">{t('staleOnly', { count: Number(period) })}</p>}
             {left && right && left.id === right.id && <p role="status" className="compare-status">{t('duplicate')}</p>}
             <div className="compare-selectors">

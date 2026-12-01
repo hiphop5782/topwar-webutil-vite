@@ -1,4 +1,4 @@
-import { comparisonPathForTargets, coverageRatio, coverageRatioLimit, defaultComparisonPeriod, freshnessCutoff, splitByFreshness } from '../utils/compareData.js';
+import { comparableServerIds, comparisonPathForTargets, coverageRatio, coverageRatioLimit, defaultComparisonPeriod, freshnessCutoff, splitByFreshness } from '../utils/compareData.js';
 
 export const queryKinds = ['player_summary', 'player_compare', 'guild_compare', 'server_summary', 'server_compare', 'server_history'];
 export const dataQuerySchema = {
@@ -57,7 +57,8 @@ function statistics(players) {
     return [players.length, powers.length, powers.length ? total : null, powers.length ? total / powers.length : null, powers.length ? powers.reduce((max, value) => Math.max(max, value), 0) : null];
 }
 
-export function querySnapshot(document, plan) {
+// comparableIds: servers allowed in comparisons (season 5 and champion); summaries are not restricted.
+export function querySnapshot(document, plan, comparableIds = null) {
     validateDataQuery(plan);
     if (!Array.isArray(document?.players)) throw new Error('통합 데이터 형식이 올바르지 않습니다.');
     // Groups use the same recent-records window as the comparison page so both show the same numbers.
@@ -69,6 +70,8 @@ export function querySnapshot(document, plan) {
         seen.add(String(player.uid));
         return true;
     });
+    const restricted = comparableIds && plan.kind.endsWith('_compare');
+    const ineligible = server => ({ text: `s${server}: 5시즌·챔피언 시즌 서버만 비교할 수 있습니다. 그 이후 개설된 서버는 아직 성장 중이라 비교에서 제외합니다.`, columns: [], rows: [] });
     const base = { notes: [sourceNote], sources: [{ label: '통합 플레이어 스냅샷', path: 'overall/latest.json', at: document.sourceUpdatedAt || document.generatedAt || null }], links: [] };
     const resolved = [];
     if (plan.kind.startsWith('player_')) {
@@ -78,6 +81,7 @@ export function querySnapshot(document, plan) {
             if (!matches.length && !target.uid) matches = scope.filter(player => normalize(player.nickname).includes(normalize(target.name)));
             if (!matches.length) return { ...base, text: `${target.name || target.uid}: 최신 수집 데이터에서 찾지 못했습니다. UID 또는 현재 닉네임을 확인해 주세요.`, columns: [], rows: [] };
             if (matches.length !== 1) return { ...base, ...ambiguity(target.name, matches.map(player => ({ name: player.nickname, server: player.server, uid: player.uid }))) };
+            if (restricted && !comparableIds.has(Number(matches[0].server))) return { ...base, ...ineligible(matches[0].server) };
             resolved.push(matches[0]);
         }
         if (new Set(resolved.map(player => String(player.uid))).size !== resolved.length) throw new Error('같은 유저가 중복 선택됐습니다. 다른 비교 대상을 알려주세요.');
@@ -91,10 +95,13 @@ export function querySnapshot(document, plan) {
     const groups = new Map();
     for (const player of players) {
         if (guild && !player.allianceTag && !player.allianceName) continue;
+        if (restricted && !comparableIds.has(Number(player.server))) continue;
         const id = groupId(player);
         if (!groups.has(id)) groups.set(id, { id, server: Number(player.server), uid: guild && player.allianceId && String(player.allianceId) !== '0' ? String(player.allianceId) : '', name: guild ? `[${player.allianceTag || '-'}] ${player.allianceName || ''}` : `s${player.server}`, tag: player.allianceTag, fullName: player.allianceName, players: [] });
         groups.get(id).players.push(player);
     }
+    const blocked = restricted && plan.targets.find(target => target.server && !comparableIds.has(target.server));
+    if (blocked) return { ...base, ...ineligible(blocked.server) };
     for (const target of plan.targets) {
         const scope = [...groups.values()].filter(group => !target.server || group.server === target.server);
         const matches = plan.kind === 'guild_compare' ? scope.filter(group => target.uid ? group.uid === target.uid : [group.name, group.tag, group.fullName, `[${group.tag}]`].some(value => normalize(value) === normalize(target.name))) : scope;
@@ -141,7 +148,8 @@ export async function executeDataQuery(input, repository, progress = () => {}) {
     const plan = validateDataQuery(input);
     progress('데이터를 조회하고 있습니다…');
     if (plan.kind !== 'server_history') {
-        const result = querySnapshot(await repository.loadOverallLatest(), plan);
+        const [document, directory] = await Promise.all([repository.loadOverallLatest(), plan.kind.endsWith('_compare') ? repository.loadServerDirectory() : null]);
+        const result = querySnapshot(document, plan, directory ? comparableServerIds(directory) : null);
         const comparisonPath = comparisonPathForTargets(result.context?.kind, result.context?.targets);
         if (comparisonPath) result.links.unshift({ label: '비교 전용 페이지 열기', path: comparisonPath });
         return result;
