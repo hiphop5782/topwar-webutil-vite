@@ -60,7 +60,7 @@
     "notice": "Collected samples do not represent the full server population or predict battle outcomes. Observation times may differ. Missing power is not zero; averages include only players with collected power. Shared links open the latest available data.",
     "scope": "Server comparison scope",
     "all": "All",
-    "scopeHint": "Ranked by collected power per server; UID breaks ties. Missing power is excluded from Top groups. Smaller samples use available players. Power, level and alliance counts below reflect this scope.",
+    "scopeHint": "Compares the top N players by collected power on each server; UID breaks ties and missing power is excluded. If either side has fewer than N players, no leader is declared. Power, level and alliance counts below reflect this scope.",
     "kartz": "Kartz period",
     "kartzHint": "Kartz uses the whole server ranking for the selected period, independent of the Top scope. Absence from rankings does not mean non-participation. Lower best rank is better.",
     "kartzError": "Could not load Kartz data.",
@@ -80,6 +80,18 @@
         "available": "{{count}} of 3 metrics available",
         "notice": "Based on collected records, not battle win probability. Population, alliance counts and power concentration are contextual, not scored.",
         "badge": "Leads",
-        "side": "{{side}} leads"
-    }
+        "side": "{{side}} leads",
+        "withheld": "Verdict withheld",
+        "withheldReason": {
+            "sample": "One server has fewer than {{count}} players with collected power, so the two cannot be compared on the same basis. Choose a smaller scope.",
+            "coverage": "The collected player counts differ by {{ratio}}x, so totals reflect collection coverage rather than strength. Compare averages, medians or a Top scope instead."
+        }
+    },
+    "period": "Observation period",
+    "periodAll": "All time",
+    "periodDays": "Last {{count}} days",
+    "periodHint": "Only records observed within this window of the snapshot are counted. Older records include players who left or moved servers.",
+    "staleOnly": "The selected target has no records observed in the last {{count}} days. Widen the observation period.",
+    "staleExcluded": "Excluded records older than {{count}} days · A {{a}} · B {{b}}",
+    "stalePlayer": "{{name}} was last observed on {{date}}, more than {{count}} days ago. Current stats may differ."
 }

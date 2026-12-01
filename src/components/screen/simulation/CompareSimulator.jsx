@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FaArrowRightArrowLeft, FaCheck, FaMagnifyingGlass, FaShareNodes, FaXmark } from 'react-icons/fa6';
 import { loadOverallLatest, listKartzHistoryFiles, loadDataFile } from '@src/services/topwarDataRepository';
-import { buildComparisonEntities, comparisonDifference, comparisonTypes, normalizeComparisonSearch, compareServerPopulation, compareKartzServer, serverComparisonScopes, comparisonAdvantage, kartzAdvantage } from '@src/utils/compareData';
+import { buildComparisonEntities, comparisonDifference, comparisonTypes, normalizeComparisonSearch, compareServerPopulation, compareKartzServer, serverComparisonScopes, defaultServerScope, comparisonPeriods, defaultComparisonPeriod, splitByFreshness, freshnessCutoff, powerVerdict, coverageRatio, comparisonAdvantage, kartzAdvantage } from '@src/utils/compareData';
 import './CompareSimulator.css';
 
 function TargetPicker({ side, selected, otherId, entities, onSelect, t }) {
@@ -42,7 +42,8 @@ export default function CompareSimulator() {
     const [error, setError] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [shareStatus, setShareStatus] = useState('');
-    const scope = serverComparisonScopes.includes(params.get('scope')) ? params.get('scope') : 'all';
+    const scope = serverComparisonScopes.includes(params.get('scope')) ? params.get('scope') : defaultServerScope;
+    const period = comparisonPeriods.includes(params.get('period')) ? params.get('period') : defaultComparisonPeriod;
     const [kartzFiles, setKartzFiles] = useState(null);
     const [kartz, setKartz] = useState(null);
     const [kartzError, setKartzError] = useState(false);
@@ -78,10 +79,13 @@ export default function CompareSimulator() {
         return () => { active = false; };
     }, [attempt]);
     useEffect(() => { setShareStatus(''); }, [params]);
-    const entities = useMemo(() => buildComparisonEntities(document, type), [document, type]);
+    // Groups only count recently observed players; a single player is still searchable and flagged when old.
+    const fresh = useMemo(() => splitByFreshness(document, type === 'players' ? 'all' : period), [document, type, period]);
+    const entities = useMemo(() => buildComparisonEntities({ players: fresh.recent }, type), [fresh, type]);
+    const staleEntities = useMemo(() => type === 'players' ? new Map() : buildComparisonEntities({ players: fresh.stale }, type), [fresh, type]);
     const selectedLeft = entities.get(params.get('left'));
     const selectedRight = entities.get(params.get('right'));
-    const population = useMemo(() => type === 'servers' ? [selectedLeft, selectedRight].map(entity => entity ? compareServerPopulation(document, entity.server, scope) : null) : [], [document, type, selectedLeft, selectedRight, scope]);
+    const population = useMemo(() => type === 'servers' ? [selectedLeft, selectedRight].map(entity => entity ? compareServerPopulation({ players: fresh.recent }, entity.server, scope) : null) : [], [fresh, type, selectedLeft, selectedRight, scope]);
     const enrich = (entity, index) => {
         if (!entity || type !== 'servers') return entity;
         const scoped = population[index];
@@ -90,16 +94,21 @@ export default function CompareSimulator() {
     const left = enrich(selectedLeft, 0);
     const right = enrich(selectedRight, 1);
     const ready = left && right && left.id !== right.id;
-    const invalid = document && ['left', 'right'].some(side => params.get(side) && !entities.has(params.get(side)));
+    const missingSides = document ? ['left', 'right'].filter(side => params.get(side) && !entities.has(params.get(side))) : [];
+    const staleOnly = missingSides.length > 0 && missingSides.every(side => staleEntities.has(params.get(side)));
+    const invalid = missingSides.length > 0 && !staleOnly;
     const formatter = useMemo(() => new Intl.NumberFormat(i18n.resolvedLanguage || 'ko', { maximumFractionDigits: 2 }), [i18n.resolvedLanguage]);
     const format = value => value == null ? t('missing') : formatter.format(value);
     const date = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString(i18n.resolvedLanguage || 'ko') : t('missing');
     const metrics = type === 'players' ? ['power', 'level', 'armyPower'] : ['players', 'knownPower', 'totalPower', 'averagePower', 'maxPower', ...(type === 'servers' ? ['medianPower', 'averageLevel', 'level100', 'top5Share', 'guilds', ...(kartz?.month === month ? ['kartzPlayers', 'kartzTop100', 'kartzBestRank', 'kartzAverageRound', 'kartzMaxRound', 'kartzAlliances', 'kartzAllianceScore'] : [])] : [])];
-    const powerMetric = type === 'players' ? 'power' : 'totalPower';
-    const powerWinner = ready ? comparisonAdvantage(powerMetric, left.metrics[powerMetric], right.metrics[powerMetric]) : 'unknown';
+    const { metric: powerMetric, winner: powerWinner, reason: withheldReason } = ready ? powerVerdict(type, left, right, scope) : { metric: type === 'players' ? 'power' : 'totalPower', winner: 'unknown', reason: null };
     const kartzSummary = ready ? kartzAdvantage(left.metrics, right.metrics) : null;
     const winnerText = winner => winner === 'a' || winner === 'b' ? t('advantage.leads', { side: winner.toUpperCase(), name: winner === 'a' ? left.name : right.name }) : t(`advantage.${winner}`);
-    const limitedSample = ready && type !== 'players' && (left.metrics.knownPower !== left.metrics.players || right.metrics.knownPower !== right.metrics.players || (type === 'servers' && scope !== 'all' && (left.metrics.players < Number(scope) || right.metrics.players < Number(scope))));
+    const limitedSample = ready && type !== 'players' && (left.metrics.knownPower !== left.metrics.players || right.metrics.knownPower !== right.metrics.players);
+    const staleCounts = ready && type !== 'players' ? [left, right].map(entity => staleEntities.get(entity.id)?.metrics.players ?? 0) : [0, 0];
+    const playerCutoff = type === 'players' ? freshnessCutoff(document, defaultComparisonPeriod) : null;
+    const stalePlayers = ready && playerCutoff !== null ? [left, right].filter(entity => !(Date.parse(entity.observedAt) >= playerCutoff)) : [];
+    const setParam = (key, value) => setParams(current => { const next = new URLSearchParams(current); next.set(key, value); return next; });
     const select = (side, id) => setParams(current => { const next = new URLSearchParams(current); next.set('type', type); if (id) next.set(side, id); else next.delete(side); return next; });
     const share = async () => {
         try { await navigator.clipboard.writeText(window.location.href); setShareStatus('copied'); }
@@ -111,14 +120,18 @@ export default function CompareSimulator() {
         <nav className="compare-tabs" aria-label={t('type')}>
             {comparisonTypes.map(item => <button key={item} type="button" aria-pressed={type === item} onClick={() => { if (type !== item) setParams({ type: item }); }}>{t(`types.${item}`)}</button>)}
         </nav>
-        {type === 'servers' && <section className="compare-controls">
-            <div><strong>{t('scope')}</strong><div className="compare-scope">{serverComparisonScopes.map(value => <button type="button" key={value} aria-pressed={scope === value} onClick={() => setParams(current => { const next = new URLSearchParams(current); next.set('scope', value); return next; })}>{value === 'all' ? t('all') : `Top${value}`}</button>)}</div><p>{t('scopeHint')}</p></div>
-            <div><label htmlFor="compare-kartz-month">{t('kartz')}</label><select id="compare-kartz-month" value={month} disabled={!kartzFiles?.length} onChange={event => { const value = event.target.value; setParams(current => { const next = new URLSearchParams(current); next.set('month', value); return next; }); }}><option value="" disabled>{t('missing')}</option>{month && !kartzFiles?.some(file => file.fileName === month) && <option value={month}>{month}</option>}{kartzFiles?.map(file => <option key={file.fileName} value={file.fileName}>{file.fileName}</option>)}</select><p>{t('kartzHint')}</p>
-                {kartzError ? <p role="alert">{t('kartzError')} <button type="button" onClick={() => setKartzAttempt(value => value + 1)}>{t('retry')}</button></p> : !kartzFiles || (kartzFiles.some(file => file.fileName === month) && kartz?.month !== month) ? <p role="status">{t('kartzLoading')}</p> : !kartzFiles.some(file => file.fileName === month) ? <p role="status">{t('kartzEmpty')}</p> : null}
+        {type !== 'players' && <section className="compare-controls">
+            <div>
+                {type === 'servers' && <><strong>{t('scope')}</strong><div className="compare-scope">{serverComparisonScopes.map(value => <button type="button" key={value} aria-pressed={scope === value} onClick={() => setParam('scope', value)}>{value === 'all' ? t('all') : `Top${value}`}</button>)}</div><p>{t('scopeHint')}</p></>}
+                <strong className="compare-controls__period">{t('period')}</strong><div className="compare-scope" data-control="period">{comparisonPeriods.map(value => <button type="button" key={value} aria-pressed={period === value} onClick={() => setParam('period', value)}>{value === 'all' ? t('periodAll') : t('periodDays', { count: Number(value) })}</button>)}</div><p>{t('periodHint')}</p>
             </div>
+            {type === 'servers' && <div><label htmlFor="compare-kartz-month">{t('kartz')}</label><select id="compare-kartz-month" value={month} disabled={!kartzFiles?.length} onChange={event => { const value = event.target.value; setParams(current => { const next = new URLSearchParams(current); next.set('month', value); return next; }); }}><option value="" disabled>{t('missing')}</option>{month && !kartzFiles?.some(file => file.fileName === month) && <option value={month}>{month}</option>}{kartzFiles?.map(file => <option key={file.fileName} value={file.fileName}>{file.fileName}</option>)}</select><p>{t('kartzHint')}</p>
+                {kartzError ? <p role="alert">{t('kartzError')} <button type="button" onClick={() => setKartzAttempt(value => value + 1)}>{t('retry')}</button></p> : !kartzFiles || (kartzFiles.some(file => file.fileName === month) && kartz?.month !== month) ? <p role="status">{t('kartzLoading')}</p> : !kartzFiles.some(file => file.fileName === month) ? <p role="status">{t('kartzEmpty')}</p> : null}
+            </div>}
         </section>}
         {error ? <div role="alert" className="compare-empty"><p>{t('loadError')}</p><button type="button" className="btn btn-outline-primary" onClick={() => setAttempt(value => value + 1)}>{t('retry')}</button></div> : !document ? <div role="status" className="compare-empty">{t('loading')}</div> : <>
             {invalid && <p role="status" className="compare-status">{t('invalid')}</p>}
+            {staleOnly && <p role="status" className="compare-status" data-status="stale-only">{t('staleOnly', { count: Number(period) })}</p>}
             {left && right && left.id === right.id && <p role="status" className="compare-status">{t('duplicate')}</p>}
             <div className="compare-selectors">
                 <TargetPicker key={`${type}:a:${params.get('left') || ''}`} side="a" selected={left} otherId={right?.id} entities={entities} onSelect={id => select('left', id)} t={t} />
@@ -127,7 +140,7 @@ export default function CompareSimulator() {
             </div>
             {ready ? <section className="compare-results" aria-label={t('result')}>
                 <div className="compare-verdicts" aria-live="polite">
-                    <section className={`compare-verdict compare-verdict--${powerWinner}`} data-verdict="power"><small>{t('advantage.powerTitle')} · {t(`metrics.${powerMetric}`)}</small><h2>{winnerText(powerWinner)}</h2><div className="compare-duel"><span>A <strong>{format(left.metrics[powerMetric])}</strong></span><span>B <strong>{format(right.metrics[powerMetric])}</strong></span></div>{left.metrics[powerMetric] != null && right.metrics[powerMetric] != null && <div className="compare-balance" aria-hidden="true"><span style={{ width: `${left.metrics[powerMetric] + right.metrics[powerMetric] > 0 ? left.metrics[powerMetric] / (left.metrics[powerMetric] + right.metrics[powerMetric]) * 100 : 50}%` }} /></div>}<p>{t('advantage.powerHint')}</p>{limitedSample && <p className="compare-sample-note">{t('advantage.limited')}</p>}</section>
+                    <section className={`compare-verdict compare-verdict--${powerWinner}`} data-verdict="power"><small>{t('advantage.powerTitle')} · {t(`metrics.${powerMetric}`)}</small><h2>{winnerText(powerWinner)}</h2><div className="compare-duel"><span>A <strong>{format(left.metrics[powerMetric])}</strong></span><span>B <strong>{format(right.metrics[powerMetric])}</strong></span></div>{left.metrics[powerMetric] != null && right.metrics[powerMetric] != null && <div className="compare-balance" aria-hidden="true"><span style={{ width: `${left.metrics[powerMetric] + right.metrics[powerMetric] > 0 ? left.metrics[powerMetric] / (left.metrics[powerMetric] + right.metrics[powerMetric]) * 100 : 50}%` }} /></div>}<p>{t('advantage.powerHint')}</p>{withheldReason && <p className="compare-sample-note" data-withheld={withheldReason}>{t(`advantage.withheldReason.${withheldReason}`, { count: Number(scope), ratio: formatter.format(coverageRatio(left.metrics.knownPower, right.metrics.knownPower) ?? 0) })}</p>}{limitedSample && <p className="compare-sample-note">{t('advantage.limited')}</p>}{staleCounts.some(Boolean) && <p className="compare-sample-note" data-note="stale">{t('staleExcluded', { count: Number(period), a: formatter.format(staleCounts[0]), b: formatter.format(staleCounts[1]) })}</p>}{stalePlayers.map(entity => <p key={entity.id} className="compare-sample-note" data-note="stale-player">{t('stalePlayer', { name: entity.name, date: date(entity.observedAt), count: defaultComparisonPeriod })}</p>)}</section>
                     {type === 'servers' && <section className={`compare-verdict compare-verdict--${kartzSummary.winner}`} data-verdict="kartz"><small>{t('advantage.kartzTitle')} · {month}</small><h2>{winnerText(kartzSummary.winner)}</h2><div className="compare-duel"><span>A <strong>{t('advantage.wins', { count: kartzSummary.a })}</strong></span><span>B <strong>{t('advantage.wins', { count: kartzSummary.b })}</strong></span></div><p>{t('advantage.kartzHint')}</p><small>{t('advantage.available', { count: kartzSummary.available })}</small></section>}
                 </div>
                 <p className="compare-verdict-note">{t('advantage.notice')}</p>

@@ -11,6 +11,15 @@ const servers = plan('server_compare', [target(3223), target(3224)]);
 const serverResult = querySnapshot(document, servers);
 assert.deepEqual(serverResult.rows[0], ['s3223', 3223, '2', '1', '100', '100', '100']);
 assert.deepEqual(serverResult.rows[1], ['s3224', 3224, '2', '2', '800', '400', '500']);
+assert(serverResult.notes.some(note => /2\.0배/.test(note)), 'coverage gap must be flagged');
+// Records older than 30 days are excluded from group totals and reported.
+const withOld = { ...document, players: [...document.players, { ...player('9', 'Old', 3223, 9000, '10', 'AAA'), observedAt: '2025-01-01T00:00:00Z' }, { ...player('8', 'Gone', 3225, 1, '', ''), observedAt: '2025-01-01T00:00:00Z' }] };
+const freshResult = querySnapshot(withOld, servers);
+assert.deepEqual(freshResult.rows[0], ['s3223', 3223, '2', '1', '100', '100', '100']);
+assert(freshResult.notes.some(note => /s3223 1명/.test(note)));
+assert.match(querySnapshot(withOld, plan('server_summary', [target(3225)])).text, /오래된 기록만/);
+assert(querySnapshot(withOld, plan('player_summary', [target(0, '', '9')])).notes.some(note => /오래된 조사 기록/.test(note)));
+assert.equal(querySnapshot(document, plan('server_compare', [target(3223), { ...target(3224) }])).notes.length, 2);
 assert.equal(querySnapshot(document, plan('server_summary', [target(3223)])).rows.length, 1);
 assert.equal(querySnapshot(document, plan('player_summary', [target(0, 'Alpha')])).rows.length, 2);
 assert.equal(querySnapshot(document, plan('player_summary', [target(3223, 'Alpha')])).context.targets[0].uid, '1');

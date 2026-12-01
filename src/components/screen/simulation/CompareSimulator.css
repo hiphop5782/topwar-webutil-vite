@@ -52,6 +52,7 @@
 .compare-scope { display: flex; flex-wrap: wrap; gap: .4rem; }
 .compare-scope button, .compare-controls select { border: 1px solid #cad5e3; color: #344f79; border-radius: .4rem; padding: .5rem .65rem; background: #fff; font-size: .8rem; }
 .compare-scope button[aria-pressed="true"] { color: white; border-color: #344f79; background: #344f79; }
+.compare-controls p + .compare-controls__period { margin-top: 1.1rem; }
 .compare-metric-note { display: block; margin-top: .4rem; color: #657186; font-size: .7rem; }
 .compare-table-scroll tr[data-metric="kartzPlayers"] > * { border-top: 2px solid #cad5e3; }
 @media (max-width: 767.98px) { .compare-controls { grid-template-columns: minmax(0, 1fr); } }

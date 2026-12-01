@@ -1,5 +1,43 @@
 export const comparisonTypes = ['players', 'servers', 'guilds'];
 export const serverComparisonScopes = ['5', '10', '30', '50', '100', 'all'];
+export const defaultServerScope = '50';
+export const comparisonPeriods = ['30', '90', 'all'];
+export const defaultComparisonPeriod = '30';
+// Above this collected-player ratio a power total mostly reflects how much was scanned, so no side is declared the leader.
+export const coverageRatioLimit = 1.5;
+
+// Records are scanned at different times (some back to 2022); keep only those observed within `period` days of the snapshot.
+export function freshnessCutoff(document, period = defaultComparisonPeriod) {
+    if (period === 'all') return null;
+    return (Date.parse(document?.sourceUpdatedAt || document?.generatedAt) || Date.now()) - Number(period) * 86400000;
+}
+
+export function splitByFreshness(document, period = defaultComparisonPeriod) {
+    const players = document?.players ?? [];
+    const cutoff = freshnessCutoff(document, period);
+    if (cutoff === null) return { recent: players, stale: [], cutoff: null };
+    const recent = [];
+    const stale = [];
+    for (const player of players) (Date.parse(player.observedAt) >= cutoff ? recent : stale).push(player);
+    const recentIds = new Set(recent.map(player => String(player.uid)));
+    return { recent, stale: stale.filter(player => !recentIds.has(String(player.uid))), cutoff: new Date(cutoff).toISOString() };
+}
+
+export function coverageRatio(left, right) {
+    const [small, large] = [left ?? 0, right ?? 0].sort((a, b) => a - b);
+    return small > 0 ? large / small : null;
+}
+
+// Power verdict that refuses to name a leader when the two samples are not comparable.
+export function powerVerdict(type, left, right, scope = 'all') {
+    const metric = type === 'players' ? 'power' : 'totalPower';
+    const winner = comparisonAdvantage(metric, left?.metrics[metric], right?.metrics[metric]);
+    if (type === 'players' || winner === 'unknown') return { metric, winner, reason: null };
+    if (type === 'servers' && scope !== 'all' && Math.min(left.metrics.knownPower, right.metrics.knownPower) < Number(scope)) return { metric, winner: 'withheld', reason: 'sample' };
+    const ratio = coverageRatio(left.metrics.knownPower, right.metrics.knownPower);
+    if (ratio === null || ratio >= coverageRatioLimit) return { metric, winner: 'withheld', reason: 'coverage' };
+    return { metric, winner, reason: null };
+}
 const neutralMetrics = new Set(['players', 'knownPower', 'guilds', 'top5Share']);
 export function comparisonAdvantage(metric, left, right) {
     if (neutralMetrics.has(metric)) return 'neutral';
