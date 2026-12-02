@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import LanguageRouterLink from '@src/components/template/LanguageRouterLink';
 import { getRoutePolicy } from '@src/config/routePolicy';
 import { researchCollections } from '@src/config/researchCollections';
-import { publicPosts } from './publicPosts';
+import { postIndex } from './postIndex';
 
 export default function ResearchHub({ compact = false, contextual = false, folder }) {
     const { i18n, t } = useTranslation('seo');
@@ -26,7 +26,7 @@ export default function ResearchHub({ compact = false, contextual = false, folde
                 <h3 className="h5">{group.title[language]}</h3>
                 {!contextual && <p className="small text-secondary">{group.description[language]}</p>}
                 <ul className="mb-2">{group.posts.filter(id => id !== folder).slice(0, compact ? 1 : contextual ? 2 : undefined).map(id => {
-                    const post = publicPosts.find(post => post.folder === id);
+                    const post = postIndex.find(post => post.folder === id);
                     return post && <li key={id} className="mb-2"><Link to={'/ko/post/' + id + '/'}><span lang="ko">{post.attributes.title}</span>{labels.original}</Link>{compact && <p lang="ko" className="small text-secondary mb-0 mt-1">{post.attributes.description}</p>}</li>;
                 })}</ul>
                 {!compact && <div className="d-flex flex-wrap gap-2"><span className="small fw-bold">{labels.tools}:</span>{group.tools.map(to => <LanguageRouterLink key={to} to={to} className="small">{t(getRoutePolicy(to).key + '.title')}</LanguageRouterLink>)}</div>}

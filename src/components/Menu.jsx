@@ -2,6 +2,7 @@ import LanguageRouterLink from "@src/components/template/LanguageRouterLink";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef } from "react";
 import Collapse from "bootstrap/js/dist/collapse";
+import { changeLanguage as loadAndChangeLanguage } from "@src/i18n";
 import {
     useLocation,
     useNavigate,
@@ -93,7 +94,7 @@ function Menu() {
 
     useEffect(() => {
         if (lang && i18n.language !== lang) {
-            i18n.changeLanguage(lang);
+            loadAndChangeLanguage(lang);
         }
     }, [lang, i18n]);
 
@@ -131,8 +132,7 @@ function Menu() {
                     : normalizedPath
                 }`;
 
-            i18n
-                .changeLanguage(newLang)
+            loadAndChangeLanguage(newLang)
                 .then(() => {
                     navigate({
                         pathname: targetPath,

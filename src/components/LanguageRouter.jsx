@@ -21,6 +21,7 @@ import Menu from "./Menu";
 import MainContentView from "./MainContentView";
 
 import i18n, {
+    changeLanguage,
     defaultLng,
     i18nReady,
     supportedLngs,
@@ -63,7 +64,7 @@ function WithLanguageRouter() {
                 );
 
                 if (i18n.language !== lang) {
-                    await i18n.changeLanguage(lang);
+                    await changeLanguage(lang);
                 }
 
                 if (cancelled) {

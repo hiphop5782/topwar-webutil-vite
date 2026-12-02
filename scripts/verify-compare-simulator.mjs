@@ -117,7 +117,7 @@ try {
     await page.waitForSelector('.compare-results');
     await page.setViewport({ width: 390, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await page.click('.chatbot-floating-btn');
+    await page.locator('.chatbot-floating-btn').click();
     await page.waitForSelector('.chatbot-overlay');
     await page.goBack();
     await page.waitForFunction(() => !document.querySelector('.chatbot-overlay'));

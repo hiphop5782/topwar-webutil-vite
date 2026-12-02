@@ -11,79 +11,41 @@ import {
 } from "@src/config/languages";
 
 /*
- * src/locales/{언어}/{namespace}.json을 모두 읽습니다.
- *
- * 예:
- * src/locales/ko/common.json
- * src/locales/ko/menu.json
- * src/locales/en/common.json
+ * 언어마다 src/locales/{언어}/index.js가 그 언어의 namespace JSON을 모두 묶습니다.
+ * 언어별로 청크가 나뉘므로 처음에는 보고 있는 언어만 내려받습니다.
  */
-const localeModules = import.meta.glob(
-    "/src/locales/*/*.json",
-    {
-        eager: true,
-        import: "default",
-    }
-);
+const languageBundles = import.meta.glob("/src/locales/*/index.js", { import: "default" });
 
-/*
- * i18next가 사용하는 resources 구조로 변환합니다.
- *
- * {
- *   ko: {
- *     common: {...},
- *     menu: {...}
- *   },
- *   en: {
- *     common: {...},
- *     menu: {...}
- *   }
- * }
- */
-const resources = {};
-
-for (const [filePath, content] of Object.entries(localeModules)) {
-    const matched = filePath.match(
-        /\/src\/locales\/([^/]+)\/([^/]+)\.json$/
-    );
-
-    if (!matched) {
-        console.warn(
-            "번역 파일 경로를 분석할 수 없습니다:",
-            filePath
-        );
-        continue;
-    }
-
-    const [, language, namespace] = matched;
-
-    resources[language] ??= {};
-    resources[language][namespace] = content;
-}
-
-/*
- * 번역 폴더가 누락된 언어를 검사합니다.
- */
 for (const language of supportedLngs) {
-    if (!resources[language]) {
-        throw new Error(
-            `지원 언어 "${language}"의 번역 폴더가 없습니다. ` +
-            `src/locales/${language} 경로를 확인하세요.`
-        );
+    if (!languageBundles[`/src/locales/${language}/index.js`]) {
+        throw new Error(`지원 언어 "${language}"의 번역 묶음이 없습니다. src/locales/${language}/index.js를 확인하세요.`);
     }
 }
 
-/*
- * 모든 번역 파일에서 namespace 목록을 자동 수집합니다.
- */
-export const namespaces = Array.from(
-    new Set(
-        Object.values(resources).flatMap(
-            (languageResources) =>
-                Object.keys(languageResources)
-        )
-    )
-).sort();
+const loadingLanguages = new Map();
+
+// 번역을 i18next에 추가합니다. 같은 언어는 한 번만 내려받습니다.
+export function loadLanguage(language) {
+    const key = supportedLngs.includes(language) ? language : defaultLng;
+    if (!loadingLanguages.has(key)) {
+        loadingLanguages.set(key, languageBundles[`/src/locales/${key}/index.js`]().then(bundle => {
+            for (const [file, content] of Object.entries(bundle)) i18n.addResourceBundle(key, file.slice(2, -".json".length), content, true, true);
+        }, error => {
+            loadingLanguages.delete(key);
+            throw error;
+        }));
+    }
+    return loadingLanguages.get(key);
+}
+
+// 번역을 받은 뒤 언어를 바꿔, 바뀐 화면에 번역 키가 그대로 보이지 않게 합니다.
+export async function changeLanguage(language) {
+    await loadLanguage(language);
+    return i18n.changeLanguage(language);
+}
+
+const pathLanguage = window.location.pathname.split("/")[1];
+const initialLanguage = supportedLngs.includes(pathLanguage) ? pathLanguage : defaultLng;
 
 /*
  * 다른 파일에서도 기존 방식으로 가져갈 수 있도록 다시 export합니다.
@@ -94,20 +56,18 @@ export {
 };
 
 /*
- * i18next 초기화 Promise입니다.
- * 프리렌더링 시 이 Promise가 완료될 때까지 기다립니다.
+ * i18next 초기화와 현재 언어 번역 로딩 Promise입니다.
+ * main.jsx는 이 Promise가 끝난 뒤 첫 화면을 그립니다.
  */
 export const i18nReady = i18n
     .use(initReactI18next)
     .init({
-        resources,
-
-        lng: defaultLng,
+        lng: initialLanguage,
         fallbackLng: defaultLng,
         supportedLngs,
 
-        ns: namespaces,
         defaultNS: "common",
+        partialBundledLanguages: true,
 
         load: "languageOnly",
         nonExplicitSupportedLngs: false,
@@ -118,7 +78,16 @@ export const i18nReady = i18n
 
         react: {
             useSuspense: false,
+            // 대체 언어(ko) 번역이 늦게 도착하면 다시 그립니다.
+            bindI18nStore: "added",
         },
+    })
+    .then(() => loadLanguage(initialLanguage))
+    // init ran before these translations existed, so resolvedLanguage fell back to ko; apply the language again.
+    .then(() => i18n.changeLanguage(initialLanguage))
+    .then(() => {
+        // 영어·일본어 화면에서 빠진 키는 한국어로 대신 보여주므로, 화면을 그린 뒤 한국어도 받아 둡니다.
+        if (initialLanguage !== defaultLng) setTimeout(() => loadLanguage(defaultLng).catch(() => {}), 0);
     });
 
 /*
