@@ -1,9 +1,4 @@
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-} from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useParamState } from "@src/hooks/useParamState";
@@ -18,7 +13,6 @@ const countFormatter = new Intl.NumberFormat("ko-KR");
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const SERVER_PATTERN = /^[0-9X]+$/i;
 const POWER_INPUT_PATTERN = /^\d+(?:\.\d*)?[KMBT]?$/i;
-
 const POWER_UNIT_MULTIPLIERS = {
     K: 1_000,
     M: 1_000_000,
@@ -244,6 +238,9 @@ function getLocale(language) {
     return "ko-KR";
 }
 
+// toLocaleTimeString builds a new formatter on every call; with hundreds of rows that cost repeats on every keystroke.
+const detectedTimeFormatters = new Map();
+
 function formatDetectedTime(value, locale) {
     if (!value) {
         return "-";
@@ -255,13 +252,8 @@ function formatDetectedTime(value, locale) {
         return "-";
     }
 
-    return date.toLocaleTimeString(locale, {
-        timeZone: "Asia/Seoul",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-    });
+    if (!detectedTimeFormatters.has(locale)) detectedTimeFormatters.set(locale, new Intl.DateTimeFormat(locale, { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
+    return detectedTimeFormatters.get(locale).format(date);
 }
 
 function formatDateLabel(dateString, locale) {
@@ -317,6 +309,38 @@ function getAllianceLabel(player, noneLabel) {
     }
 
     return name;
+}
+
+/*
+ * 검색 입력란은 URL 대신 화면 상태를 바로 따르고, URL은 입력이 멈춘 뒤 따라갑니다.
+ * 입력값을 URL에서 직접 읽으면 라우터가 URL 변경을 낮은 우선순위로 처리하는 동안
+ * 다음 글자가 이전 값 위에 덮여 글자가 사라지고 매 글자마다 화면 전체가 다시 그려집니다.
+ */
+function useDraftParam([value, setValue], delay = 300) {
+    const [draft, setDraft] = useState(value);
+    const written = useRef(value);
+    // useParamState returns a new setter on every render; keep the latest so the timer is not restarted by unrelated renders.
+    const setValueRef = useRef(setValue);
+    setValueRef.current = setValue;
+
+    // 뒤로 가기·초기화처럼 URL이 밖에서 바뀌면 입력란도 맞춥니다.
+    useEffect(() => {
+        if (value !== written.current) {
+            written.current = value;
+            setDraft(value);
+        }
+    }, [value]);
+
+    useEffect(() => {
+        if (draft === written.current) return;
+        const id = setTimeout(() => {
+            written.current = draft;
+            setValueRef.current(draft);
+        }, delay);
+        return () => clearTimeout(id);
+    }, [draft, delay]);
+
+    return [draft, setDraft];
 }
 
 export default function TopwarPlayerMoveHistory({
@@ -397,44 +421,18 @@ export default function TopwarPlayerMoveHistory({
      * &begin=2026-07-01
      * &end=2026-07-14
      */
-    const [inServer, setInServer] = useParamState(
-        "in",
-        "",
-        {
-            validate: validateServerParam,
-            parse: parseServerParam,
-        },
-    );
+    const [inServer, setInServer] = useDraftParam(useParamState("in", "", { validate: validateServerParam, parse: parseServerParam }));
+    const [outServer, setOutServer] = useDraftParam(useParamState("out", "", { validate: validateServerParam, parse: parseServerParam }));
+    const [nicknameKeyword, setNicknameKeyword] = useDraftParam(useParamState("nickname", ""));
+    const [minPower, setMinPower] = useDraftParam(useParamState("min", "", { validate: validatePowerParam, parse: parsePowerParam }));
+    const [maxPower, setMaxPower] = useDraftParam(useParamState("max", "", { validate: validatePowerParam, parse: parsePowerParam }));
 
-    const [outServer, setOutServer] = useParamState(
-        "out",
-        "",
-        {
-            validate: validateServerParam,
-            parse: parseServerParam,
-        },
-    );
-
-    const [nicknameKeyword, setNicknameKeyword] =
-        useParamState("nickname", "");
-
-    const [minPower, setMinPower] = useParamState(
-        "min",
-        "",
-        {
-            validate: validatePowerParam,
-            parse: parsePowerParam,
-        },
-    );
-
-    const [maxPower, setMaxPower] = useParamState(
-        "max",
-        "",
-        {
-            validate: validatePowerParam,
-            parse: parsePowerParam,
-        },
-    );
+    // The inputs update right away; the table (hundreds of rows) catches up after the keystroke is painted.
+    const deferredInServer = useDeferredValue(inServer);
+    const deferredOutServer = useDeferredValue(outServer);
+    const deferredNickname = useDeferredValue(nicknameKeyword);
+    const deferredMinPower = useDeferredValue(minPower);
+    const deferredMaxPower = useDeferredValue(maxPower);
 
     const [beginDate, setBeginDate] = useParamState(
         "begin",
@@ -494,12 +492,13 @@ export default function TopwarPlayerMoveHistory({
                     selectedFiles.map(async (file) => {
                         const json = await loadDataFile(file.path);
 
+                        // Sort once here (newest first); filtering keeps this order, so typing does not re-sort.
+                        const rows = Array.isArray(json.rows) ? json.rows.map(row => ({ row, time: getDetectedTimestamp(row) })).sort((a, b) => b.time - a.time).map(({ row }) => row) : [];
+
                         return {
                             date: json.date ?? file.date,
                             version: json.version,
-                            rows: Array.isArray(json.rows)
-                                ? json.rows
-                                : [],
+                            rows,
                         };
                     }),
                 );
@@ -540,14 +539,11 @@ export default function TopwarPlayerMoveHistory({
     }, [selectedFiles, t]);
 
     const filteredDailyData = useMemo(() => {
-        const normalizedNickname = nicknameKeyword
-            .trim()
-            .toLocaleLowerCase();
-
-        const normalizedInServer = inServer.trim();
-        const normalizedOutServer = outServer.trim();
-        const minPowerValue = parsePowerValue(minPower);
-        const maxPowerValue = parsePowerValue(maxPower);
+        const normalizedNickname = deferredNickname.trim().toLocaleLowerCase();
+        const normalizedInServer = deferredInServer.trim();
+        const normalizedOutServer = deferredOutServer.trim();
+        const minPowerValue = parsePowerValue(deferredMinPower);
+        const maxPowerValue = parsePowerValue(deferredMaxPower);
 
         return dailyData.map((day) => {
             const filteredRows = day.rows
@@ -611,26 +607,14 @@ export default function TopwarPlayerMoveHistory({
                         && minPowerMatched
                         && maxPowerMatched
                     );
-                })
-                .sort(
-                    (a, b) =>
-                        getDetectedTimestamp(b)
-                        - getDetectedTimestamp(a),
-                );
+                });
 
             return {
                 ...day,
                 filteredRows,
             };
         });
-    }, [
-        dailyData,
-        nicknameKeyword,
-        inServer,
-        outServer,
-        minPower,
-        maxPower,
-    ]);
+    }, [dailyData, deferredNickname, deferredInServer, deferredOutServer, deferredMinPower, deferredMaxPower]);
 
     const totalCount = useMemo(() => {
         return dailyData.reduce(
@@ -666,6 +650,9 @@ export default function TopwarPlayerMoveHistory({
         hasAdvancedCondition
         || beginDate !== defaultBeginDate
         || endDate !== today;
+
+    // Same condition from the deferred values, so the row list does not re-render on the keystroke itself.
+    const listHasCustomCondition = [deferredNickname, deferredInServer, deferredOutServer, deferredMinPower, deferredMaxPower].some(value => value.trim() !== "") || beginDate !== defaultBeginDate || endDate !== today;
 
     /*
      * URL에 상세 검색 파라미터가 있는 경우
@@ -1053,275 +1040,281 @@ export default function TopwarPlayerMoveHistory({
 
             {!loading
                 && !error
-                && filteredDailyData.map((day) => (
-                    <article
-                        key={day.date}
-                        className="move-day-section"
-                    >
-                        <header className="move-day-header">
-                            <div className="move-day-title">
-                                <time dateTime={day.date}>
-                                    {formatDateLabel(
-                                        day.date,
-                                        locale,
-                                    )}
-                                </time>
-
-                                <span>
-                                    {day.date}.json
-                                </span>
-                            </div>
-
-                            <div className="move-day-count">
-                                {hasCustomCondition ? (
-                                    <>
-                                        <span>
-                                            {t(
-                                                "TopwarPlayerMoveHistory.day.searchResult",
-                                            )}
-                                        </span>
-
-                                        <strong>
-                                            {formatCount(
-                                                day.filteredRows
-                                                    .length,
-                                            )}
-                                        </strong>
-
-                                        <small>
-                                            /{" "}
-                                            {formatCount(
-                                                day.rows.length,
-                                            )}
-                                        </small>
-
-                                        <em>
-                                            {t(
-                                                "TopwarPlayerMoveHistory.day.people",
-                                            )}
-                                        </em>
-                                    </>
-                                ) : (
-                                    <>
-                                        <strong>
-                                            {formatCount(
-                                                day.rows.length,
-                                            )}
-                                        </strong>
-
-                                        <em>
-                                            {t(
-                                                "TopwarPlayerMoveHistory.day.people",
-                                            )}
-                                        </em>
-                                    </>
-                                )}
-                            </div>
-                        </header>
-
-                        {day.filteredRows.length === 0 ? (
-                            <div className="move-day-empty">
-                                {t(
-                                    "TopwarPlayerMoveHistory.messages.noResults",
-                                )}
-                            </div>
-                        ) : (
-                            <div className="move-table-wrapper">
-                                <table className="move-history-table">
-                                    <thead>
-                                        <tr>
-                                            <th className="move-time-column">
-                                                {t(
-                                                    "TopwarPlayerMoveHistory.table.detectedAt",
-                                                )}
-                                            </th>
-
-                                            <th>
-                                                {t(
-                                                    "TopwarPlayerMoveHistory.table.player",
-                                                )}
-                                            </th>
-
-                                            <th>
-                                                {t(
-                                                    "TopwarPlayerMoveHistory.table.serverMove",
-                                                )}
-                                            </th>
-
-                                            <th>
-                                                {t(
-                                                    "TopwarPlayerMoveHistory.table.previousAlliance",
-                                                )}
-                                            </th>
-
-                                            <th>
-                                                {t(
-                                                    "TopwarPlayerMoveHistory.table.currentAlliance",
-                                                )}
-                                            </th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-                                        {day.filteredRows.map(
-                                            (row, index) => {
-                                                const nickname =
-                                                    getNickname(row)
-                                                    || t(
-                                                        "TopwarPlayerMoveHistory.player.unknown",
-                                                    );
-
-                                                const fromServer =
-                                                    getFromServer(row);
-
-                                                const toServer =
-                                                    getToServer(row);
-
-                                                const previousAlliance =
-                                                    getAllianceLabel(
-                                                        row.from,
-                                                        noneAllianceLabel,
-                                                    );
-
-                                                const currentAlliance =
-                                                    getAllianceLabel(
-                                                        row.to,
-                                                        noneAllianceLabel,
-                                                    );
-
-                                                return (
-                                                    <tr
-                                                        key={[
-                                                            day.date,
-                                                            row.uid,
-                                                            row.detectedAt,
-                                                            index,
-                                                        ].join("-")}
-                                                    >
-                                                        <td className="move-detected-time">
-                                                            {formatDetectedTime(
-                                                                row.detectedAt,
-                                                                locale,
-                                                            )}
-                                                        </td>
-
-                                                        <td>
-                                                            <div className="move-player">
-                                                                <strong
-                                                                    className="move-player-name"
-                                                                    title={
-                                                                        nickname
-                                                                    }
-                                                                >
-                                                                    {
-                                                                        nickname
-                                                                    }
-                                                                </strong>
-
-                                                                <span className="move-player-cp">
-                                                                    <small>
-                                                                        {t(
-                                                                            "TopwarPlayerMoveHistory.player.cp",
-                                                                        )}
-                                                                    </small>
-
-                                                                    <strong>
-                                                                        {formatCp(
-                                                                            row
-                                                                                .to
-                                                                                ?.score,
-                                                                        )}
-                                                                    </strong>
-                                                                </span>
-                                                            </div>
-                                                        </td>
-
-                                                        <td>
-                                                            <div className="move-server-route">
-                                                                <span className="move-server is-from">
-                                                                    <small>
-                                                                        {t(
-                                                                            "TopwarPlayerMoveHistory.server.from",
-                                                                        )}
-                                                                    </small>
-
-                                                                    <strong>
-                                                                        S
-                                                                        {
-                                                                            fromServer
-                                                                        }
-                                                                    </strong>
-                                                                </span>
-
-                                                                <span
-                                                                    className="move-arrow"
-                                                                    aria-hidden="true"
-                                                                >
-                                                                    →
-                                                                </span>
-
-                                                                <span className="move-server is-to">
-                                                                    <small>
-                                                                        {t(
-                                                                            "TopwarPlayerMoveHistory.server.to",
-                                                                        )}
-                                                                    </small>
-
-                                                                    <strong>
-                                                                        S
-                                                                        {
-                                                                            toServer
-                                                                        }
-                                                                    </strong>
-                                                                </span>
-                                                            </div>
-                                                        </td>
-
-                                                        <td>
-                                                            <span
-                                                                className={
-                                                                    previousAlliance
-                                                                        === noneAllianceLabel
-                                                                        ? "move-alliance is-empty"
-                                                                        : "move-alliance"
-                                                                }
-                                                                title={
-                                                                    previousAlliance
-                                                                }
-                                                            >
-                                                                {
-                                                                    previousAlliance
-                                                                }
-                                                            </span>
-                                                        </td>
-
-                                                        <td>
-                                                            <span
-                                                                className={
-                                                                    currentAlliance
-                                                                        === noneAllianceLabel
-                                                                        ? "move-alliance is-empty"
-                                                                        : "move-alliance"
-                                                                }
-                                                                title={
-                                                                    currentAlliance
-                                                                }
-                                                            >
-                                                                {
-                                                                    currentAlliance
-                                                                }
-                                                            </span>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            },
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </article>
-                ))}
+                && <MoveDayList days={filteredDailyData} hasCustomCondition={listHasCustomCondition} locale={locale} noneAllianceLabel={noneAllianceLabel} />}
         </section>
     );
 }
+
+// Rendered apart from the filter form and memoized: a keystroke repaints the input first, and the hundreds of rows only when the deferred filter result changes.
+const MoveDayList = memo(function MoveDayList({ days, hasCustomCondition, locale, noneAllianceLabel }) {
+    const { t } = useTranslation("viewer");
+
+    return days.map((day) => (
+        <article
+            key={day.date}
+            className="move-day-section">
+            <header className="move-day-header">
+                <div className="move-day-title">
+                    <time dateTime={day.date}>
+                        {formatDateLabel(
+                            day.date,
+                            locale,
+                        )}
+                    </time>
+
+                    <span>
+                        {day.date}.json
+                    </span>
+                </div>
+
+                <div className="move-day-count">
+                    {hasCustomCondition ? (
+                        <>
+                            <span>
+                                {t(
+                                    "TopwarPlayerMoveHistory.day.searchResult",
+                                )}
+                            </span>
+
+                            <strong>
+                                {formatCount(
+                                    day.filteredRows
+                                        .length,
+                                )}
+                            </strong>
+
+                            <small>
+                                /{" "}
+                                {formatCount(
+                                    day.rows.length,
+                                )}
+                            </small>
+
+                            <em>
+                                {t(
+                                    "TopwarPlayerMoveHistory.day.people",
+                                )}
+                            </em>
+                        </>
+                    ) : (
+                        <>
+                            <strong>
+                                {formatCount(
+                                    day.rows.length,
+                                )}
+                            </strong>
+
+                            <em>
+                                {t(
+                                    "TopwarPlayerMoveHistory.day.people",
+                                )}
+                            </em>
+                        </>
+                    )}
+                </div>
+            </header>
+
+            {day.filteredRows.length === 0 ? (
+                <div className="move-day-empty">
+                    {t(
+                        "TopwarPlayerMoveHistory.messages.noResults",
+                    )}
+                </div>
+            ) : (
+                <div className="move-table-wrapper">
+                    <table className="move-history-table">
+                        <thead>
+                            <tr>
+                                <th className="move-time-column">
+                                    {t(
+                                        "TopwarPlayerMoveHistory.table.detectedAt",
+                                    )}
+                                </th>
+
+                                <th>
+                                    {t(
+                                        "TopwarPlayerMoveHistory.table.player",
+                                    )}
+                                </th>
+
+                                <th>
+                                    {t(
+                                        "TopwarPlayerMoveHistory.table.serverMove",
+                                    )}
+                                </th>
+
+                                <th>
+                                    {t(
+                                        "TopwarPlayerMoveHistory.table.previousAlliance",
+                                    )}
+                                </th>
+
+                                <th>
+                                    {t(
+                                        "TopwarPlayerMoveHistory.table.currentAlliance",
+                                    )}
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {day.filteredRows.map(
+                                (row, index) => {
+                                    const nickname =
+                                        getNickname(row)
+                                        || t(
+                                            "TopwarPlayerMoveHistory.player.unknown",
+                                        );
+
+                                    const fromServer =
+                                        getFromServer(row);
+
+                                    const toServer =
+                                        getToServer(row);
+
+                                    const previousAlliance =
+                                        getAllianceLabel(
+                                            row.from,
+                                            noneAllianceLabel,
+                                        );
+
+                                    const currentAlliance =
+                                        getAllianceLabel(
+                                            row.to,
+                                            noneAllianceLabel,
+                                        );
+
+                                    return (
+                                        <tr
+                                            key={[
+                                                day.date,
+                                                row.uid,
+                                                row.detectedAt,
+                                                index,
+                                            ].join("-")}
+                                        >
+                                            <td className="move-detected-time">
+                                                {formatDetectedTime(
+                                                    row.detectedAt,
+                                                    locale,
+                                                )}
+                                            </td>
+
+                                            <td>
+                                                <div className="move-player">
+                                                    <strong
+                                                        className="move-player-name"
+                                                        title={
+                                                            nickname
+                                                        }
+                                                    >
+                                                        {
+                                                            nickname
+                                                        }
+                                                    </strong>
+
+                                                    <span className="move-player-cp">
+                                                        <small>
+                                                            {t(
+                                                                "TopwarPlayerMoveHistory.player.cp",
+                                                            )}
+                                                        </small>
+
+                                                        <strong>
+                                                            {formatCp(
+                                                                row
+                                                                    .to
+                                                                    ?.score,
+                                                            )}
+                                                        </strong>
+                                                    </span>
+                                                </div>
+                                            </td>
+
+                                            <td>
+                                                <div className="move-server-route">
+                                                    <span className="move-server is-from">
+                                                        <small>
+                                                            {t(
+                                                                "TopwarPlayerMoveHistory.server.from",
+                                                            )}
+                                                        </small>
+
+                                                        <strong>
+                                                            S
+                                                            {
+                                                                fromServer
+                                                            }
+                                                        </strong>
+                                                    </span>
+
+                                                    <span
+                                                        className="move-arrow"
+                                                        aria-hidden="true"
+                                                    >
+                                                        →
+                                                    </span>
+
+                                                    <span className="move-server is-to">
+                                                        <small>
+                                                            {t(
+                                                                "TopwarPlayerMoveHistory.server.to",
+                                                            )}
+                                                        </small>
+
+                                                        <strong>
+                                                            S
+                                                            {
+                                                                toServer
+                                                            }
+                                                        </strong>
+                                                    </span>
+                                                </div>
+                                            </td>
+
+                                            <td>
+                                                <span
+                                                    className={
+                                                        previousAlliance
+                                                            === noneAllianceLabel
+                                                            ? "move-alliance is-empty"
+                                                            : "move-alliance"
+                                                    }
+                                                    title={
+                                                        previousAlliance
+                                                    }
+                                                >
+                                                    {
+                                                        previousAlliance
+                                                    }
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <span
+                                                    className={
+                                                        currentAlliance
+                                                            === noneAllianceLabel
+                                                            ? "move-alliance is-empty"
+                                                            : "move-alliance"
+                                                    }
+                                                    title={
+                                                        currentAlliance
+                                                    }
+                                                >
+                                                    {
+                                                        currentAlliance
+                                                    }
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    );
+                                },
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </article>
+    ));
+});
