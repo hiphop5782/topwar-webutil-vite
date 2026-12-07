@@ -161,7 +161,11 @@ export default {
                 response.body?.cancel().catch(() => {});
                 return reply(null, 200, origin);
             }
-            return reply(response.body, 200, origin, { "Content-Type": path.endsWith(".json") ? "application/json; charset=utf-8" : "text/plain; charset=utf-8" });
+            // A file read at a commit SHA never changes (new data arrives under a new SHA from the uncached index.json),
+            // so the browser may keep it: return visits skip re-downloading e.g. the ~11MB overall snapshot.
+            const revision = url.searchParams.get("revision") || "";
+            const pinned = source.repo === "topwar-json" && path !== "index.json" && path !== HISTORY_PATH && revision.startsWith("git:") && SHA.test(revision.slice(4));
+            return reply(response.body, 200, origin, { "Content-Type": path.endsWith(".json") ? "application/json; charset=utf-8" : "text/plain; charset=utf-8", ...(pinned && { "Cache-Control": "public, max-age=31536000, immutable" }) });
         } catch (error) {
             const diagnostic = { error: error.diagnosticCode || (error instanceof SyntaxError ? "invalid_upstream_json" : "worker_processing_error"), stage: error.stage || "worker" };
             if (error.upstreamStatus) diagnostic.upstreamStatus = error.upstreamStatus;

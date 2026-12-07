@@ -74,14 +74,17 @@ function formatRelativeDate(value, locale, now) {
         .format(Math.round(difference / units[1]), units[0]);
 }
 
-function getActivity(lastLogin, t) {
+// Days since the last login, or null when unknown. Counting needs only this, not the translated label.
+function getInactiveDays(lastLogin) {
     let timestamp = Number(lastLogin);
-    if (!Number.isFinite(timestamp) || timestamp <= 0) {
-        return { key: "unknown", label: t("activity.unknown") };
-    }
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return null;
     if (timestamp < 1_000_000_000_000) timestamp *= 1000;
+    return Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000));
+}
 
-    const days = Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000));
+function getActivity(lastLogin, t) {
+    const days = getInactiveDays(lastLogin);
+    if (days === null) return { key: "unknown", label: t("activity.unknown") };
     if (days > 30) return { key: "stop", label: t("activity.stop", { count: days }) };
     if (days > 7) return { key: "pause", label: t("activity.pause", { count: days }) };
     return {
@@ -354,14 +357,14 @@ export default function TopwarDataOverAll() {
     const statistics = useMemo(() => {
         const counts = { total: filteredPlayers.length, longInactive: 0, both: 0, power: 0, realpower: 0 };
         for (const player of filteredPlayers) {
-            if (getActivity(player.lastLogin, t).key === "stop") counts.longInactive += 1;
+            if (getInactiveDays(player.lastLogin) > 30) counts.longInactive += 1;
             const key = ["both", "power", "realpower"].includes(player.source)
                 ? player.source
                 : "power";
             counts[key] += 1;
         }
         return counts;
-    }, [filteredPlayers, t]);
+    }, [filteredPlayers]);
 
     useEffect(() => {
         const activeFilterCount = [
