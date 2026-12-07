@@ -7,11 +7,7 @@ import CompositionSearchInput from "@src/components/template/CompositionSearchIn
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
 import { useParamState } from "@src/hooks/useParamState";
 import { normalizeOverallSearch as normalize } from "@src/utils/normalizeOverallSearch";
-import {
-    listOverallHistoryFiles,
-    loadCrossPvpTop100,
-    loadDataFile,
-} from "@src/services/topwarDataRepository";
+import { loadCrossPvpTop100, loadOverallHistory } from "@src/services/topwarDataRepository";
 
 import "./TopwarTPViewer.css";
 
@@ -533,8 +529,7 @@ export default function TopwarTPViewer() {
             if (!cancelled) setError(loadError);
         }).finally(() => { if (!cancelled) setLoading(false); });
 
-        listOverallHistoryFiles("nickname").then(async (files) => {
-                const results = await Promise.allSettled(files.map((file) => loadDataFile(file.path)));
+        loadOverallHistory("nickname").then(({ results }) => {
                 const map = new Map();
                 results.forEach((result) => {
                     if (result.status !== "fulfilled") return;

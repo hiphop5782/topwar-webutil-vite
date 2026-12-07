@@ -359,6 +359,37 @@ export async function listOverallHistoryFiles(type) {
         }));
 }
 
+/*
+ * topwar-json merges the dated overall history files into overall/history/{type}.json (index "merged").
+ * Returns the same shape as listing the dated files and loading each with Promise.allSettled,
+ * or null when the merged file is absent or fails, so callers fall back to the dated files.
+ */
+export async function loadMergedOverallHistory(type) {
+    const index = await loadDataIndex();
+    const merged = index?.datasets?.overall?.[type]?.merged;
+    if (!merged) return null;
+    try {
+        const document = await requestJson(merged, { revision: index.revision });
+        if (!Array.isArray(document?.days)) return null;
+        const pattern = index.datasets.overall[type].pattern || `overall/${type}/{date}.json`;
+        return {
+            files: document.days.map(day => ({ date: day.date, path: pattern.replace("{date}", day.date) })),
+            results: document.days.map(day => ({ status: "fulfilled", value: { schemaVersion: 1, date: day.date, updatedAt: day.updatedAt, rows: day.rows } })),
+        };
+    } catch (error) {
+        console.warn(`Merged ${type} history unavailable; loading dated files`, error);
+        return null;
+    }
+}
+
+// One request when topwar-json provides the merged file, otherwise one request per dated file.
+export async function loadOverallHistory(type) {
+    const merged = await loadMergedOverallHistory(type);
+    if (merged) return merged;
+    const files = await listOverallHistoryFiles(type);
+    return { files, results: await Promise.allSettled(files.map(file => loadDataFile(file.path))) };
+}
+
 export async function listLionDanceFiles() {
     const index = await loadDataIndex();
 

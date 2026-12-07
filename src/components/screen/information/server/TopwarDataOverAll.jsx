@@ -12,12 +12,7 @@ import { normalizeOverallSearch as normalize } from "@src/utils/normalizeOverall
 import TopwarOverallGroupView from "./TopwarOverallGroupView";
 import KartzTrend from "./TopwarKartzTrend";
 import { buildKartzIndexes, findPlayerKartz } from "./topwarKartzUtils";
-import {
-    listKartzHistoryFiles,
-    listOverallHistoryFiles,
-    loadDataFile,
-    loadOverallLatest,
-} from "@src/services/topwarDataRepository";
+import { listKartzHistoryFiles, loadDataFile, loadOverallHistory, loadOverallLatest } from "@src/services/topwarDataRepository";
 
 import "./TopwarDataOverAll.css";
 
@@ -222,10 +217,7 @@ export default function TopwarDataOverAll() {
         let cancelled = false;
         async function loadMovementHistory() {
             try {
-                const files = await listOverallHistoryFiles("movement");
-                const results = await Promise.allSettled(
-                    files.map((file) => loadDataFile(file.path)),
-                );
+                const { results } = await loadOverallHistory("movement");
                 const grouped = new Map();
 
                 for (const result of results) {
@@ -267,21 +259,16 @@ export default function TopwarDataOverAll() {
 
         async function loadNicknameHistory() {
             try {
-                const files = await listOverallHistoryFiles("nickname");
-                const results = await Promise.allSettled(
-                    files.map(async (file) => ({
-                        date: file.date,
-                        data: await loadDataFile(file.path),
-                    })),
-                );
+                const { files, results } = await loadOverallHistory("nickname");
                 const grouped = new Map();
 
-                for (const result of results) {
+                for (const [position, result] of results.entries()) {
                     if (result.status !== "fulfilled") {
                         console.warn("일부 닉네임 변경 이력 로드 실패", result.reason);
                         continue;
                     }
-                    const { date, data } = result.value;
+                    const { date } = files[position];
+                    const data = result.value;
                     for (const row of data?.rows ?? []) {
                         const uid = String(row.uid ?? "");
                         if (!uid) continue;

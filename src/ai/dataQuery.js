@@ -157,6 +157,9 @@ export async function executeDataQuery(input, repository, progress = () => {}) {
     const startDate = plan.startDate || new Date(Date.parse(endDate) - 29 * 86400000).toISOString().slice(0, 10);
     const dated = validateDataQuery({ ...plan, startDate, endDate });
     // 파일 날짜와 감지 날짜가 다를 수 있으므로 감지일 필터는 원문 행에 적용한다.
+    // topwar-json이 날짜별 파일을 합친 파일을 제공하면 한 번에 받고, 없으면 날짜별로 4개씩 받는다.
+    const merged = repository.loadMergedOverallHistory ? await repository.loadMergedOverallHistory('movement') : null;
+    if (merged) return summarizeServerHistory(dated, merged.files, merged.results);
     const files = await repository.listOverallHistoryFiles('movement');
     const results = [];
     for (let offset = 0; offset < files.length; offset += 4) {
