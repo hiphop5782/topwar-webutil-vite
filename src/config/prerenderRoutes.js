@@ -4,6 +4,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { vipServerIds } from "./vipServers.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -89,9 +90,13 @@ const postRoutes = readdirSync(markdownDirectory, {
     // /post/:folder 형식으로 생성
     .map((entry) => `/post/${entry.name}`);
 
+// VIP 라운지는 메뉴에 노출되므로 HTTP 200과 noindex를 가진 정적 페이지로 생성한다.
+const vipRoutes = vipServerIds.map((id) => `/vip/${id}`);
+
 export const prerenderRoutes = [
     ...new Set([
         ...fixedRoutes,
         ...postRoutes,
+        ...vipRoutes,
     ]),
 ];

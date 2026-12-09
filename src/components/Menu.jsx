@@ -1,4 +1,5 @@
 import LanguageRouterLink from "@src/components/template/LanguageRouterLink";
+import { vipServerIds } from "@src/config/vipServers";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef } from "react";
 import Collapse from "bootstrap/js/dist/collapse";
@@ -258,10 +259,7 @@ function Menu() {
                         <li className="nav-item dropdown">
                             <button type="button" className="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">{t(`menu:vip-lounge.label`)}</button>
                             <div className="dropdown-menu">
-                                <LanguageRouterLink className="dropdown-item" to={`/${lang}/vip/3223`}>{t(`menu:vip-lounge.sub.s3223`)}</LanguageRouterLink>
-                                <LanguageRouterLink className="dropdown-item" to={`/${lang}/vip/3396`}>{t(`menu:vip-lounge.sub.s3396`)}</LanguageRouterLink>
-                                <LanguageRouterLink className="dropdown-item" to={`/${lang}/vip/3436`}>{t(`menu:vip-lounge.sub.s3436`)}</LanguageRouterLink>
-                                <LanguageRouterLink className="dropdown-item" to={`/${lang}/vip/4369`}>{t(`menu:vip-lounge.sub.s4369`)}</LanguageRouterLink>
+                                {vipServerIds.map(id => <LanguageRouterLink key={id} className="dropdown-item" to={`/${lang}/vip/${id}`}>{t(`menu:vip-lounge.sub.s${id}`)}</LanguageRouterLink>)}
                             </div>
                         </li>
                         <li className="nav-item">

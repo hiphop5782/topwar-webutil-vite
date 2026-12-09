@@ -54,7 +54,8 @@ export const routePolicies = [
     { pattern: /^\/history\/ssc-2027\/users$/, key: "history.ssc2027.users", category: 'data', index: false, languages: supportedLngs },
     { pattern: /^\/history\/liondance$/, key: "history.liondance", category: 'data', index: false, languages: supportedLngs },
     { pattern: /^\/event\/city-reward$/, key: "event.cityReward", category: 'system', index: false, languages: supportedLngs },
-    { pattern: /^\/vip\/[^/]+$/, key: "vip.thiefFinder", category: 'system', index: false, languages: supportedLngs },
+    // 접근 코드 화면은 게시자 콘텐츠가 없으므로 Google 광고를 표시하지 않는다.
+    { pattern: /^\/vip\/[^/]+$/, key: "vip.thiefFinder", category: 'system', index: false, ads: false, languages: supportedLngs },
     { pattern: /^\/privacy$/, key: "privacy", category: 'system', index: true, languages: supportedLngs },
     { pattern: /^\/contact$/, key: "contact", category: 'system', index: true, languages: supportedLngs },
     { pattern: /^\/disclaimer$/, key: "disclaimer", category: 'system', index: true, languages: supportedLngs },
