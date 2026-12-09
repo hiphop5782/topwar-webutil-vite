@@ -50,6 +50,7 @@ const MASTER_ACCESS_CODE = "kid3223";
 
 const SERVER_ACCESS_CODES = Object.freeze({
     3223: "3223forever",
+    3396: "3396forever",
     3436: "3436forever",
     4369: "4369forever"
 });
@@ -89,11 +90,9 @@ export default function ThiefFinder() {
         useState("");
 
     /*
-     * 마스터 인증은 현재 페이지 세션에서만 유지한다.
-     * 새로고침하면 다시 마스터 비밀번호를 입력해야 한다.
+     * 인증 정보는 서버별로 저장하며, 마스터 인증도 현재 서버에서만 복원한다.
      */
-    const [masterAccess, setMasterAccess] =
-        useState(false);
+    const [masterAccessServer, setMasterAccessServer] = useState(null);
 
     const [accessError, setAccessError] =
         useState(false);
@@ -116,6 +115,8 @@ export default function ThiefFinder() {
     const targetServer =
         Number(serverId);
 
+
+    const masterAccess = masterAccessServer === targetServer || hasStoredServerAccess(targetServer, "master");
 
     const validServer =
         Number.isInteger(targetServer) &&
@@ -547,12 +548,13 @@ export default function ThiefFinder() {
 
 
             /*
-             * 마스터 비밀번호는 localStorage에 저장하지 않는다.
+             * 비밀번호 원문 대신 현재 서버의 마스터 인증 여부를 저장한다.
              * 인증 성공 시 전체 서버 데이터를 표시한다.
              */
             if (accessCode === MASTER_ACCESS_CODE) {
 
-                setMasterAccess(true);
+                storeServerAccess(targetServer, "master");
+                setMasterAccessServer(targetServer);
                 setAccessCode("");
                 setAccessError(false);
 
@@ -1477,7 +1479,7 @@ function getAccessStorageKey(
 
 
 function hasStoredServerAccess(
-    serverId
+    serverId, accessType = "1"
 ) {
 
     if (typeof window === "undefined") {
@@ -1490,7 +1492,7 @@ function hasStoredServerAccess(
         return (
             window.localStorage.getItem(
                 getAccessStorageKey(serverId)
-            ) === "1"
+            ) === accessType
         );
 
     }
@@ -1508,7 +1510,7 @@ function hasStoredServerAccess(
 
 
 function storeServerAccess(
-    serverId
+    serverId, accessType = "1"
 ) {
 
     if (typeof window === "undefined") {
@@ -1520,7 +1522,7 @@ function storeServerAccess(
 
         window.localStorage.setItem(
             getAccessStorageKey(serverId),
-            "1"
+            accessType
         );
 
     }

@@ -338,6 +338,12 @@ export const allowedPaths = [
         chatbot: true,
     },
     {
+        path: "/vip/3396",
+        label: "3396 서버 VIP 라운지",
+        examples: ["3396 VIP", "3396 도둑 찾기"],
+        chatbot: true,
+    },
+    {
         path: "/vip/3436",
         label: "3436 서버 VIP 라운지",
         examples: ["3436 VIP", "3436 도둑 찾기"],
