@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import LanguageRouterLink from "@src/components/template/LanguageRouterLink";
 import SafeImage from "@src/components/template/SafeImage";
 import SEO from "../../template/SEO";
-import { publicPosts } from './publicPosts';
+import { postIndex } from './postIndex';
 import { postAssetUrl } from './postAssets';
 
 
@@ -13,32 +13,10 @@ export default function PostList() {
     const { t } = useTranslation();
 
     const posts = useMemo(() => {
-        return [...publicPosts].reverse()
-            .map(({ folder: folderName, attributes, body }, index) => {
-
-                // 본문에서 첫 번째 Markdown 이미지 추출
-                const imgRegex =
-                    /!\[[^\]]*]\(\s*(?:<([^>]+)>|([^)]+?))\s*\)/;
-
-                const match = body.match(imgRegex);
-
-                let thumbnailUrl = null;
-
-                if (match) {
-                    // <경로> 형식이면 match[1]
-                    // 일반 경로 형식이면 match[2]
-                    let src = (match[1] ?? match[2] ?? "").trim();
-
-                    // 일반 경로 뒤에 Markdown title이 붙은 경우 제거
-                    // 예: ./image.png "이미지 설명"
-                    src = src.replace(
-                        /\s+(?:"[^"]*"|'[^']*')\s*$/,
-                        ""
-                    );
-
-                    thumbnailUrl = postAssetUrl(folderName, src);
-
-                }
+        return [...postIndex].reverse()
+            .map(({ folder: folderName, attributes, image }, index) => {
+                // image: the body's first markdown image, extracted at build time (vite.config.js postFrontMatter).
+                const thumbnailUrl = image ? postAssetUrl(folderName, image) : null;
 
                 return {
                     no: index,

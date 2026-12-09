@@ -6,18 +6,13 @@ import { useSearchParams } from "react-router-dom";
 
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
 import CompositionSearchInput from "@src/components/template/CompositionSearchInput";
-import { trackAnalyticsEvent } from "@src/db/firebase";
+import { trackAnalyticsEvent } from "@src/utils/analytics";
 import { useParamState } from "@src/hooks/useParamState";
 import { normalizeOverallSearch as normalize } from "@src/utils/normalizeOverallSearch";
 import TopwarOverallGroupView from "./TopwarOverallGroupView";
 import KartzTrend from "./TopwarKartzTrend";
 import { buildKartzIndexes, findPlayerKartz } from "./topwarKartzUtils";
-import {
-    listKartzHistoryFiles,
-    listOverallHistoryFiles,
-    loadDataFile,
-    loadOverallLatest,
-} from "@src/services/topwarDataRepository";
+import { listKartzHistoryFiles, loadDataFile, loadOverallHistory, loadOverallLatest } from "@src/services/topwarDataRepository";
 
 import "./TopwarDataOverAll.css";
 
@@ -74,14 +69,17 @@ function formatRelativeDate(value, locale, now) {
         .format(Math.round(difference / units[1]), units[0]);
 }
 
-function getActivity(lastLogin, t) {
+// Days since the last login, or null when unknown. Counting needs only this, not the translated label.
+function getInactiveDays(lastLogin) {
     let timestamp = Number(lastLogin);
-    if (!Number.isFinite(timestamp) || timestamp <= 0) {
-        return { key: "unknown", label: t("activity.unknown") };
-    }
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return null;
     if (timestamp < 1_000_000_000_000) timestamp *= 1000;
+    return Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000));
+}
 
-    const days = Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000));
+function getActivity(lastLogin, t) {
+    const days = getInactiveDays(lastLogin);
+    if (days === null) return { key: "unknown", label: t("activity.unknown") };
     if (days > 30) return { key: "stop", label: t("activity.stop", { count: days }) };
     if (days > 7) return { key: "pause", label: t("activity.pause", { count: days }) };
     return {
@@ -219,10 +217,7 @@ export default function TopwarDataOverAll() {
         let cancelled = false;
         async function loadMovementHistory() {
             try {
-                const files = await listOverallHistoryFiles("movement");
-                const results = await Promise.allSettled(
-                    files.map((file) => loadDataFile(file.path)),
-                );
+                const { results } = await loadOverallHistory("movement");
                 const grouped = new Map();
 
                 for (const result of results) {
@@ -264,21 +259,16 @@ export default function TopwarDataOverAll() {
 
         async function loadNicknameHistory() {
             try {
-                const files = await listOverallHistoryFiles("nickname");
-                const results = await Promise.allSettled(
-                    files.map(async (file) => ({
-                        date: file.date,
-                        data: await loadDataFile(file.path),
-                    })),
-                );
+                const { files, results } = await loadOverallHistory("nickname");
                 const grouped = new Map();
 
-                for (const result of results) {
+                for (const [position, result] of results.entries()) {
                     if (result.status !== "fulfilled") {
                         console.warn("일부 닉네임 변경 이력 로드 실패", result.reason);
                         continue;
                     }
-                    const { date, data } = result.value;
+                    const { date } = files[position];
+                    const data = result.value;
                     for (const row of data?.rows ?? []) {
                         const uid = String(row.uid ?? "");
                         if (!uid) continue;
@@ -354,14 +344,14 @@ export default function TopwarDataOverAll() {
     const statistics = useMemo(() => {
         const counts = { total: filteredPlayers.length, longInactive: 0, both: 0, power: 0, realpower: 0 };
         for (const player of filteredPlayers) {
-            if (getActivity(player.lastLogin, t).key === "stop") counts.longInactive += 1;
+            if (getInactiveDays(player.lastLogin) > 30) counts.longInactive += 1;
             const key = ["both", "power", "realpower"].includes(player.source)
                 ? player.source
                 : "power";
             counts[key] += 1;
         }
         return counts;
-    }, [filteredPlayers, t]);
+    }, [filteredPlayers]);
 
     useEffect(() => {
         const activeFilterCount = [

@@ -25,8 +25,10 @@ export const useParamState = (key, defaultValue = "", options = {}) => {
     }, [searchParams, key, defaultValue, parse]);
 
     const setValue = useCallback((newValue) => {
-        setSearchParams((prev) => {
-            const nextParams = new URLSearchParams(prev);
+        setSearchParams(() => {
+            // Start from the address bar, not the render-time params: several setters called together
+            // (a reset button, or debounced inputs) would otherwise each start from the same old URL and undo each other.
+            const nextParams = new URLSearchParams(window.location.search);
 
             const resolvedValue =
                 typeof newValue === "function" ? newValue(value) : newValue;

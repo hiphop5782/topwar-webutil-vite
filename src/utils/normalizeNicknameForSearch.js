@@ -53,6 +53,7 @@ const DECIMAL_ZERO_CODE_POINTS = [
 
 function foldUnicodeDigit(character) {
     const codePoint = character.codePointAt(0);
+    if (codePoint < DECIMAL_ZERO_CODE_POINTS[0]) return character;
 
     for (const zeroCodePoint of DECIMAL_ZERO_CODE_POINTS) {
         const digit = codePoint - zeroCodePoint;
@@ -76,8 +77,15 @@ function foldLatinDiacritics(value) {
     }).join("");
 }
 
+// Printable ASCII is unchanged by NFKC/NFD and contains no format, variation, confusable or non-ASCII digit
+// characters, so only the case and whitespace steps apply. Most nicknames take this path (8 in 10 on the overall page).
+export const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
+
 export function normalizeNicknameForSearch(value) {
-    const normalized = String(value ?? "")
+    const text = String(value ?? "");
+    if (PRINTABLE_ASCII.test(text)) return text.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+
+    const normalized = text
         .normalize("NFKC")
         .replace(/\p{Cf}/gu, "")
         .replace(/\p{Variation_Selector}/gu, "");

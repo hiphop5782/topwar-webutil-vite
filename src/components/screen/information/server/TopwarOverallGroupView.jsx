@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Virtuoso } from "react-virtuoso";
 import { FaArrowDown, FaArrowUp, FaXmark } from "react-icons/fa6";
-import { trackAnalyticsEvent } from "@src/db/firebase";
+import { trackAnalyticsEvent } from "@src/utils/analytics";
 import { useParamState } from "@src/hooks/useParamState";
 import CompositionSearchInput from "@src/components/template/CompositionSearchInput";
 import KartzTrend from "./TopwarKartzTrend";

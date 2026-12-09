@@ -30,12 +30,14 @@ import {
     getPlayerSearchQuery,
 } from "@src/utils/playerSearchIndex";
 
+import { loadStaticJson } from "@src/utils/staticData";
 import "./Ssc2TrainAnalyzer.css";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
 
 const VIEW_KEYS = new Set(["overview", "server", "compare", "search"]);
-const SERVER_MODULES = import.meta.glob("/src/assets/json/ssc2/train/CQ26-S*.json");
+// Server files are listed in index.json; anything not listed there is never requested.
+const loadServerData = fileName => loadStaticJson(`ssc2/train/${fileName}`);
 
 const createImageMap = modules => Object.fromEntries(
     Object.entries(modules).flatMap(([filePath, source]) => {
@@ -397,9 +399,9 @@ export default function Ssc2TrainAnalyzer() {
         setIndexLoading(true);
         setIndexError(false);
 
-        import("@src/assets/json/ssc2/train/index.json")
-            .then(module => {
-                if (active) setIndexData(module.default);
+        loadStaticJson("ssc2/train/index.json")
+            .then(data => {
+                if (active) setIndexData(data);
             })
             .catch(error => {
                 console.error("SSC2 train index load failed", error);
@@ -444,22 +446,14 @@ export default function Ssc2TrainAnalyzer() {
             return;
         }
 
-        const modulePath = `/src/assets/json/ssc2/train/${summary.fileName}`;
-        const loader = SERVER_MODULES[modulePath];
-        if (!loader) {
-            setServerData(null);
-            setServerError(true);
-            return;
-        }
-
         let active = true;
         setServerLoading(true);
         setServerError(false);
-        loader()
-            .then(module => {
+        loadServerData(summary.fileName)
+            .then(data => {
                 if (!active) return;
-                serverCacheRef.current.set(summary.fileName, module.default);
-                setServerData(module.default);
+                serverCacheRef.current.set(summary.fileName, data);
+                setServerData(data);
             })
             .catch(error => {
                 console.error("SSC2 server data load failed", error);
@@ -480,9 +474,9 @@ export default function Ssc2TrainAnalyzer() {
         let active = true;
         setSearchLoading(true);
 
-        import("@src/assets/json/ssc2/train/player-search-index.json")
-            .then(module => {
-                if (active) setSearchIndex(module.default);
+        loadStaticJson("ssc2/train/player-search-index.json")
+            .then(data => {
+                if (active) setSearchIndex(data);
             })
             .catch(error => console.error("SSC2 player search index load failed", error))
             .finally(() => {
@@ -582,11 +576,7 @@ export default function Ssc2TrainAnalyzer() {
         Promise.all(comparedSummaries.map(async summary => {
             let data = serverCacheRef.current.get(summary.fileName);
             if (!data) {
-                const modulePath = `/src/assets/json/ssc2/train/${summary.fileName}`;
-                const loader = SERVER_MODULES[modulePath];
-                if (!loader) throw new Error(`Missing server data: ${summary.fileName}`);
-                const module = await loader();
-                data = module.default;
+                data = await loadServerData(summary.fileName);
                 serverCacheRef.current.set(summary.fileName, data);
             }
 

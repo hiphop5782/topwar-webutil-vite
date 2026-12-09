@@ -4,16 +4,17 @@ import puppeteer from 'puppeteer';
 // Only synthetic identities/data are used, including when exercising the real model.
 const cases = [
     ['99001 서버 요약해줘', '수집 표본을 요약'],
-    ['99001이랑 99002 서버 비교해줘', '표본을 비교'],
+    // One player per server is below the Top50 scope, so the verdict is withheld.
+    ['99001이랑 99002 서버 비교해줘', '판정 보류'],
     ['99001 서버의 TEST_USER_A와 99002 서버의 TEST_USER_B 유저 비교해줘', '유저별 최신'],
-    ['99001 서버 TEST_GUILD_A 길드와 99002 서버 TEST_GUILD_B 길드 비교해줘', '표본을 비교'],
+    ['99001 서버 TEST_GUILD_A 길드와 99002 서버 TEST_GUILD_B 길드 비교해줘', 'TEST_GUILD_B 우세'],
     ['99001 서버 최근 한달 이동 이력 알려줘', '유입 1건, 유출 0건'],
     ['99001 서버 TEST_USER_A 유저 요약해줘', '유저의 최신'],
     ['그 유저 다시 요약해줘', '유저의 최신'],
 ];
 const fixture = { sourceUpdatedAt: '2026-11-27T00:00:00Z', players: [
-    { uid: 'TEST_UID_A', nickname: 'TEST_USER_A', server: 99001, power: 100, level: 80, allianceId: 'TEST_GUILD_ID_A', allianceTag: 'TEST_GUILD_A', allianceName: 'TEST_GUILD_A' },
-    { uid: 'TEST_UID_B', nickname: 'TEST_USER_B', server: 99002, power: 200, level: 90, allianceId: 'TEST_GUILD_ID_B', allianceTag: 'TEST_GUILD_B', allianceName: 'TEST_GUILD_B' },
+    { uid: 'TEST_UID_A', nickname: 'TEST_USER_A', server: 99001, power: 100, level: 80, allianceId: 'TEST_GUILD_ID_A', allianceTag: 'TEST_GUILD_A', allianceName: 'TEST_GUILD_A', observedAt: '2026-11-26T00:00:00Z' },
+    { uid: 'TEST_UID_B', nickname: 'TEST_USER_B', server: 99002, power: 200, level: 90, allianceId: 'TEST_GUILD_ID_B', allianceTag: 'TEST_GUILD_B', allianceName: 'TEST_GUILD_B', observedAt: '2026-11-26T00:00:00Z' },
 ] };
 const browser = await puppeteer.launch({ headless: true });
 try {
@@ -36,6 +37,7 @@ try {
         let data = [];
         if (path.endsWith('index.json')) data = { revision: 'test', datasets: { overall: { movement: { dates: ['2026-11-27'] } } } };
         if (path.endsWith('overall/latest.json')) { snapshotRequests++; data = fixture; }
+        if (path.endsWith('servers/servers-object.json')) data = { seasons: { S5: { servers: [99001] }, 'Champion Season': { servers: [99002] } } };
         if (path.includes('overall/movement/')) data = { updatedAt: '2026-11-27T00:00:00Z', rows: [{ uid: 'TEST_UID_A', nickname: 'TEST_USER_A', fromServer: 99002, toServer: 99001, detectedAt: '2026-11-26T00:00:00Z' }] };
         void request.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(data) });
     });

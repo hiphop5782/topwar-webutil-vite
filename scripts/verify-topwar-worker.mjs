@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import worker from "../workers/topwar-data/worker.js";
 
-const origin = "https://www.progamer.info";
+const origin = "https://topwar.sysout.co.kr";
 const endpoint = "https://worker.example";
 const sha = "a".repeat(40);
 const previous = "b".repeat(40);
@@ -73,6 +73,10 @@ assert.equal((await request("/data/topwar-thief/data/latest.json")).status, 200)
 assert.equal((await request("/data/topwar-reward-finder/data/city-rewards.json")).status, 200);
 assert.equal((await request("/data/topwar-thief/secrets/token.json")).status, 404);
 assert.equal((await request("/data/unknown/data/latest.json")).status, 404);
+assert.equal((await request(`/index.json?revision=git:${sha}`)).headers.get("Cache-Control"), "no-store", "The index must stay uncached even with a revision");
+assert.equal((await request(`/overall/latest.json?revision=git:${sha}`)).headers.get("Cache-Control"), "public, max-age=31536000, immutable", "Files pinned to a commit may be cached by the browser");
+assert.equal((await request("/overall/latest.json")).headers.get("Cache-Control"), "no-store", "Files read at main must stay uncached");
+assert.equal((await request(`/data/topwar-thief/data/latest.json?revision=git:${sha}`)).headers.get("Cache-Control"), "no-store", "Other repositories are always read at main");
 const afterAliases = calls.length;
 await request("/index.json?revision=1234&arbitrary=bust");
 assert.equal(calls.length, afterAliases, "Caller timestamps must not bypass the cache");

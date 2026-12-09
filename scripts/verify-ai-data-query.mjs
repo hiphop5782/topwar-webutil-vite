@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { buildComparisonEntities, compareServerPopulation, guildComparisonId } from '../src/utils/compareData.js';
 import { executeDataQuery, querySnapshot, resolveQueryDates, summarizeServerHistory, validateDataQuery } from '../src/ai/dataQuery.js';
 import { parseChatResponse } from '../src/ai/chatClient.js';
 
@@ -9,8 +10,42 @@ const target = (server = 0, name = '', uid = '') => ({ server, name, uid });
 const plan = (kind, targets) => ({ kind, targets, startDate: '', endDate: '' });
 const servers = plan('server_compare', [target(3223), target(3224)]);
 const serverResult = querySnapshot(document, servers);
-assert.deepEqual(serverResult.rows[0], ['s3223', 3223, '2', '1', '100', '100', '100']);
-assert.deepEqual(serverResult.rows[1], ['s3224', 3224, '2', '2', '800', '400', '500']);
+// Server comparisons use the page's default Top50 scope: Top50 players, total, average, median, max.
+assert.deepEqual(serverResult.columns.slice(2), ['Top50 인원', '전투력 합계', '평균 전투력', '중앙값 전투력', '최대 전투력']);
+assert.deepEqual(serverResult.rows[0], ['s3223', 3223, '1', '100', '100', '100', '100']);
+assert.deepEqual(serverResult.rows[1], ['s3224', 3224, '2', '800', '400', '400', '500']);
+assert.match(serverResult.text, /판정 보류: 전투력 수집 인원이 50명보다/);
+// With 50+ players on both sides the chat names the same leader and numbers as the comparison page.
+const big = { sourceUpdatedAt: '2026-11-27T00:00:00Z', players: [3223, 3224].flatMap((server, side) => Array.from({ length: 60 }, (_, index) => player(`${server}-${index}`, `P${server}-${index}`, server, (index + 1) * (side ? 2 : 1), '', ''))) };
+const bigResult = querySnapshot(big, servers);
+assert.match(bigResult.text, /Top50 기준 전투력 합계는 s3224 우세/);
+const pageEntity = compareServerPopulation(big, 3224, '50');
+assert.deepEqual(bigResult.rows[1].slice(2), ['knownPower', 'totalPower', 'averagePower', 'medianPower', 'maxPower'].map(key => Number(pageEntity.metrics[key]).toLocaleString('ko-KR', { maximumFractionDigits: 0 })));
+// Records older than 30 days are excluded from group totals and reported.
+const withOld = { ...document, players: [...document.players, { ...player('9', 'Old', 3223, 9000, '10', 'AAA'), observedAt: '2025-01-01T00:00:00Z' }, { ...player('8', 'Gone', 3225, 1, '', ''), observedAt: '2025-01-01T00:00:00Z' }] };
+const freshResult = querySnapshot(withOld, servers);
+assert.deepEqual(freshResult.rows[0], ['s3223', 3223, '1', '100', '100', '100', '100']);
+assert(freshResult.notes.some(note => /s3223 1명/.test(note)));
+assert.match(querySnapshot(withOld, plan('server_summary', [target(3225)])).text, /오래된 기록만/);
+assert(querySnapshot(withOld, plan('player_summary', [target(0, '', '9')])).notes.some(note => /오래된 조사 기록/.test(note)));
+const guildResult = querySnapshot(document, plan('guild_compare', [target(3223, 'AAA'), target(3224, 'BBB')]));
+assert.match(guildResult.text, /^전투력 합계는 \[BBB\] BBB 우세/);
+assert.equal(guildResult.context.targets[1].uid, '20');
+// The chat's comparison link must open the same guild entities on the comparison page.
+const guildLink = (await executeDataQuery(plan('guild_compare', [target(3223, 'AAA'), target(3224, 'BBB')]), { loadOverallLatest: async () => document, loadServerDirectory: async () => ({ seasons: { 'Champion Season': { servers: [3223, 3224] } } }) })).links[0].path;
+assert.deepEqual(['left', 'right'].map(side => new URL(guildLink, 'http://x').searchParams.get(side)), [guildComparisonId(3223, '10'), guildComparisonId(3224, '20')]);
+assert(['left', 'right'].every(side => buildComparisonEntities(document, 'guilds').has(new URL(guildLink, 'http://x').searchParams.get(side))));
+// Comparisons are limited to season 5 / champion servers; summaries are not.
+const eligible = new Set([3223]);
+assert.match(querySnapshot(document, servers, eligible).text, /s3224: 5시즌·챔피언/);
+assert.match(querySnapshot(document, plan('player_compare', [target(0, '', '1'), target(0, '', '3')]), eligible).text, /s3224: 5시즌/);
+assert.match(querySnapshot(document, plan('guild_compare', [target(0, 'AAA'), target(3224, 'BBB')]), eligible).text, /s3224: 5시즌/);
+// AAA also exists on 3224; once that server is excluded both targets resolve to the 3223 guild.
+assert.throws(() => querySnapshot(document, plan('guild_compare', [target(0, 'AAA'), target(3223, 'AAA')]), eligible), /중복/);
+assert.equal(querySnapshot(document, plan('server_summary', [target(3224)]), eligible).rows.length, 1);
+const compareRepository = { loadOverallLatest: async () => document, loadServerDirectory: async () => ({ seasons: { S5: { servers: [3223] }, 'Champion Season': { servers: [3224] } } }) };
+assert.equal((await executeDataQuery(servers, compareRepository)).rows.length, 2);
+assert.match((await executeDataQuery(servers, { ...compareRepository, loadServerDirectory: async () => ({ seasons: { S5: { servers: [3223] } } }) })).text, /s3224: 5시즌/);
 assert.equal(querySnapshot(document, plan('server_summary', [target(3223)])).rows.length, 1);
 assert.equal(querySnapshot(document, plan('player_summary', [target(0, 'Alpha')])).rows.length, 2);
 assert.equal(querySnapshot(document, plan('player_summary', [target(3223, 'Alpha')])).context.targets[0].uid, '1');

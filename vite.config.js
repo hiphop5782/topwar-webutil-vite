@@ -2,8 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import prerender from "@prerenderer/rollup-plugin";
 
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import fm from "front-matter";
 
 import {
     supportedLngs,
@@ -35,6 +37,24 @@ const localizedPrerenderRoutes = supportedLngs.flatMap(
         )
 );
 
+/*
+ * Post lists on every page only need titles and descriptions. Importing a post with "?frontmatter"
+ * returns its front matter and first image path instead of the whole markdown body.
+ */
+const postFrontMatter = {
+    name: "post-front-matter",
+    enforce: "pre",
+    load(id) {
+        const [file, query] = id.split("?");
+        if (query !== "frontmatter" || !file.endsWith(".md")) return null;
+        const { attributes, body } = fm(fs.readFileSync(file, "utf8"));
+        const match = body.match(/!\[[^\]]*]\(\s*(?:<([^>]+)>|([^)]+?))\s*\)/);
+        const image = match ? (match[1] ?? match[2] ?? "").trim().replace(/\s+(?:"[^"]*"|'[^']*')\s*$/, "") : null;
+        this.addWatchFile(file);
+        return `export default ${JSON.stringify({ attributes, image })};`;
+    },
+};
+
 export default defineConfig({
     base: "/",
 
@@ -45,6 +65,7 @@ export default defineConfig({
     },
 
     plugins: [
+        postFrontMatter,
         react(),
 
         prerender({

@@ -64,7 +64,9 @@ function Home() {
                 }
 
                 try {
-                    const data = await loadInvestigatedHomeStatistics();
+                    // topwar-json precomputes this (generated/homeStatistics.json "investigated"); summing every
+                    // season server's realpower file here (500+ requests, 13MB) is only the fallback until it is present.
+                    const data = baseStatistics.investigated ?? await loadInvestigatedHomeStatistics();
                     if (!mounted) return;
                     setStatistics({
                         ...baseStatistics,

@@ -1,0 +1,16 @@
+{
+  "name": "topwar-ai-proxy",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-18",
+  "workers_dev": true,
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "vars": {
+    "ALLOWED_ORIGINS": "https://www.progamer.info,https://sysout.co.kr,https://topwar.sysout.co.kr,https://www.sysout.co.kr,http://localhost:5656",
+    "OLLAMA_ORIGIN": "https://ax.progamer.info",
+    "OLLAMA_MODEL": "qwen3:8b"
+  },
+  // 1 IP당 분당 12회. namespace_id는 계정 안에서 겹치지 않는 정수면 된다.
+  "ratelimits": [
+    { "name": "AI_RATE_LIMITER", "namespace_id": "4101", "simple": { "limit": 12, "period": 60 } }
+  ]
+}

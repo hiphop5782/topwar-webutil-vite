@@ -1,11 +1,19 @@
 // useFirebase.js (훅 예시)
 import { useCallback } from "react";
 import { db } from "../db/firebase";
-import { collection, doc, getDoc, onSnapshot, query, runTransaction, where } from "firebase/firestore";
+import { collection, deleteField, doc, getDoc, onSnapshot, query, runTransaction, where } from "firebase/firestore";
 import { normalizeVoteUser, validateVote, voteExpiry } from "@src/components/screen/vote/voteSafety";
 import { finalVote, sameVoter } from "@src/components/screen/vote/voteHistory";
 import { loadArchivedVote } from "@src/services/voteArchiveRepository";
 import { validateGuildChange, guildChangeRevision, planGuildChange } from "@src/components/screen/vote/voteGuildScope";
+import { checkVotePassword, createVotePassword, legacyPasswordUpgrade } from "@src/components/screen/vote/votePassword";
+
+const PASSWORD_MISMATCH = "관리자 비밀번호가 일치하지 않습니다.";
+// Verifies the admin password and returns fields that replace a legacy plaintext password.
+async function authorizeAdmin(data, password) {
+    if (!await checkVotePassword(data, password)) throw new Error(PASSWORD_MISMATCH);
+    return await legacyPasswordUpgrade(data, password, deleteField) || {};
+}
 
 export const useFirebase = () => {
     const saveVote = async (voteData) => {
@@ -19,10 +27,11 @@ export const useFirebase = () => {
             }
 
             // Firebase에 저장할 데이터 가공 (currentCount 초기화 등)
-            const { roster, ...settings } = voteData;
+            const { roster, password, ...settings } = voteData;
             const createdAt = new Date();
             const finalData = {
                 ...settings,
+                ...await createVotePassword(password),
                 choices: voteData.choices.map(choice => ({
                     ...choice,
                     currentCount: 0, // 투표 시작 시 0명으로 시작
@@ -88,7 +97,6 @@ export const useFirebase = () => {
             const current = ++generation;
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                const dbPassword = data.password;
                 const deliver = () => {
                     if (data.status !== "archived") return callback(data);
                     loadArchivedVote(data.archivePath, uuid, data.archiveCommit).then(archive => {
@@ -96,20 +104,12 @@ export const useFirebase = () => {
                     }).catch(() => { if (active && generation === current) callback({ error: "ARCHIVE_LOAD", message: "보관 자료를 읽지 못했습니다. 다시 불러와 주세요." }); });
                 };
 
-                // [케이스 1] DB에 비밀번호가 아예 없는 경우 -> 누구나 관리 가능 (Public)
-                if (!dbPassword) {
-                    deliver();
-                    return;
-                }
-
-                // [케이스 2] 비밀번호가 있는 경우 -> 입력값과 대조 (Admin Mode)
-                if (dbPassword === password) {
-                    deliver();
-                } else {
-                    // 비밀번호가 틀렸을 때 처리
-                    console.warn("관리 권한이 없습니다.");
-                    callback({ error: "FORBIDDEN", message: "비밀번호가 일치하지 않습니다." });
-                }
+                // 비밀번호가 없는 투표는 누구나 관리할 수 있다.
+                checkVotePassword(data, password).then(valid => {
+                    if (!active || generation !== current) return;
+                    if (valid) deliver();
+                    else callback({ error: "FORBIDDEN", message: "비밀번호가 일치하지 않습니다." });
+                });
             } else {
                 callback(null);
             }
@@ -226,13 +226,13 @@ export const useFirebase = () => {
                 const snapshot = await transaction.get(voteRef);
                 if (!snapshot.exists()) throw new Error("투표가 없습니다.");
                 const data = snapshot.data();
-                if (data.password && data.password !== password) throw new Error("관리자 비밀번호가 일치하지 않습니다.");
+                const upgrade = await authorizeAdmin(data, password);
                 if (finalVote(data)) throw new Error("최종 종료된 투표는 재개하거나 수정할 수 없습니다.");
                 if (action === "archive" && !/^\d+$/.test(String(data.serverId))) throw new Error("서버 정보가 없어 보관할 수 없습니다.");
                 if (action === "active" && data.expiresAt && voteExpiry(data.expiresAt) <= new Date()) throw new Error("투표 기한이 지났습니다.");
-                transaction.update(voteRef, action === "archive"
+                transaction.update(voteRef, { ...upgrade, ...(action === "archive"
                     ? { closed: true, status: "archiving", endedAt: new Date() }
-                    : { closed: action === "paused", status: action });
+                    : { closed: action === "paused", status: action }) });
             });
             return true;
         } catch (error) {
@@ -251,7 +251,7 @@ export const useFirebase = () => {
         const rosterDoc = await transaction.get(rosterRef);
         if (!voteDoc.exists() || !rosterDoc.exists()) throw new Error("투표 또는 생성 당시 스냅샷이 없습니다.");
         const data = voteDoc.data();
-        if (data.password && data.password !== password) throw new Error("관리자 비밀번호가 일치하지 않습니다.");
+        const upgrade = await authorizeAdmin(data, password);
         const roster = rosterDoc.data().players;
         validateGuildChange(data, roster);
         const revision = guildChangeRevision(data, roster);
@@ -259,7 +259,7 @@ export const useFirebase = () => {
         if (String(data.serverId) !== String(request.serverId)) throw new Error("다른 서버로 변경할 수 없습니다.");
         if (revision !== request.revision) throw new Error("명단 또는 응답이 변경되었습니다. 미리보기를 다시 불러온 후 확인해 주세요.");
         const plan = planGuildChange(data, roster, request.allianceId);
-        transaction.update(voteRef, { targetScope: "alliance", allianceId: plan.guild.id, allianceTag: plan.guild.tag,
+        transaction.update(voteRef, { ...upgrade, targetScope: "alliance", allianceId: plan.guild.id, allianceTag: plan.guild.tag,
             allianceName: plan.guild.name, choices: plan.choices, scopeUpdatedAt: new Date() });
         transaction.update(rosterRef, { players: plan.roster });
         return true;
@@ -279,12 +279,7 @@ export const useFirebase = () => {
                 const data = voteDoc.data();
                 if (finalVote(data)) throw "최종 종료된 투표는 수정할 수 없습니다.";
 
-                // --- 비밀번호 검사 로직 추가 ---
-                // DB에 비밀번호가 설정되어 있는데, 입력한 비밀번호와 다르면 에러 발생
-                if (data.password && data.password !== inputPassword) {
-                    throw "관리자 비밀번호가 일치하지 않습니다.";
-                }
-                // -----------------------------
+                const upgrade = await authorizeAdmin(data, inputPassword);
 
                 const newChoices = [...data.choices];
                 const choiceIndex = newChoices.findIndex(c => c.no === choiceNo);
@@ -302,12 +297,12 @@ export const useFirebase = () => {
                     players: updatedPlayers
                 };
 
-                transaction.update(voteRef, { choices: newChoices });
+                transaction.update(voteRef, { ...upgrade, choices: newChoices });
             });
             return true;
         } catch (error) {
             // castVote처럼 alert로 에러 메시지를 보여주거나 처리합니다.
-            alert(error);
+            alert(error?.message || error);
             console.error("플레이어 삭제 에러:", error);
             return false;
         }

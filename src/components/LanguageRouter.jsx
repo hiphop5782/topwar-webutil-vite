@@ -21,6 +21,7 @@ import Menu from "./Menu";
 import MainContentView from "./MainContentView";
 
 import i18n, {
+    changeLanguage,
     defaultLng,
     i18nReady,
     supportedLngs,
@@ -63,7 +64,7 @@ function WithLanguageRouter() {
                 );
 
                 if (i18n.language !== lang) {
-                    await i18n.changeLanguage(lang);
+                    await changeLanguage(lang);
                 }
 
                 if (cancelled) {
@@ -113,7 +114,17 @@ function WithLanguageRouter() {
             return;
         }
 
+        let frameId = 0;
+        let settledFrames = 0;
         const dispatchPrerenderReady = () => {
+            // A lazy page still loading would be captured as its placeholder; wait for the real screen.
+            // Then wait two more frames: react-helmet writes <title>/canonical in an animation frame,
+            // and a snapshot taken before that has no canonical (the sitemap build rejects it).
+            if (document.querySelector("[data-route-loading]") || settledFrames < 2) {
+                settledFrames = document.querySelector("[data-route-loading]") ? 0 : settledFrames + 1;
+                frameId = window.requestAnimationFrame(dispatchPrerenderReady);
+                return;
+            }
             console.log(
                 `[PRERENDER] READY 발생: ${window.location.pathname}`
             );
@@ -133,16 +144,18 @@ function WithLanguageRouter() {
         const readyKey = isServerDirectory ? "serverDirectoryReady" : "homeStatisticsReady";
         const readyEvent = isServerDirectory ? "server-directory-ready" : "home-statistics-ready";
 
+        const cancelFrame = () => window.cancelAnimationFrame(frameId);
+
         if (!isHomePage && !isServerDirectory) {
             dispatchPrerenderReady();
-            return;
+            return cancelFrame;
         }
 
         if (
             document.documentElement.dataset[readyKey] === "true"
         ) {
             dispatchPrerenderReady();
-            return;
+            return cancelFrame;
         }
 
         document.addEventListener(
@@ -152,6 +165,7 @@ function WithLanguageRouter() {
         );
 
         return () => {
+            cancelFrame();
             document.removeEventListener(
                 readyEvent,
                 dispatchPrerenderReady

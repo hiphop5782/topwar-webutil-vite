@@ -8,14 +8,14 @@ import { useTranslation } from "react-i18next";
 import PacmanLoader from "react-spinners/PacmanLoader"
 import { useParams, useSearchParams } from "react-router-dom";
 import { useParamState } from "@src/hooks/useParamState";
+import { loadStaticJson } from "@src/utils/staticData";
 
 export default function TopwarSscPointViewer() {
     const [mainData, setMainData] = useState(null);
     const playerList = useMemo(() => mainData?.rows ?? [], [mainData]);
     const [dataLoading, setDataLoading] = useState(true);
     const loadData = useCallback(async () => {
-        const data = await import("@src/assets/json/ssc/userData.json");
-        setMainData(data.default);
+        setMainData(await loadStaticJson("ssc/userData.json"));
         setDataLoading(false);
     }, []);
     useEffect(() => { loadData(); }, []);

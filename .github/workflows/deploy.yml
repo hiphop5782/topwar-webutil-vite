@@ -70,10 +70,17 @@ jobs:
           CI: false
           PUPPETEER_CACHE_DIR: /home/runner/.cache/puppeteer
           VITE_CITY_REWARD_API_URL: ${{ vars.VITE_CITY_REWARD_API_URL }}
+          # ENV_PRODUCTION Secret 값보다 우선한다. AdSense 승인 도메인이 대표 주소다.
+          VITE_PUBLIC_URL: https://topwar.sysout.co.kr
           VITE_TOPWAR_DATA_WORKER_URL: ${{ vars.VITE_TOPWAR_DATA_WORKER_URL || 'https://api.progamer.info/data/topwar-json' }}
+          # AI 프록시 Worker 배포 후 Repository Variable VITE_AI_PROXY_URL을 설정하면 Ollama 직접 호출을 대체한다.
+          VITE_OLLAMA_URL: ${{ vars.VITE_AI_PROXY_URL || 'https://ax.progamer.info' }}
 
       - name: Verify vote lifecycle and archives
         run: npm run verify:vote
+
+      - name: Verify AI proxy Worker
+        run: node scripts/verify-ai-proxy.mjs
 
       - name: Verify TopWar Worker integration
         run: node scripts/verify-topwar-worker.mjs
@@ -175,8 +182,8 @@ jobs:
           DIST_DIRECTORY = Path("dist")
           SITEMAP_PATH = DIST_DIRECTORY / "sitemap.xml"
 
-          SITE_ORIGIN = "https://www.progamer.info"
-          SITE_HOST = "www.progamer.info"
+          SITE_ORIGIN = "https://topwar.sysout.co.kr"
+          SITE_HOST = "topwar.sysout.co.kr"
 
           namespaces = {
               "sm": "http://www.sitemaps.org/schemas/sitemap/0.9",
@@ -225,21 +232,21 @@ jobs:
               )
 
           required_urls = {
-              "https://www.progamer.info/ko/",
-              "https://www.progamer.info/en/",
-              "https://www.progamer.info/ja/",
+              "https://topwar.sysout.co.kr/ko/",
+              "https://topwar.sysout.co.kr/en/",
+              "https://topwar.sysout.co.kr/ja/",
 
-              "https://www.progamer.info/ko/privacy/",
-              "https://www.progamer.info/en/privacy/",
-              "https://www.progamer.info/ja/privacy/",
+              "https://topwar.sysout.co.kr/ko/privacy/",
+              "https://topwar.sysout.co.kr/en/privacy/",
+              "https://topwar.sysout.co.kr/ja/privacy/",
 
-              "https://www.progamer.info/ko/contact/",
-              "https://www.progamer.info/en/contact/",
-              "https://www.progamer.info/ja/contact/",
+              "https://topwar.sysout.co.kr/ko/contact/",
+              "https://topwar.sysout.co.kr/en/contact/",
+              "https://topwar.sysout.co.kr/ja/contact/",
 
-              "https://www.progamer.info/ko/disclaimer/",
-              "https://www.progamer.info/en/disclaimer/",
-              "https://www.progamer.info/ja/disclaimer/",
+              "https://topwar.sysout.co.kr/ko/disclaimer/",
+              "https://topwar.sysout.co.kr/en/disclaimer/",
+              "https://topwar.sysout.co.kr/ja/disclaimer/",
           }
 
           missing_required_urls = sorted(
@@ -377,7 +384,7 @@ jobs:
           echo "=== robots.txt 사이트맵 선언 확인 ==="
 
           grep -Fxq \
-            'Sitemap: https://www.progamer.info/sitemap.xml' \
+            'Sitemap: https://topwar.sysout.co.kr/sitemap.xml' \
             dist/robots.txt
 
           echo "=== 제외 대상 URL 확인 ==="

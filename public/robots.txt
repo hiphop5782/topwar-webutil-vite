@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 # Allow crawling so noindex on search and utility pages can be read.
-Sitemap: https://www.progamer.info/sitemap.xml
+Sitemap: https://topwar.sysout.co.kr/sitemap.xml
