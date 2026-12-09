@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import costData from "/src/assets/json/item/cost.json";
 import "./ItemLevelCostCalculator.css";
 
@@ -69,6 +70,7 @@ function MaterialAmount({
     cumulativeAmount,
     showCumulative = false,
 }) {
+    const { t } = useTranslation("viewer");
     return (
         <div className="material-amount">
             <ImageWithFallback
@@ -95,8 +97,7 @@ function MaterialAmount({
 
                 {showCumulative && (
                     <div className="material-amount__cumulative">
-                        누적 {formatNumber(cumulativeAmount)}
-                        {material.unit}
+                        {t("ItemLevelCostCalculator.cumulative", { amount: formatNumber(cumulativeAmount), unit: material.unit })}
                     </div>
                 )}
             </div>
@@ -104,18 +105,28 @@ function MaterialAmount({
     );
 }
 
+const UNIT_KEYS = { "개": "count", "레벨": "level" };
+
 export default function ItemLevelCostCalculator() {
+    const { t } = useTranslation("viewer");
+
+    // 원본 데이터는 한국어이며, 번역이 없는 언어는 원본 이름을 그대로 사용한다.
     const items = useMemo(
-        () => (Array.isArray(costData.items) ? costData.items : []),
-        [],
+        () => (Array.isArray(costData.items) ? costData.items : []).map(item => ({
+            ...item,
+            name: t(`ItemLevelCostCalculator.items.${item.id}.name`, { defaultValue: item.name }),
+            description: item.description && t(`ItemLevelCostCalculator.items.${item.id}.description`, { defaultValue: item.description }),
+        })),
+        [t],
     );
 
     const materials = useMemo(
-        () =>
-            Array.isArray(costData.materials)
-                ? costData.materials
-                : [],
-        [],
+        () => (Array.isArray(costData.materials) ? costData.materials : []).map(material => ({
+            ...material,
+            name: t(`ItemLevelCostCalculator.materials.${material.id}`, { defaultValue: material.name }),
+            unit: UNIT_KEYS[material.unit] ? t(`ItemLevelCostCalculator.units.${UNIT_KEYS[material.unit]}`) : material.unit,
+        })),
+        [t],
     );
 
     const [selectedItemId, setSelectedItemId] = useState(
@@ -321,7 +332,7 @@ export default function ItemLevelCostCalculator() {
         return (
             <div className="container py-4">
                 <div className="alert alert-warning mb-0">
-                    계산할 아이템 데이터가 없습니다.
+                    {t("ItemLevelCostCalculator.noData")}
                 </div>
             </div>
         );
@@ -335,24 +346,23 @@ export default function ItemLevelCostCalculator() {
                         <div className="card-body p-3 p-md-4">
                             <header className="mb-4">
                                 <h1 className="h3 fw-bold mb-2">
-                                    아이템 레벨별 소모량 계산기
+                                    {t("ItemLevelCostCalculator.title")}
                                 </h1>
 
                                 <p className="text-body-secondary mb-0">
-                                    강화 종류와 레벨 구간을 선택하면
-                                    필요한 재료를 자동으로 계산합니다.
+                                    {t("ItemLevelCostCalculator.intro")}
                                 </p>
                             </header>
 
                             <section className="mb-4">
                                 <h2 className="h5 fw-bold mb-3">
-                                    강화 종류 선택
+                                    {t("ItemLevelCostCalculator.selectHeading")}
                                 </h2>
 
                                 <div
                                     className="item-selector-grid"
                                     role="radiogroup"
-                                    aria-label="강화 종류"
+                                    aria-label={t("ItemLevelCostCalculator.selectAria")}
                                 >
                                     {items.map(item => {
                                         const selected =
@@ -431,7 +441,7 @@ export default function ItemLevelCostCalculator() {
                                             htmlFor="current-level"
                                             className="form-label fw-semibold"
                                         >
-                                            현재 레벨
+                                            {t("ItemLevelCostCalculator.currentLevel")}
                                         </label>
 
                                         <select
@@ -465,7 +475,7 @@ export default function ItemLevelCostCalculator() {
                                             htmlFor="target-level"
                                             className="form-label fw-semibold"
                                         >
-                                            목표 레벨
+                                            {t("ItemLevelCostCalculator.targetLevel")}
                                         </label>
 
                                         <select
@@ -501,7 +511,7 @@ export default function ItemLevelCostCalculator() {
                                     <div className="col-12 col-md-4">
                                         <div className="selected-range">
                                             <span className="selected-range__label">
-                                                선택 구간
+                                                {t("ItemLevelCostCalculator.selectedRange")}
                                             </span>
 
                                             <strong className="selected-range__value">
@@ -529,7 +539,7 @@ export default function ItemLevelCostCalculator() {
                             <section className="summary-section mt-4">
                                 <div className="summary-card">
                                     <span className="summary-card__label">
-                                        강화 대상
+                                        {t("ItemLevelCostCalculator.summaryTarget")}
                                     </span>
 
                                     <strong className="summary-card__value">
@@ -539,20 +549,17 @@ export default function ItemLevelCostCalculator() {
 
                                 <div className="summary-card">
                                     <span className="summary-card__label">
-                                        상승 단계
+                                        {t("ItemLevelCostCalculator.summarySteps")}
                                     </span>
 
                                     <strong className="summary-card__value">
-                                        {
-                                            calculation.levelCount
-                                        }
-                                        단계
+                                        {t("ItemLevelCostCalculator.stepsValue", { count: calculation.levelCount })}
                                     </strong>
                                 </div>
 
                                 <div className="summary-card">
                                     <span className="summary-card__label">
-                                        최대 레벨
+                                        {t("ItemLevelCostCalculator.maxLevel")}
                                     </span>
 
                                     <strong className="summary-card__value">
@@ -564,24 +571,18 @@ export default function ItemLevelCostCalculator() {
                             <section className="mt-4">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <h2 className="h5 fw-bold mb-0">
-                                        총 필요 재료
+                                        {t("ItemLevelCostCalculator.totalHeading")}
                                     </h2>
 
                                     <span className="badge text-bg-secondary">
-                                        {
-                                            calculation.totals
-                                                .length
-                                        }
-                                        종류
+                                        {t("ItemLevelCostCalculator.kindsValue", { count: calculation.totals.length })}
                                     </span>
                                 </div>
 
                                 {calculation.totals.length ===
                                     0 ? (
                                     <div className="alert alert-info mb-0">
-                                        현재 레벨과 목표 레벨이
-                                        같거나 추가로 필요한 재료가
-                                        없습니다.
+                                        {t("ItemLevelCostCalculator.noTotals")}
                                     </div>
                                 ) : (
                                     <div className="total-material-grid">
@@ -648,12 +649,12 @@ export default function ItemLevelCostCalculator() {
 
                             <section className="mt-4">
                                 <h2 className="h5 fw-bold mb-3">
-                                    레벨별 필요 재료
+                                    {t("ItemLevelCostCalculator.perLevelHeading")}
                                 </h2>
 
                                 {calculation.rows.length === 0 ? (
                                     <div className="alert alert-info mb-0">
-                                        표시할 레벨 구간이 없습니다.
+                                        {t("ItemLevelCostCalculator.noRows")}
                                     </div>
                                 ) : (
                                     <div className="table-responsive">
@@ -661,10 +662,10 @@ export default function ItemLevelCostCalculator() {
                                             <thead>
                                                 <tr>
                                                     <th className="text-nowrap">
-                                                        레벨 구간
+                                                        {t("ItemLevelCostCalculator.rangeColumn")}
                                                     </th>
                                                     <th>
-                                                        필요 재료
+                                                        {t("ItemLevelCostCalculator.materialsColumn")}
                                                     </th>
                                                 </tr>
                                             </thead>
@@ -697,7 +698,7 @@ export default function ItemLevelCostCalculator() {
                                                                     .length ===
                                                                     0 ? (
                                                                     <span className="text-body-secondary">
-                                                                        없음
+                                                                        {t("ItemLevelCostCalculator.none")}
                                                                     </span>
                                                                 ) : (
                                                                     <div className="level-material-list">

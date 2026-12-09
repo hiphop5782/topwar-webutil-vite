@@ -2323,5 +2323,93 @@
         "aurora": "オーロラ",
         "eternalLand": "悠久の地",
         "detail": "サーバー{{server}}の情報"
+    },
+    "ItemLevelCostCalculator": {
+        "unknownMaterial": "不明な素材",
+        "cumulative": "累計 {{amount}}{{unit}}",
+        "noData": "計算できるアイテムデータがありません。",
+        "title": "アイテムレベル別消費量計算",
+        "intro": "強化の種類とレベル区間を選ぶと、必要な素材を自動で計算します。",
+        "selectHeading": "強化の種類を選択",
+        "selectAria": "強化の種類",
+        "currentLevel": "現在のレベル",
+        "targetLevel": "目標レベル",
+        "selectedRange": "選択区間",
+        "summaryTarget": "強化対象",
+        "summarySteps": "上昇段階",
+        "stepsValue": "{{count}}段階",
+        "maxLevel": "最大レベル",
+        "totalHeading": "必要素材の合計",
+        "kindsValue": "{{count}}種類",
+        "noTotals": "現在のレベルと目標レベルが同じか、追加で必要な素材はありません。",
+        "perLevelHeading": "レベル別の必要素材",
+        "noRows": "表示するレベル区間がありません。",
+        "rangeColumn": "レベル区間",
+        "materialsColumn": "必要素材",
+        "none": "なし",
+        "units": {
+            "count": "個",
+            "level": "レベル"
+        },
+        "materials": {
+            "remold-blueprint": "改造設計図",
+            "hero-skill-shard": "専用スキル欠片",
+            "orange-universal-shard": "エピック汎用欠片",
+            "awakening-stone": "覚醒石",
+            "steel": "鋼鉄",
+            "screws": "ネジ",
+            "transistor": "トランジスタ",
+            "rubber": "ゴム",
+            "tungsten": "タングステン",
+            "battery": "バッテリー",
+            "glass": "ガラス",
+            "full-defense-formation": "全面防御軍陣",
+            "formation101": "軍陣汎用ガイド",
+            "full-defense-formation-breakdown": "全面防御軍陣分析図",
+            "swift-formation": "スウィフト軍陣",
+            "swift-formation-breakdown": "スウィフト軍陣分析図"
+        },
+        "items": {
+            "awakening-skill-upgrade": {
+                "name": "英雄覚醒スキルのレベルアップ",
+                "description": "英雄覚醒で解放される4種類の覚醒スキルのレベルアップに必要な素材を計算します。"
+            },
+            "awakening-level-upgrade": {
+                "name": "英雄覚醒のレベルアップ",
+                "description": "英雄覚醒のレベルアップに必要な素材を計算します。"
+            },
+            "skill-level-upgrade": {
+                "name": "専用スキルのレベルアップ",
+                "description": "専用スキルのレベルアップに必要な素材を計算します。"
+            },
+            "hero-upgrade": {
+                "name": "英雄の星級アップ",
+                "description": "英雄の星級アップに必要な素材を計算します。"
+            },
+            "remold-weapon-upgrade": {
+                "name": "装備改造 - 武器",
+                "description": "装備改造（武器）のレベルアップに必要な素材を計算します。"
+            },
+            "remold-armor-upgrade": {
+                "name": "装備改造 - 装甲",
+                "description": "装備改造（装甲）のレベルアップに必要な素材を計算します。"
+            },
+            "remold-engine-upgrade": {
+                "name": "装備改造 - エンジン",
+                "description": "装備改造（エンジン）のレベルアップに必要な素材を計算します。"
+            },
+            "remold-transmission-upgrade": {
+                "name": "装備改造 - 変速機",
+                "description": "装備改造（変速機）のレベルアップに必要な素材を計算します。"
+            },
+            "full-defense-formation-upgrade": {
+                "name": "全面防御軍陣",
+                "description": "全面防御軍陣のレベルアップに必要な素材を計算します。"
+            },
+            "swift-formation-upgrade": {
+                "name": "スウィフト軍陣",
+                "description": "スウィフト軍陣のレベルアップに必要な素材を計算します。"
+            }
+        }
     }
 }

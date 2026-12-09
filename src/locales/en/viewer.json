@@ -2333,5 +2333,93 @@
         "aurora": "Aurora",
         "eternalLand": "Eternal Land",
         "detail": "Server {{server}} information"
+    },
+    "ItemLevelCostCalculator": {
+        "unknownMaterial": "Unknown material",
+        "cumulative": "Cumulative {{amount}}{{unit}}",
+        "noData": "There is no item data to calculate.",
+        "title": "Item Level Cost Calculator",
+        "intro": "Choose an upgrade type and a level range to calculate the required materials automatically.",
+        "selectHeading": "Choose an upgrade type",
+        "selectAria": "Upgrade type",
+        "currentLevel": "Current level",
+        "targetLevel": "Target level",
+        "selectedRange": "Selected range",
+        "summaryTarget": "Upgrade",
+        "summarySteps": "Levels gained",
+        "stepsValue": "{{count}} levels",
+        "maxLevel": "Max level",
+        "totalHeading": "Total materials required",
+        "kindsValue": "{{count}} types",
+        "noTotals": "The current and target levels are the same, or no additional materials are needed.",
+        "perLevelHeading": "Materials by level",
+        "noRows": "There is no level range to show.",
+        "rangeColumn": "Level range",
+        "materialsColumn": "Required materials",
+        "none": "None",
+        "units": {
+            "count": "",
+            "level": " lv"
+        },
+        "materials": {
+            "remold-blueprint": "Remold Blueprint",
+            "hero-skill-shard": "Exclusive Skill Shard",
+            "orange-universal-shard": "Epic Universal Shard",
+            "awakening-stone": "Awakening Stone",
+            "steel": "Steel",
+            "screws": "Screws",
+            "transistor": "Transistor",
+            "rubber": "Rubber",
+            "tungsten": "Tungsten",
+            "battery": "Battery",
+            "glass": "Glass",
+            "full-defense-formation": "Full Defense Formation",
+            "formation101": "Formation General Manual",
+            "full-defense-formation-breakdown": "Full Defense Formation Breakdown",
+            "swift-formation": "Swift Formation",
+            "swift-formation-breakdown": "Swift Formation Breakdown"
+        },
+        "items": {
+            "awakening-skill-upgrade": {
+                "name": "Hero Awakening Skill Upgrade",
+                "description": "Calculates the materials needed to level up the four awakening skills unlocked by hero awakening."
+            },
+            "awakening-level-upgrade": {
+                "name": "Hero Awakening Level Upgrade",
+                "description": "Calculates the materials needed to raise a hero's awakening level."
+            },
+            "skill-level-upgrade": {
+                "name": "Exclusive Skill Upgrade",
+                "description": "Calculates the materials needed to level up an exclusive skill."
+            },
+            "hero-upgrade": {
+                "name": "Hero Star Upgrade",
+                "description": "Calculates the materials needed to raise a hero's star rank."
+            },
+            "remold-weapon-upgrade": {
+                "name": "Gear Remold - Weapon",
+                "description": "Calculates the materials needed to level up weapon remolding."
+            },
+            "remold-armor-upgrade": {
+                "name": "Gear Remold - Armor",
+                "description": "Calculates the materials needed to level up armor remolding."
+            },
+            "remold-engine-upgrade": {
+                "name": "Gear Remold - Engine",
+                "description": "Calculates the materials needed to level up engine remolding."
+            },
+            "remold-transmission-upgrade": {
+                "name": "Gear Remold - Transmission",
+                "description": "Calculates the materials needed to level up transmission remolding."
+            },
+            "full-defense-formation-upgrade": {
+                "name": "Full Defense Formation",
+                "description": "Calculates the materials needed to level up the Full Defense Formation."
+            },
+            "swift-formation-upgrade": {
+                "name": "Swift Formation",
+                "description": "Calculates the materials needed to level up the Swift Formation."
+            }
+        }
     }
 }

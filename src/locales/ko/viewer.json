@@ -2334,5 +2334,33 @@
         "aurora": "오로라",
         "eternalLand": "영원의 땅",
         "detail": "{{server}} 서버 정보"
+    },
+    "ItemLevelCostCalculator": {
+        "unknownMaterial": "알 수 없는 재료",
+        "cumulative": "누적 {{amount}}{{unit}}",
+        "noData": "계산할 아이템 데이터가 없습니다.",
+        "title": "아이템 레벨별 소모량 계산기",
+        "intro": "강화 종류와 레벨 구간을 선택하면 필요한 재료를 자동으로 계산합니다.",
+        "selectHeading": "강화 종류 선택",
+        "selectAria": "강화 종류",
+        "currentLevel": "현재 레벨",
+        "targetLevel": "목표 레벨",
+        "selectedRange": "선택 구간",
+        "summaryTarget": "강화 대상",
+        "summarySteps": "상승 단계",
+        "stepsValue": "{{count}}단계",
+        "maxLevel": "최대 레벨",
+        "totalHeading": "총 필요 재료",
+        "kindsValue": "{{count}}종류",
+        "noTotals": "현재 레벨과 목표 레벨이 같거나 추가로 필요한 재료가 없습니다.",
+        "perLevelHeading": "레벨별 필요 재료",
+        "noRows": "표시할 레벨 구간이 없습니다.",
+        "rangeColumn": "레벨 구간",
+        "materialsColumn": "필요 재료",
+        "none": "없음",
+        "units": {
+            "count": "개",
+            "level": "레벨"
+        }
     }
 }
