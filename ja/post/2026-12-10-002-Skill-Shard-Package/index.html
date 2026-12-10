@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="ja"><head><style type="text/css">:root{--toastify-color-light: #fff;--toastify-color-dark: #121212;--toastify-color-info: #3498db;--toastify-color-success: #07bc0c;--toastify-color-warning: #f1c40f;--toastify-color-error: hsl(6, 78%, 57%);--toastify-color-transparent: rgba(255, 255, 255, .7);--toastify-icon-color-info: var(--toastify-color-info);--toastify-icon-color-success: var(--toastify-color-success);--toastify-icon-color-warning: var(--toastify-color-warning);--toastify-icon-color-error: var(--toastify-color-error);--toastify-container-width: fit-content;--toastify-toast-width: 320px;--toastify-toast-offset: 16px;--toastify-toast-top: max(var(--toastify-toast-offset), env(safe-area-inset-top));--toastify-toast-right: max(var(--toastify-toast-offset), env(safe-area-inset-right));--toastify-toast-left: max(var(--toastify-toast-offset), env(safe-area-inset-left));--toastify-toast-bottom: max(var(--toastify-toast-offset), env(safe-area-inset-bottom));--toastify-toast-background: #fff;--toastify-toast-padding: 14px;--toastify-toast-min-height: 64px;--toastify-toast-max-height: 800px;--toastify-toast-bd-radius: 6px;--toastify-toast-shadow: 0px 4px 12px rgba(0, 0, 0, .1);--toastify-font-family: sans-serif;--toastify-z-index: 9999;--toastify-text-color-light: #757575;--toastify-text-color-dark: #fff;--toastify-text-color-info: #fff;--toastify-text-color-success: #fff;--toastify-text-color-warning: #fff;--toastify-text-color-error: #fff;--toastify-spinner-color: #616161;--toastify-spinner-color-empty-area: #e0e0e0;--toastify-color-progress-light: linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55);--toastify-color-progress-dark: #bb86fc;--toastify-color-progress-info: var(--toastify-color-info);--toastify-color-progress-success: var(--toastify-color-success);--toastify-color-progress-warning: var(--toastify-color-warning);--toastify-color-progress-error: var(--toastify-color-error);--toastify-color-progress-bgo: .2}.Toastify__toast-container{z-index:var(--toastify-z-index);-webkit-transform:translate3d(0,0,var(--toastify-z-index));position:fixed;width:var(--toastify-container-width);box-sizing:border-box;color:#fff;display:flex;flex-direction:column}.Toastify__toast-container--top-left{top:var(--toastify-toast-top);left:var(--toastify-toast-left)}.Toastify__toast-container--top-center{top:var(--toastify-toast-top);left:50%;transform:translate(-50%);align-items:center}.Toastify__toast-container--top-right{top:var(--toastify-toast-top);right:var(--toastify-toast-right);align-items:end}.Toastify__toast-container--bottom-left{bottom:var(--toastify-toast-bottom);left:var(--toastify-toast-left)}.Toastify__toast-container--bottom-center{bottom:var(--toastify-toast-bottom);left:50%;transform:translate(-50%);align-items:center}.Toastify__toast-container--bottom-right{bottom:var(--toastify-toast-bottom);right:var(--toastify-toast-right);align-items:end}.Toastify__toast{--y: 0;position:relative;touch-action:none;width:var(--toastify-toast-width);min-height:var(--toastify-toast-min-height);box-sizing:border-box;margin-bottom:1rem;padding:var(--toastify-toast-padding);border-radius:var(--toastify-toast-bd-radius);box-shadow:var(--toastify-toast-shadow);max-height:var(--toastify-toast-max-height);font-family:var(--toastify-font-family);z-index:0;display:flex;flex:1 auto;align-items:center;word-break:break-word}@media only screen and (max-width: 480px){.Toastify__toast-container{width:100vw;left:env(safe-area-inset-left);margin:0}.Toastify__toast-container--top-left,.Toastify__toast-container--top-center,.Toastify__toast-container--top-right{top:env(safe-area-inset-top);transform:translate(0)}.Toastify__toast-container--bottom-left,.Toastify__toast-container--bottom-center,.Toastify__toast-container--bottom-right{bottom:env(safe-area-inset-bottom);transform:translate(0)}.Toastify__toast-container--rtl{right:env(safe-area-inset-right);left:initial}.Toastify__toast{--toastify-toast-width: 100%;margin-bottom:0;border-radius:0}}.Toastify__toast-container[data-stacked=true]{width:var(--toastify-toast-width)}.Toastify__toast--stacked{position:absolute;width:100%;transform:translate3d(0,var(--y),0) scale(var(--s));transition:transform .3s}.Toastify__toast--stacked[data-collapsed] .Toastify__toast-body,.Toastify__toast--stacked[data-collapsed] .Toastify__close-button{transition:opacity .1s}.Toastify__toast--stacked[data-collapsed=false]{overflow:visible}.Toastify__toast--stacked[data-collapsed=true]:not(:last-child)>*{opacity:0}.Toastify__toast--stacked:after{content:"";position:absolute;left:0;right:0;height:calc(var(--g) * 1px);bottom:100%}.Toastify__toast--stacked[data-pos=top]{top:0}.Toastify__toast--stacked[data-pos=bot]{bottom:0}.Toastify__toast--stacked[data-pos=bot].Toastify__toast--stacked:before{transform-origin:top}.Toastify__toast--stacked[data-pos=top].Toastify__toast--stacked:before{transform-origin:bottom}.Toastify__toast--stacked:before{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;transform:scaleY(3);z-index:-1}.Toastify__toast--rtl{direction:rtl}.Toastify__toast--close-on-click{cursor:pointer}.Toastify__toast-icon{margin-inline-end:10px;width:22px;flex-shrink:0;display:flex}.Toastify--animate{animation-fill-mode:both;animation-duration:.5s}.Toastify--animate-icon{animation-fill-mode:both;animation-duration:.3s}.Toastify__toast-theme--dark{background:var(--toastify-color-dark);color:var(--toastify-text-color-dark)}.Toastify__toast-theme--light,.Toastify__toast-theme--colored.Toastify__toast--default{background:var(--toastify-color-light);color:var(--toastify-text-color-light)}.Toastify__toast-theme--colored.Toastify__toast--info{color:var(--toastify-text-color-info);background:var(--toastify-color-info)}.Toastify__toast-theme--colored.Toastify__toast--success{color:var(--toastify-text-color-success);background:var(--toastify-color-success)}.Toastify__toast-theme--colored.Toastify__toast--warning{color:var(--toastify-text-color-warning);background:var(--toastify-color-warning)}.Toastify__toast-theme--colored.Toastify__toast--error{color:var(--toastify-text-color-error);background:var(--toastify-color-error)}.Toastify__progress-bar-theme--light{background:var(--toastify-color-progress-light)}.Toastify__progress-bar-theme--dark{background:var(--toastify-color-progress-dark)}.Toastify__progress-bar--info{background:var(--toastify-color-progress-info)}.Toastify__progress-bar--success{background:var(--toastify-color-progress-success)}.Toastify__progress-bar--warning{background:var(--toastify-color-progress-warning)}.Toastify__progress-bar--error{background:var(--toastify-color-progress-error)}.Toastify__progress-bar-theme--colored.Toastify__progress-bar--info,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--success,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--warning,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--error{background:var(--toastify-color-transparent)}.Toastify__close-button{color:#fff;position:absolute;top:6px;right:6px;background:transparent;outline:none;border:none;padding:0;cursor:pointer;opacity:.7;transition:.3s ease;z-index:1}.Toastify__toast--rtl .Toastify__close-button{left:6px;right:unset}.Toastify__close-button--light{color:#000;opacity:.3}.Toastify__close-button>svg{fill:currentColor;height:16px;width:14px}.Toastify__close-button:hover,.Toastify__close-button:focus{opacity:1}@keyframes Toastify__trackProgress{0%{transform:scaleX(1)}to{transform:scaleX(0)}}.Toastify__progress-bar{position:absolute;bottom:0;left:0;width:100%;height:100%;z-index:1;opacity:.7;transform-origin:left}.Toastify__progress-bar--animated{animation:Toastify__trackProgress linear 1 forwards}.Toastify__progress-bar--controlled{transition:transform .2s}.Toastify__progress-bar--rtl{right:0;left:initial;transform-origin:right;border-bottom-left-radius:initial}.Toastify__progress-bar--wrp{position:absolute;overflow:hidden;bottom:0;left:0;width:100%;height:5px;border-bottom-left-radius:var(--toastify-toast-bd-radius);border-bottom-right-radius:var(--toastify-toast-bd-radius)}.Toastify__progress-bar--wrp[data-hidden=true]{opacity:0}.Toastify__progress-bar--bg{opacity:var(--toastify-color-progress-bgo);width:100%;height:100%}.Toastify__spinner{width:20px;height:20px;box-sizing:border-box;border:2px solid;border-radius:100%;border-color:var(--toastify-spinner-color-empty-area);border-right-color:var(--toastify-spinner-color);animation:Toastify__spin .65s linear infinite}@keyframes Toastify__bounceInRight{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(3000px,0,0)}60%{opacity:1;transform:translate3d(-25px,0,0)}75%{transform:translate3d(10px,0,0)}90%{transform:translate3d(-5px,0,0)}to{transform:none}}@keyframes Toastify__bounceOutRight{20%{opacity:1;transform:translate3d(-20px,var(--y),0)}to{opacity:0;transform:translate3d(2000px,var(--y),0)}}@keyframes Toastify__bounceInLeft{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(-3000px,0,0)}60%{opacity:1;transform:translate3d(25px,0,0)}75%{transform:translate3d(-10px,0,0)}90%{transform:translate3d(5px,0,0)}to{transform:none}}@keyframes Toastify__bounceOutLeft{20%{opacity:1;transform:translate3d(20px,var(--y),0)}to{opacity:0;transform:translate3d(-2000px,var(--y),0)}}@keyframes Toastify__bounceInUp{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(0,3000px,0)}60%{opacity:1;transform:translate3d(0,-20px,0)}75%{transform:translate3d(0,10px,0)}90%{transform:translate3d(0,-5px,0)}to{transform:translateZ(0)}}@keyframes Toastify__bounceOutUp{20%{transform:translate3d(0,calc(var(--y) - 10px),0)}40%,45%{opacity:1;transform:translate3d(0,calc(var(--y) + 20px),0)}to{opacity:0;transform:translate3d(0,-2000px,0)}}@keyframes Toastify__bounceInDown{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(0,-3000px,0)}60%{opacity:1;transform:translate3d(0,25px,0)}75%{transform:translate3d(0,-10px,0)}90%{transform:translate3d(0,5px,0)}to{transform:none}}@keyframes Toastify__bounceOutDown{20%{transform:translate3d(0,calc(var(--y) - 10px),0)}40%,45%{opacity:1;transform:translate3d(0,calc(var(--y) + 20px),0)}to{opacity:0;transform:translate3d(0,2000px,0)}}.Toastify__bounce-enter--top-left,.Toastify__bounce-enter--bottom-left{animation-name:Toastify__bounceInLeft}.Toastify__bounce-enter--top-right,.Toastify__bounce-enter--bottom-right{animation-name:Toastify__bounceInRight}.Toastify__bounce-enter--top-center{animation-name:Toastify__bounceInDown}.Toastify__bounce-enter--bottom-center{animation-name:Toastify__bounceInUp}.Toastify__bounce-exit--top-left,.Toastify__bounce-exit--bottom-left{animation-name:Toastify__bounceOutLeft}.Toastify__bounce-exit--top-right,.Toastify__bounce-exit--bottom-right{animation-name:Toastify__bounceOutRight}.Toastify__bounce-exit--top-center{animation-name:Toastify__bounceOutUp}.Toastify__bounce-exit--bottom-center{animation-name:Toastify__bounceOutDown}@keyframes Toastify__zoomIn{0%{opacity:0;transform:scale3d(.3,.3,.3)}50%{opacity:1}}@keyframes Toastify__zoomOut{0%{opacity:1}50%{opacity:0;transform:translate3d(0,var(--y),0) scale3d(.3,.3,.3)}to{opacity:0}}.Toastify__zoom-enter{animation-name:Toastify__zoomIn}.Toastify__zoom-exit{animation-name:Toastify__zoomOut}@keyframes Toastify__flipIn{0%{transform:perspective(400px) rotateX(90deg);animation-timing-function:ease-in;opacity:0}40%{transform:perspective(400px) rotateX(-20deg);animation-timing-function:ease-in}60%{transform:perspective(400px) rotateX(10deg);opacity:1}80%{transform:perspective(400px) rotateX(-5deg)}to{transform:perspective(400px)}}@keyframes Toastify__flipOut{0%{transform:translate3d(0,var(--y),0) perspective(400px)}30%{transform:translate3d(0,var(--y),0) perspective(400px) rotateX(-20deg);opacity:1}to{transform:translate3d(0,var(--y),0) perspective(400px) rotateX(90deg);opacity:0}}.Toastify__flip-enter{animation-name:Toastify__flipIn}.Toastify__flip-exit{animation-name:Toastify__flipOut}@keyframes Toastify__slideInRight{0%{transform:translate3d(110%,0,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInLeft{0%{transform:translate3d(-110%,0,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInUp{0%{transform:translate3d(0,110%,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInDown{0%{transform:translate3d(0,-110%,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideOutRight{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(110%,var(--y),0)}}@keyframes Toastify__slideOutLeft{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(-110%,var(--y),0)}}@keyframes Toastify__slideOutDown{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(0,500px,0)}}@keyframes Toastify__slideOutUp{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(0,-500px,0)}}.Toastify__slide-enter--top-left,.Toastify__slide-enter--bottom-left{animation-name:Toastify__slideInLeft}.Toastify__slide-enter--top-right,.Toastify__slide-enter--bottom-right{animation-name:Toastify__slideInRight}.Toastify__slide-enter--top-center{animation-name:Toastify__slideInDown}.Toastify__slide-enter--bottom-center{animation-name:Toastify__slideInUp}.Toastify__slide-exit--top-left,.Toastify__slide-exit--bottom-left{animation-name:Toastify__slideOutLeft;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--top-right,.Toastify__slide-exit--bottom-right{animation-name:Toastify__slideOutRight;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--top-center{animation-name:Toastify__slideOutUp;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--bottom-center{animation-name:Toastify__slideOutDown;animation-timing-function:ease-in;animation-duration:.3s}@keyframes Toastify__spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}
+</style>
+  <meta charset="UTF-8">
+  <!-- <link rel="icon" type="image/svg+xml" href="/vite.svg" /> -->
+  <link rel="icon" type="image/ico" href="/kid-rounded.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Page metadata is owned by React Helmet and prerendered into HTML. -->
+
+  <!-- Google tag (G-ZGZ1GRHTM9, AdSense 연결 속성). GTM(GTM-MKHJT6LZ)은 같은 GA4 태그만 있어 중복 수집을 막으려고 뺐다. -->
+  <!-- 프리렌더 중에는 불러오지 않는다. 불러오면 동적으로 추가된 태그가 정적 HTML에 박혀 방문 시 중복 실행된다. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    (function (w, d) {
+      if (w.__PRERENDER_INJECTED && w.__PRERENDER_INJECTED.building) return;
+      gtag('js', new Date());
+      gtag('config', 'G-ZGZ1GRHTM9');
+      var j = d.createElement('script'); j.async = true; j.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZGZ1GRHTM9'; d.head.appendChild(j);
+    })(window, document);
+  </script>
+
+  <!-- Start Single Page Apps for GitHub Pages -->
+  <script type="text/javascript">
+    // Single Page Apps for GitHub Pages
+    // https://github.com/rafrex/spa-github-pages
+    // Copyright (c) 2016 Rafael Pedicini, licensed under the MIT License
+    // ----------------------------------------------------------------------
+    // This script checks to see if a redirect is present in the query string
+    // and converts it back into the correct url and adds it to the
+    // browser's history using window.history.replaceState(...),
+    // which won't cause the browser to attempt to load the new url.
+    // When the single page app is loaded further down in this file,
+    // the correct url will be waiting in the browser's history for
+    // the single page app to route accordingly.
+    (function (l) {
+      if (l.search) {
+        var q = {};
+        l.search.slice(1).split('&').forEach(function (v) {
+          var a = v.split('=');
+          q[a[0]] = a.slice(1).join('=').replace(/~and~/g, '&');
+        });
+        if (q.p !== undefined) {
+          window.history.replaceState(null, null,
+            l.pathname.slice(0, -1) + (q.p || '') +
+            (q.q ? ('?' + q.q) : '') +
+            l.hash
+          );
+        }
+      }
+    }(window.location))
+  </script>
+  <!-- End Single Page Apps for GitHub Pages -->
+  <title>스킬 조각 패키지 가성비 분석 | Topwar Helper</title>
+  <script type="module" crossorigin="" src="/assets/index-JsL7Bpjv.js"></script>
+  <link rel="stylesheet" crossorigin="" href="/assets/index-CQ58uNHL.css">
+<link rel="modulepreload" as="script" crossorigin="" href="/assets/Post-DU24q0zX.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/index-sj9xb6rN.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/iconBase-CkJqDHRJ.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/postAssets-BjOQlVME.js"><link rel="stylesheet" crossorigin="" href="/assets/Post-Dv9Yvlld.css"><link rel="modulepreload" as="script" crossorigin="" href="/assets/index-DrHeuHkB.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/viewer-DqbqEh2B.js"><link rel="canonical" href="https://topwar.sysout.co.kr/ko/post/2026-12-10-002-Skill-Shard-Package/" data-rh="true"><meta name="robots" content="index, follow" data-rh="true"><meta property="og:url" content="https://topwar.sysout.co.kr/ko/post/2026-12-10-002-Skill-Shard-Package/" data-rh="true"><meta name="description" content="특별 패키지 상점의 스킬 조각 패키지 9단계를 조각당 가격으로 비교하고, 한 번에 5장 주는 2배 쿠폰을 어느 단계에 써야 하는지, 전속 스킬과 각성에 필요한 조각을 현금으로 환산하면 얼마인지 정리합니다." data-rh="true"><meta property="og:site_name" content="Topwar Helper" data-rh="true"><meta property="og:type" content="article" data-rh="true"><meta property="og:title" content="스킬 조각 패키지 가성비 분석 | Topwar Helper" data-rh="true"><meta property="og:description" content="특별 패키지 상점의 스킬 조각 패키지 9단계를 조각당 가격으로 비교하고, 한 번에 5장 주는 2배 쿠폰을 어느 단계에 써야 하는지, 전속 스킬과 각성에 필요한 조각을 현금으로 환산하면 얼마인지 정리합니다." data-rh="true"><meta name="twitter:card" content="summary" data-rh="true"><meta name="twitter:title" content="스킬 조각 패키지 가성비 분석 | Topwar Helper" data-rh="true"><meta name="twitter:description" content="특별 패키지 상점의 스킬 조각 패키지 9단계를 조각당 가격으로 비교하고, 한 번에 5장 주는 2배 쿠폰을 어느 단계에 써야 하는지, 전속 스킬과 각성에 필요한 조각을 현금으로 환산하면 얼마인지 정리합니다." data-rh="true"><link rel="modulepreload" as="script" crossorigin="" href="/assets/Chatbot-Ctd4ikNg.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/compareData-C9kiiNaG.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/topwarDataRepository-Dl3utGfQ.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/SupportBanner-CanzWKb3.js"><link rel="stylesheet" crossorigin="" href="/assets/Chatbot-B5GCF8ey.css"></head>
+
+<body>
+  <div id="root"><div class="container-fluid mt-5 pt-4"><nav class="navbar navbar-expand-lg app-navbar fixed-top"><div class="container-fluid"><a class="navbar-brand" href="/ja/">Topwar Helper</a><button class="navbar-toggler" type="button" aria-controls="navbarColor01" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><div class="collapse navbar-collapse" id="navbarColor01"><ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">情報</button><div class="dropdown-menu"><a class="dropdown-item" href="/ja/information/appearance/">外観図鑑</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/information/job/">専門職強化</a><a class="dropdown-item" href="/ja/information/el/">悠久の地</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ja/information/data/">サーバー・プレイヤー情報</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ja/information/kartz/">カルツの試練</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">計算機</button><div class="dropdown-menu"><a class="dropdown-item" href="/ja/calculator/vital/">体力回復速度計算機</a><a class="dropdown-item" href="/ja/calculator/skill/">専用スキル破片計算機</a><a class="dropdown-item" href="/ja/calculator/value-pack/">特別ギフト単価計算機</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ja/calculator/cost/">コスト計算機</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">シミュレーター</button><div class="dropdown-menu"><a class="dropdown-item" href="/ja/simulator/titan-research/">タイタン製造</a><a class="dropdown-item" href="/ja/simulation/compare/">比較シミュレーター</a><a class="dropdown-item" href="/ja/simulator/titan-refine/">タイタン洗練</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ja/simulator/formation-perk/">軍陣特性</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">ユーティリティ</button><div class="dropdown-menu"><a class="dropdown-item" href="/ja/emoji/create/">新規絵文字作成</a><a class="dropdown-item" href="/ja/emoji/list/">絵文字一覧</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ja/event/city-reward/">報酬を探す</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">記録</button><div class="dropdown-menu"><a class="dropdown-item" href="/ja/history/ssc-2026/">封印石カオス(2026)</a><a class="dropdown-item" href="/ja/history/ssc-2027/">封印石戦場（2027）</a><a class="dropdown-item" href="/ja/history/liondance/">連盟対抗戦（獅子舞</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">VIPラウンジ</button><div class="dropdown-menu"><a class="dropdown-item" href="/ja/vip/3223/">s3223専用</a><a class="dropdown-item" href="/ja/vip/3396/">s3396専用</a><a class="dropdown-item" href="/ja/vip/3436/">s3436専用</a><a class="dropdown-item" href="/ja/vip/4369/">s4369専用</a></div></li><li class="nav-item"><a class="nav-link" href="/ja/developer/">開発者</a></li><li class="nav-item"><a class="nav-link" href="/ko/post/">調査・分析・攻略</a></li><li class="dropdown app-navbar__language ms-lg-3 mt-2 mt-lg-0"><button class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center" type="button" data-bs-toggle="dropdown"><span class="fi fi-jp me-2"></span>JA</button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-kr me-2"></span> 한국어</button></li><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-us me-2"></span> English</button></li><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-jp me-2"></span> 日本語</button></li></ul></li></ul></div></div></nav><div class="row mb-5 pb-5"><div class="col-lg-2 d-none d-lg-flex justify-content-center align-items-start"><div style="width: 100%; max-width: 160px; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 600px;"></div></div></div><div class="col-lg-8"><div class="mb-4"><div style="width: 100%; max-width: 100%; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 100px;"></div></div></div><div class="container-fluid p-0"><div class="sticky-top bg-white border-bottom shadow-sm" style="top: 56px; z-index: 1020;"><div class="container-fluid py-2" style="max-width: 1000px;"><div class="d-flex justify-content-between align-items-center px-3"><h5 class="fw-bold m-0 text-truncate text-start" style="max-width: 60%;">스킬 조각 패키지 가성비 분석</h5><div class="d-flex gap-2 flex-shrink-0"><a class="btn btn-sm btn-outline-secondary" href="/ko/post/2026-12-10-001-Hero-Awakening-Cost/"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"></path></svg></a><a class="btn btn-sm btn-outline-dark px-3" href="/ko/post/"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M40 48C26.7 48 16 58.7 16 72l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24L40 48zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM16 232l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0z"></path></svg></a><a class="btn btn-sm btn-light disabled" href="/ja/post/2026-12-10-002-Skill-Shard-Package"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"></path></svg></a></div></div></div><div style="width: 100%; height: 4px; background-color: rgba(0, 0, 0, 0.05);"><div style="width: 0%; height: 100%; background: linear-gradient(90deg, rgb(79, 172, 254) 0%, rgb(0, 242, 254) 100%); transition: width 0.1s ease-out;"></div></div></div><article lang="ko" class="container-fluid my-5" style="max-width: 900px;"><header class="px-3 mb-4"><h1>스킬 조각 패키지 가성비 분석</h1><p class="text-secondary">작성·운영: Progamer.info · 게시: 2026-12-10</p></header><div class="markdown-body text-start px-3"><p><strong>스킬 조각 패키지는 비싼 단계일수록 싸지 않습니다.</strong> 보통 패키지는 높은 단계일수록 개당 가격이 내려가지만, 특별 패키지 상점의 스킬 조각 패키지는 1단계가 가장 싸고, 3단계가 가장 비쌉니다. 그래서 가격표만 보고 사면 손해를 보기 쉽습니다.</p>
+<p>이 글의 숫자는 <a href="/ko/calculator/value-pack">특별 패키지 상점 계산기</a>에 들어 있는 가격과 수량으로 계산했습니다. 원화 기준이며, 실제 결제 가격은 스토어와 환율에 따라 조금 다를 수 있습니다.</p>
+<p>결론부터 정리하면 다음과 같습니다.</p>
+<ul>
+<li>조각당 가격은 <strong>1단계 175원이 가장 싸고</strong>, 3단계(약 223원)가 가장 비쌉니다. 5단계부터는 약 218원으로 같습니다.</li>
+<li>2배 쿠폰은 한 번에 <strong>5장</strong>이 나오고 <strong>1주일 안에</strong> 써야 합니다. 648개짜리 패키지(5단계 이후)에 쓸 때 추가로 받는 조각이 가장 많습니다.</li>
+<li>9단계를 모두 사고 5~9단계에 쿠폰을 쓰면 823,800원에 7,046개, <strong>조각당 약 117원</strong>입니다. 쿠폰 없이 사면 약 216원으로 두 배 가까이 비쌉니다.</li>
+<li>다만 요즘은 스킬 조각 단가가 떨어져서, 예전만큼 2배 쿠폰의 가치가 크지 않습니다.</li>
+</ul>
+<h2 id="2배-쿠폰-얻는-방법">2배 쿠폰 얻는 방법</h2>
+<p>2배 쿠폰은 <strong>매달 비정기적으로 기지 내부 화면에서</strong> 받을 수 있습니다. 한 번에 5장을 주고, <strong>받은 뒤 1주일 안에 사용</strong>해야 합니다.</p>
+<p>정해진 날짜에 나오지 않기 때문에, 예전에는 평소에 낮은 단계를 쿠폰 없이 사 두다가 쿠폰이 나오면 비싼 단계를 몰아서 사는 방식이 많이 쓰였습니다. 요즘은 스킬 조각 단가가 떨어져서 이 방식의 이득이 예전보다 줄었습니다.</p>
+<h2 id="단계별-가격과-조각당-가격">단계별 가격과 조각당 가격</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>단계</th><th style="text-align: right;">가격</th><th style="text-align: right;">기본 조각</th><th style="text-align: right;">조각당 가격</th><th style="text-align: right;">2배 쿠폰 적용 시</th></tr></thead><tbody><tr><td>1</td><td style="text-align: right;">7,000원</td><td style="text-align: right;">40</td><td style="text-align: right;">175.0원</td><td style="text-align: right;">87.5원</td></tr><tr><td>2</td><td style="text-align: right;">12,800원</td><td style="text-align: right;">70</td><td style="text-align: right;">182.9원</td><td style="text-align: right;">91.4원</td></tr><tr><td>3</td><td style="text-align: right;">28,500원</td><td style="text-align: right;">128</td><td style="text-align: right;">222.7원</td><td style="text-align: right;">111.3원</td></tr><tr><td>4</td><td style="text-align: right;">70,500원</td><td style="text-align: right;">328</td><td style="text-align: right;">214.9원</td><td style="text-align: right;">107.5원</td></tr><tr><td>5</td><td style="text-align: right;">141,000원</td><td style="text-align: right;">648</td><td style="text-align: right;">217.6원</td><td style="text-align: right;">108.8원</td></tr><tr><td>6</td><td style="text-align: right;">141,000원</td><td style="text-align: right;">648</td><td style="text-align: right;">217.6원</td><td style="text-align: right;">108.8원</td></tr><tr><td>7</td><td style="text-align: right;">141,000원</td><td style="text-align: right;">648</td><td style="text-align: right;">217.6원</td><td style="text-align: right;">108.8원</td></tr><tr><td>8</td><td style="text-align: right;">141,000원</td><td style="text-align: right;">648</td><td style="text-align: right;">217.6원</td><td style="text-align: right;">108.8원</td></tr><tr><td>9</td><td style="text-align: right;">141,000원</td><td style="text-align: right;">648</td><td style="text-align: right;">217.6원</td><td style="text-align: right;">108.8원</td></tr></tbody></table></div>
+<p>패키지는 낮은 단계부터 순서대로 사야 다음 단계가 열립니다. 그래서 "몇 단계가 싸냐"보다 <strong>"몇 단계까지 사면 평균이 얼마냐"</strong> 를 보는 것이 맞습니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>어디까지 구매</th><th style="text-align: right;">총 결제 금액</th><th style="text-align: right;">누적 조각</th><th style="text-align: right;">평균 조각당 가격</th></tr></thead><tbody><tr><td>1단계</td><td style="text-align: right;">7,000원</td><td style="text-align: right;">40</td><td style="text-align: right;">175.0원</td></tr><tr><td>2단계</td><td style="text-align: right;">19,800원</td><td style="text-align: right;">110</td><td style="text-align: right;">180.0원</td></tr><tr><td>4단계</td><td style="text-align: right;">118,800원</td><td style="text-align: right;">566</td><td style="text-align: right;">209.9원</td></tr><tr><td>5단계</td><td style="text-align: right;">259,800원</td><td style="text-align: right;">1,214</td><td style="text-align: right;">214.0원</td></tr><tr><td>9단계</td><td style="text-align: right;">823,800원</td><td style="text-align: right;">3,806</td><td style="text-align: right;">216.4원</td></tr></tbody></table></div>
+<p>쿠폰 없이 사면 평균 가격은 단계가 올라갈수록 조금씩 비싸집니다. <strong>많이 살수록 할인되는 구조가 아니라는 점</strong>이 이 패키지의 핵심입니다.</p>
+<h2 id="쿠폰-5장은-어디에-쓸까">쿠폰 5장은 어디에 쓸까</h2>
+<p>2배 쿠폰은 결제 금액은 그대로 두고 받는 조각 수만 두 배로 만듭니다. 그래서 쿠폰 한 장의 가치는 <strong>그 패키지의 기본 조각 수</strong>와 같습니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>쿠폰을 쓴 단계</th><th style="text-align: right;">쿠폰 한 장으로 더 받는 조각</th></tr></thead><tbody><tr><td>1단계</td><td style="text-align: right;">40</td></tr><tr><td>2단계</td><td style="text-align: right;">70</td></tr><tr><td>3단계</td><td style="text-align: right;">128</td></tr><tr><td>4단계</td><td style="text-align: right;">328</td></tr><tr><td>5단계 이후</td><td style="text-align: right;">648</td></tr></tbody></table></div>
+<p>5단계 이후에 쓴 쿠폰 한 장은 1단계에 쓴 쿠폰보다 16배 많은 조각을 줍니다. 쿠폰은 5장뿐이므로, 어디까지 살지에 따라 쓰는 위치가 달라집니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>구매 방법</th><th style="text-align: right;">총 결제 금액</th><th style="text-align: right;">최종 조각</th><th style="text-align: right;">평균 조각당 가격</th></tr></thead><tbody><tr><td>5단계까지, 쿠폰 없음</td><td style="text-align: right;">259,800원</td><td style="text-align: right;">1,214</td><td style="text-align: right;">214.0원</td></tr><tr><td>5단계까지, 1~5단계에 쿠폰 5장</td><td style="text-align: right;">259,800원</td><td style="text-align: right;">2,428</td><td style="text-align: right;">107.0원</td></tr><tr><td>9단계까지, 쿠폰 없음</td><td style="text-align: right;">823,800원</td><td style="text-align: right;">3,806</td><td style="text-align: right;">216.4원</td></tr><tr><td>9단계까지, 5~9단계에 쿠폰 5장</td><td style="text-align: right;">823,800원</td><td style="text-align: right;">7,046</td><td style="text-align: right;">116.9원</td></tr></tbody></table></div>
+<ul>
+<li><strong>적게 산다면 5단계까지 사고 1~5단계에 쿠폰을 모두 씁니다.</strong> 평균 107원으로 가장 쌉니다.</li>
+<li><strong>많이 산다면 9단계까지 사고 648개짜리 5~9단계에 쿠폰을 씁니다.</strong> 1~4단계는 쿠폰 없이 사게 되지만, 쿠폰 5장으로 3,240개를 더 받습니다.</li>
+<li>쿠폰 없이 9단계까지 사는 것은 피하는 것이 좋습니다. 같은 돈으로 쿠폰을 쓸 때보다 3,240개를 덜 받습니다.</li>
+</ul>
+<h2 id="필요한-조각을-현금으로-환산하면">필요한 조각을 현금으로 환산하면</h2>
+<p>스킬 조각이 어디에 얼마나 필요한지는 <a href="/ko/calculator/cost">아이템 레벨별 소모량 계산기</a>와 <a href="/ko/post/2026-12-10-001-Hero-Awakening-Cost">영웅 각성 비용 총정리</a>에 정리되어 있습니다. 이 필요량을 이 패키지로만 채운다고 가정하면 다음과 같습니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>목표</th><th style="text-align: right;">필요한 조각</th><th style="text-align: right;">9단계 + 쿠폰 5장 (약 117원)</th><th style="text-align: right;">쿠폰 없음 (약 216원)</th></tr></thead><tbody><tr><td>전속 스킬 6 → 7레벨</td><td style="text-align: right;">12,150</td><td style="text-align: right;">약 142만 원</td><td style="text-align: right;">약 263만 원</td></tr><tr><td>전속 스킬 0 → 7레벨</td><td style="text-align: right;">18,225</td><td style="text-align: right;">약 213만 원</td><td style="text-align: right;">약 394만 원</td></tr><tr><td>각성 레벨 1 → 30</td><td style="text-align: right;">7,500</td><td style="text-align: right;">약 88만 원</td><td style="text-align: right;">약 162만 원</td></tr><tr><td>각성 레벨 30 → 40</td><td style="text-align: right;">10,000</td><td style="text-align: right;">약 117만 원</td><td style="text-align: right;">약 216만 원</td></tr></tbody></table></div>
+<p>실제로는 이벤트와 무료 보상으로 받는 조각이 있기 때문에 이보다 적게 듭니다. 이 표는 <strong>"부족한 조각을 패키지로 채울 때 조각 1,000개가 대략 12만 원(쿠폰 사용)에서 22만 원(쿠폰 없음)"</strong> 이라는 기준으로 보면 됩니다.</p>
+<h2 id="정리-이렇게-사면-손해를-줄일-수-있다">정리: 이렇게 사면 손해를 줄일 수 있다</h2>
+<ol>
+<li><strong>1~2단계는 부담 없이 사도 됩니다.</strong> 조각당 가격이 가장 싸고, 금액도 2만 원이 안 됩니다.</li>
+<li><strong>3단계 이후는 2배 쿠폰이 나왔을 때 삽니다.</strong> 쿠폰 없이 사면 조각당 210원 이상을 냅니다.</li>
+<li><strong>쿠폰 5장은 받은 뒤 1주일 안에 씁니다.</strong> 많이 살 계획이면 648개짜리 5~9단계에 씁니다.</li>
+<li><strong>필요한 조각 수를 먼저 계산합니다.</strong> 각성이나 전속 스킬 목표를 정하고, 그만큼만 사는 것이 가장 확실한 절약입니다.</li>
+</ol>
+<h2 id="계산기로-직접-확인하기">계산기로 직접 확인하기</h2>
+<p><a href="/ko/calculator/value-pack">특별 패키지 상점 계산기</a>에서 구매할 마지막 단계와 2배 쿠폰을 쓸 단계를 고르면 총 결제 금액, 최종 조각 수, 평균 조각당 가격이 바로 나옵니다.</p></div></article></div></div><div class="col-lg-2 d-none d-lg-flex justify-content-center align-items-start"><div style="width: 100%; max-width: 160px; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 600px;"></div></div></div></div><footer class="border-top bg-body py-4 mt-5"><div class="container"><div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3"><div class="small text-secondary">© 2026 Progamer.info</div><div class="d-flex flex-wrap justify-content-center gap-3 small"><a class="text-secondary text-decoration-none" href="/ja/about">サイト紹介</a><a class="text-secondary text-decoration-none" href="/ja/privacy">プライバシーポリシー</a><a class="text-secondary text-decoration-none" href="/ja/contact">お問い合わせ</a><a class="text-secondary text-decoration-none" href="/ja/disclaimer">免責事項</a></div></div></div></footer><section class="Toastify" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications Alt+T"></section></div></div>
+
+
+
+</body></html>
