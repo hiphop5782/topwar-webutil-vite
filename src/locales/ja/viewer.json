@@ -18,16 +18,32 @@
             "generatedAt": "統計生成"
         },
         "thiefMap": {
-            "eyebrow": "THIEF DISTRIBUTION",
-            "title": "泥棒の出現分布",
-            "mapAlt": "泥棒の累積出現座標を表示したサーバーマップ",
-            "loading": "出現座標を読み込んでいます。",
-            "error": "出現座標を読み込めませんでした。",
-            "legend": "累積出現位置",
+            "eyebrow": "THIEF LANDINGS",
+            "title": "泥棒の着地位置",
+            "mapAlt": "100×100区域ごとの泥棒着地数を表示したサーバーマップ",
+            "loading": "着地記録を読み込んでいます。",
+            "error": "着地記録を読み込めませんでした。",
             "events": "観測 {{count}}回",
-            "coordinates": "{{count}}座標",
-            "expand": "拡大表示",
-            "close": "拡大マップを閉じる"
+            "expand": "区域ごとに拡大表示",
+            "close": "拡大マップを閉じる",
+            "verdict": {
+                "random": {
+                    "title": "着地位置はランダムです",
+                    "detail": "どの区域も、ランダムに落ちた場合と同じ程度に均等に着地しています。特定の場所で待っても出会う確率は変わりません。"
+                },
+                "clustered": {
+                    "title": "着地が多い区域が{{count}}か所あります",
+                    "detail": "区域ごとの差が偶然では説明しにくい大きさです。平均より多い区域を赤で表示しています。"
+                },
+                "insufficient": {
+                    "title": "まだ判断できるほど記録がありません",
+                    "detail": "各区域に十分な着地記録がたまると、ランダムか集中しているかを表示します。"
+                }
+            },
+            "statLine": "区域ばらつき指数 {{index}}・ランダムの範囲 {{limit}} 以下(ランダムなら約1)",
+            "legendHigh": "平均より多い",
+            "legendLow": "平均より少ない",
+            "basis": "{{count}}回・{{date}}時点"
         },
         "kpi": {
             "server": {

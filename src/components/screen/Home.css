@@ -220,7 +220,7 @@
 }
 
 .home-thief-map-stage img,
-.home-thief-map-stage canvas {
+.home-thief-map-zones {
     position: absolute;
     inset: 0;
     display: block;
@@ -234,32 +234,61 @@
     pointer-events: none;
 }
 
-.home-thief-map-stage canvas {
+/* 100×100 zones over the map: a faint grid, tinted only where landings differ from a random spread. */
+.home-thief-map-zones {
     z-index: 1;
-    opacity: 0.94;
-    filter:
-        drop-shadow(0 0 2px rgba(255, 0, 34, 0.75))
-        drop-shadow(0 0 5px rgba(255, 0, 34, 0.38));
-    animation: home-thief-map-pulse 2.4s ease-in-out infinite;
-    will-change: opacity, filter;
     pointer-events: none;
 }
 
-@keyframes home-thief-map-pulse {
-    0%,
-    100% {
-        opacity: 0.9;
-        filter:
-            drop-shadow(0 0 1px rgba(255, 0, 34, 0.58))
-            drop-shadow(0 0 3px rgba(255, 0, 34, 0.28));
-    }
+.home-thief-map-zone {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    font-size: clamp(0.55rem, 1.6vmin, 0.8rem);
+    font-weight: 700;
+    line-height: 1;
+    text-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+}
 
-    50% {
-        opacity: 1;
-        filter:
-            drop-shadow(0 0 3px rgba(255, 0, 34, 0.92))
-            drop-shadow(0 0 8px rgba(255, 0, 34, 0.58));
-    }
+.home-thief-map-zone.is-high {
+    background: rgba(230, 20, 40, 0.5);
+}
+
+.home-thief-map-zone.is-low {
+    background: rgba(30, 110, 230, 0.45);
+}
+
+.home-thief-map-verdict {
+    padding: 0 0.9rem 0.75rem;
+    line-height: 1.4;
+}
+
+.home-thief-map-verdict strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.9rem;
+}
+
+.home-thief-map-verdict.is-random strong {
+    color: #1d7a46;
+}
+
+.home-thief-map-verdict.is-clustered strong {
+    color: #c4122c;
+}
+
+.home-thief-map-verdict p {
+    margin: 0;
+    color: var(--bs-secondary-color);
+    font-size: 0.72rem;
+}
+
+.home-thief-map-verdict p.home-thief-map-verdict-stat {
+    margin-top: 0.25rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .home-thief-map-status {
@@ -320,6 +349,15 @@
     font-size: 0.67rem;
 }
 
+.home-thief-map-footer {
+    flex-wrap: wrap;
+    row-gap: 0.3rem;
+}
+
+.home-thief-map-footer > span {
+    white-space: nowrap;
+}
+
 .home-thief-map-legend {
     display: inline-flex;
     align-items: center;
@@ -327,11 +365,19 @@
 }
 
 .home-thief-map-legend i {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    background: rgba(255, 4, 26, 0.68);
-    box-shadow: 0 0 0.4rem rgba(255, 4, 26, 0.6);
+    flex: 0 0 auto;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 2px;
+}
+
+.home-thief-map-legend i.is-high {
+    background: rgba(230, 20, 40, 0.75);
+}
+
+.home-thief-map-legend i.is-low {
+    margin-left: 0.3rem;
+    background: rgba(30, 110, 230, 0.7);
 }
 
 .home-thief-map-modal-backdrop {

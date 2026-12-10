@@ -18,16 +18,32 @@
             "generatedAt": "통계 생성"
         },
         "thiefMap": {
-            "eyebrow": "THIEF DISTRIBUTION",
-            "title": "도둑 출현 분포",
-            "mapAlt": "누적 도둑 출현 좌표가 표시된 서버 지도",
-            "loading": "출현 좌표를 불러오는 중입니다.",
-            "error": "출현 좌표를 불러오지 못했습니다.",
-            "legend": "누적 출현 위치",
+            "eyebrow": "THIEF LANDINGS",
+            "title": "도둑 착륙 위치",
+            "mapAlt": "100×100 구역별 도둑 착륙 수를 표시한 서버 지도",
+            "loading": "착륙 기록을 불러오는 중입니다.",
+            "error": "착륙 기록을 불러오지 못했습니다.",
             "events": "총 {{count}}회 관측",
-            "coordinates": "{{count}}개 좌표",
-            "expand": "확대해서 보기",
-            "close": "확대 지도 닫기"
+            "expand": "구역별로 크게 보기",
+            "close": "확대 지도 닫기",
+            "verdict": {
+                "random": {
+                    "title": "착륙 위치는 무작위입니다",
+                    "detail": "구역마다 착륙 수가 무작위로 떨어질 때와 같은 수준으로 고르게 나옵니다. 특정 지역에서 기다려도 만날 확률은 다르지 않습니다."
+                },
+                "clustered": {
+                    "title": "더 자주 착륙하는 구역이 {{count}}곳 있습니다",
+                    "detail": "구역별 착륙 수의 차이가 무작위로는 나오기 어려운 수준입니다. 평균보다 많이 나온 구역을 빨간색으로 표시했습니다."
+                },
+                "insufficient": {
+                    "title": "아직 판단하기엔 기록이 적습니다",
+                    "detail": "구역마다 착륙 기록이 충분히 쌓이면 무작위인지 몰리는지 판단해 표시합니다."
+                }
+            },
+            "statLine": "구역별 편차 지수 {{index}} · 무작위 범위 {{limit}} 이하 (무작위일 때 약 1)",
+            "legendHigh": "평균보다 많음",
+            "legendLow": "평균보다 적음",
+            "basis": "{{count}}회 · {{date}} 기준"
         },
         "kpi": {
             "server": {

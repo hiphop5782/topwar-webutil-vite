@@ -18,16 +18,32 @@
             "generatedAt": "Statistics generated"
         },
         "thiefMap": {
-            "eyebrow": "THIEF DISTRIBUTION",
-            "title": "Thief Spawn Distribution",
-            "mapAlt": "Server map showing accumulated thief spawn coordinates",
-            "loading": "Loading spawn coordinates.",
-            "error": "Spawn coordinates could not be loaded.",
-            "legend": "Observed spawn",
+            "eyebrow": "THIEF LANDINGS",
+            "title": "Thief Landing Spots",
+            "mapAlt": "Server map showing thief landings per 100×100 zone",
+            "loading": "Loading landing records.",
+            "error": "Landing records could not be loaded.",
             "events": "{{count}} observations",
-            "coordinates": "{{count}} coordinates",
-            "expand": "View larger",
-            "close": "Close enlarged map"
+            "expand": "View by zone",
+            "close": "Close enlarged map",
+            "verdict": {
+                "random": {
+                    "title": "Landing spots are random",
+                    "detail": "Each zone gets about as many landings as a purely random spread would give. Waiting in any particular area does not improve your odds."
+                },
+                "clustered": {
+                    "title": "{{count}} zones get more landings",
+                    "detail": "The differences between zones are too large to be chance. Zones well above average are shown in red."
+                },
+                "insufficient": {
+                    "title": "Not enough records yet",
+                    "detail": "Once each zone has enough landings, this card shows whether they are random or concentrated."
+                }
+            },
+            "statLine": "Zone dispersion index {{index}} · random up to {{limit}} (about 1 when random)",
+            "legendHigh": "Above average",
+            "legendLow": "Below average",
+            "basis": "{{count}} landings · as of {{date}}"
         },
         "kpi": {
             "server": {
