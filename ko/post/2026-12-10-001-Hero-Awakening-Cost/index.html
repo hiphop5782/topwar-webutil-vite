@@ -1,0 +1,356 @@
+<!DOCTYPE html><html lang="ko"><head><style type="text/css">:root{--toastify-color-light: #fff;--toastify-color-dark: #121212;--toastify-color-info: #3498db;--toastify-color-success: #07bc0c;--toastify-color-warning: #f1c40f;--toastify-color-error: hsl(6, 78%, 57%);--toastify-color-transparent: rgba(255, 255, 255, .7);--toastify-icon-color-info: var(--toastify-color-info);--toastify-icon-color-success: var(--toastify-color-success);--toastify-icon-color-warning: var(--toastify-color-warning);--toastify-icon-color-error: var(--toastify-color-error);--toastify-container-width: fit-content;--toastify-toast-width: 320px;--toastify-toast-offset: 16px;--toastify-toast-top: max(var(--toastify-toast-offset), env(safe-area-inset-top));--toastify-toast-right: max(var(--toastify-toast-offset), env(safe-area-inset-right));--toastify-toast-left: max(var(--toastify-toast-offset), env(safe-area-inset-left));--toastify-toast-bottom: max(var(--toastify-toast-offset), env(safe-area-inset-bottom));--toastify-toast-background: #fff;--toastify-toast-padding: 14px;--toastify-toast-min-height: 64px;--toastify-toast-max-height: 800px;--toastify-toast-bd-radius: 6px;--toastify-toast-shadow: 0px 4px 12px rgba(0, 0, 0, .1);--toastify-font-family: sans-serif;--toastify-z-index: 9999;--toastify-text-color-light: #757575;--toastify-text-color-dark: #fff;--toastify-text-color-info: #fff;--toastify-text-color-success: #fff;--toastify-text-color-warning: #fff;--toastify-text-color-error: #fff;--toastify-spinner-color: #616161;--toastify-spinner-color-empty-area: #e0e0e0;--toastify-color-progress-light: linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55);--toastify-color-progress-dark: #bb86fc;--toastify-color-progress-info: var(--toastify-color-info);--toastify-color-progress-success: var(--toastify-color-success);--toastify-color-progress-warning: var(--toastify-color-warning);--toastify-color-progress-error: var(--toastify-color-error);--toastify-color-progress-bgo: .2}.Toastify__toast-container{z-index:var(--toastify-z-index);-webkit-transform:translate3d(0,0,var(--toastify-z-index));position:fixed;width:var(--toastify-container-width);box-sizing:border-box;color:#fff;display:flex;flex-direction:column}.Toastify__toast-container--top-left{top:var(--toastify-toast-top);left:var(--toastify-toast-left)}.Toastify__toast-container--top-center{top:var(--toastify-toast-top);left:50%;transform:translate(-50%);align-items:center}.Toastify__toast-container--top-right{top:var(--toastify-toast-top);right:var(--toastify-toast-right);align-items:end}.Toastify__toast-container--bottom-left{bottom:var(--toastify-toast-bottom);left:var(--toastify-toast-left)}.Toastify__toast-container--bottom-center{bottom:var(--toastify-toast-bottom);left:50%;transform:translate(-50%);align-items:center}.Toastify__toast-container--bottom-right{bottom:var(--toastify-toast-bottom);right:var(--toastify-toast-right);align-items:end}.Toastify__toast{--y: 0;position:relative;touch-action:none;width:var(--toastify-toast-width);min-height:var(--toastify-toast-min-height);box-sizing:border-box;margin-bottom:1rem;padding:var(--toastify-toast-padding);border-radius:var(--toastify-toast-bd-radius);box-shadow:var(--toastify-toast-shadow);max-height:var(--toastify-toast-max-height);font-family:var(--toastify-font-family);z-index:0;display:flex;flex:1 auto;align-items:center;word-break:break-word}@media only screen and (max-width: 480px){.Toastify__toast-container{width:100vw;left:env(safe-area-inset-left);margin:0}.Toastify__toast-container--top-left,.Toastify__toast-container--top-center,.Toastify__toast-container--top-right{top:env(safe-area-inset-top);transform:translate(0)}.Toastify__toast-container--bottom-left,.Toastify__toast-container--bottom-center,.Toastify__toast-container--bottom-right{bottom:env(safe-area-inset-bottom);transform:translate(0)}.Toastify__toast-container--rtl{right:env(safe-area-inset-right);left:initial}.Toastify__toast{--toastify-toast-width: 100%;margin-bottom:0;border-radius:0}}.Toastify__toast-container[data-stacked=true]{width:var(--toastify-toast-width)}.Toastify__toast--stacked{position:absolute;width:100%;transform:translate3d(0,var(--y),0) scale(var(--s));transition:transform .3s}.Toastify__toast--stacked[data-collapsed] .Toastify__toast-body,.Toastify__toast--stacked[data-collapsed] .Toastify__close-button{transition:opacity .1s}.Toastify__toast--stacked[data-collapsed=false]{overflow:visible}.Toastify__toast--stacked[data-collapsed=true]:not(:last-child)>*{opacity:0}.Toastify__toast--stacked:after{content:"";position:absolute;left:0;right:0;height:calc(var(--g) * 1px);bottom:100%}.Toastify__toast--stacked[data-pos=top]{top:0}.Toastify__toast--stacked[data-pos=bot]{bottom:0}.Toastify__toast--stacked[data-pos=bot].Toastify__toast--stacked:before{transform-origin:top}.Toastify__toast--stacked[data-pos=top].Toastify__toast--stacked:before{transform-origin:bottom}.Toastify__toast--stacked:before{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;transform:scaleY(3);z-index:-1}.Toastify__toast--rtl{direction:rtl}.Toastify__toast--close-on-click{cursor:pointer}.Toastify__toast-icon{margin-inline-end:10px;width:22px;flex-shrink:0;display:flex}.Toastify--animate{animation-fill-mode:both;animation-duration:.5s}.Toastify--animate-icon{animation-fill-mode:both;animation-duration:.3s}.Toastify__toast-theme--dark{background:var(--toastify-color-dark);color:var(--toastify-text-color-dark)}.Toastify__toast-theme--light,.Toastify__toast-theme--colored.Toastify__toast--default{background:var(--toastify-color-light);color:var(--toastify-text-color-light)}.Toastify__toast-theme--colored.Toastify__toast--info{color:var(--toastify-text-color-info);background:var(--toastify-color-info)}.Toastify__toast-theme--colored.Toastify__toast--success{color:var(--toastify-text-color-success);background:var(--toastify-color-success)}.Toastify__toast-theme--colored.Toastify__toast--warning{color:var(--toastify-text-color-warning);background:var(--toastify-color-warning)}.Toastify__toast-theme--colored.Toastify__toast--error{color:var(--toastify-text-color-error);background:var(--toastify-color-error)}.Toastify__progress-bar-theme--light{background:var(--toastify-color-progress-light)}.Toastify__progress-bar-theme--dark{background:var(--toastify-color-progress-dark)}.Toastify__progress-bar--info{background:var(--toastify-color-progress-info)}.Toastify__progress-bar--success{background:var(--toastify-color-progress-success)}.Toastify__progress-bar--warning{background:var(--toastify-color-progress-warning)}.Toastify__progress-bar--error{background:var(--toastify-color-progress-error)}.Toastify__progress-bar-theme--colored.Toastify__progress-bar--info,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--success,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--warning,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--error{background:var(--toastify-color-transparent)}.Toastify__close-button{color:#fff;position:absolute;top:6px;right:6px;background:transparent;outline:none;border:none;padding:0;cursor:pointer;opacity:.7;transition:.3s ease;z-index:1}.Toastify__toast--rtl .Toastify__close-button{left:6px;right:unset}.Toastify__close-button--light{color:#000;opacity:.3}.Toastify__close-button>svg{fill:currentColor;height:16px;width:14px}.Toastify__close-button:hover,.Toastify__close-button:focus{opacity:1}@keyframes Toastify__trackProgress{0%{transform:scaleX(1)}to{transform:scaleX(0)}}.Toastify__progress-bar{position:absolute;bottom:0;left:0;width:100%;height:100%;z-index:1;opacity:.7;transform-origin:left}.Toastify__progress-bar--animated{animation:Toastify__trackProgress linear 1 forwards}.Toastify__progress-bar--controlled{transition:transform .2s}.Toastify__progress-bar--rtl{right:0;left:initial;transform-origin:right;border-bottom-left-radius:initial}.Toastify__progress-bar--wrp{position:absolute;overflow:hidden;bottom:0;left:0;width:100%;height:5px;border-bottom-left-radius:var(--toastify-toast-bd-radius);border-bottom-right-radius:var(--toastify-toast-bd-radius)}.Toastify__progress-bar--wrp[data-hidden=true]{opacity:0}.Toastify__progress-bar--bg{opacity:var(--toastify-color-progress-bgo);width:100%;height:100%}.Toastify__spinner{width:20px;height:20px;box-sizing:border-box;border:2px solid;border-radius:100%;border-color:var(--toastify-spinner-color-empty-area);border-right-color:var(--toastify-spinner-color);animation:Toastify__spin .65s linear infinite}@keyframes Toastify__bounceInRight{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(3000px,0,0)}60%{opacity:1;transform:translate3d(-25px,0,0)}75%{transform:translate3d(10px,0,0)}90%{transform:translate3d(-5px,0,0)}to{transform:none}}@keyframes Toastify__bounceOutRight{20%{opacity:1;transform:translate3d(-20px,var(--y),0)}to{opacity:0;transform:translate3d(2000px,var(--y),0)}}@keyframes Toastify__bounceInLeft{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(-3000px,0,0)}60%{opacity:1;transform:translate3d(25px,0,0)}75%{transform:translate3d(-10px,0,0)}90%{transform:translate3d(5px,0,0)}to{transform:none}}@keyframes Toastify__bounceOutLeft{20%{opacity:1;transform:translate3d(20px,var(--y),0)}to{opacity:0;transform:translate3d(-2000px,var(--y),0)}}@keyframes Toastify__bounceInUp{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(0,3000px,0)}60%{opacity:1;transform:translate3d(0,-20px,0)}75%{transform:translate3d(0,10px,0)}90%{transform:translate3d(0,-5px,0)}to{transform:translateZ(0)}}@keyframes Toastify__bounceOutUp{20%{transform:translate3d(0,calc(var(--y) - 10px),0)}40%,45%{opacity:1;transform:translate3d(0,calc(var(--y) + 20px),0)}to{opacity:0;transform:translate3d(0,-2000px,0)}}@keyframes Toastify__bounceInDown{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(0,-3000px,0)}60%{opacity:1;transform:translate3d(0,25px,0)}75%{transform:translate3d(0,-10px,0)}90%{transform:translate3d(0,5px,0)}to{transform:none}}@keyframes Toastify__bounceOutDown{20%{transform:translate3d(0,calc(var(--y) - 10px),0)}40%,45%{opacity:1;transform:translate3d(0,calc(var(--y) + 20px),0)}to{opacity:0;transform:translate3d(0,2000px,0)}}.Toastify__bounce-enter--top-left,.Toastify__bounce-enter--bottom-left{animation-name:Toastify__bounceInLeft}.Toastify__bounce-enter--top-right,.Toastify__bounce-enter--bottom-right{animation-name:Toastify__bounceInRight}.Toastify__bounce-enter--top-center{animation-name:Toastify__bounceInDown}.Toastify__bounce-enter--bottom-center{animation-name:Toastify__bounceInUp}.Toastify__bounce-exit--top-left,.Toastify__bounce-exit--bottom-left{animation-name:Toastify__bounceOutLeft}.Toastify__bounce-exit--top-right,.Toastify__bounce-exit--bottom-right{animation-name:Toastify__bounceOutRight}.Toastify__bounce-exit--top-center{animation-name:Toastify__bounceOutUp}.Toastify__bounce-exit--bottom-center{animation-name:Toastify__bounceOutDown}@keyframes Toastify__zoomIn{0%{opacity:0;transform:scale3d(.3,.3,.3)}50%{opacity:1}}@keyframes Toastify__zoomOut{0%{opacity:1}50%{opacity:0;transform:translate3d(0,var(--y),0) scale3d(.3,.3,.3)}to{opacity:0}}.Toastify__zoom-enter{animation-name:Toastify__zoomIn}.Toastify__zoom-exit{animation-name:Toastify__zoomOut}@keyframes Toastify__flipIn{0%{transform:perspective(400px) rotateX(90deg);animation-timing-function:ease-in;opacity:0}40%{transform:perspective(400px) rotateX(-20deg);animation-timing-function:ease-in}60%{transform:perspective(400px) rotateX(10deg);opacity:1}80%{transform:perspective(400px) rotateX(-5deg)}to{transform:perspective(400px)}}@keyframes Toastify__flipOut{0%{transform:translate3d(0,var(--y),0) perspective(400px)}30%{transform:translate3d(0,var(--y),0) perspective(400px) rotateX(-20deg);opacity:1}to{transform:translate3d(0,var(--y),0) perspective(400px) rotateX(90deg);opacity:0}}.Toastify__flip-enter{animation-name:Toastify__flipIn}.Toastify__flip-exit{animation-name:Toastify__flipOut}@keyframes Toastify__slideInRight{0%{transform:translate3d(110%,0,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInLeft{0%{transform:translate3d(-110%,0,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInUp{0%{transform:translate3d(0,110%,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInDown{0%{transform:translate3d(0,-110%,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideOutRight{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(110%,var(--y),0)}}@keyframes Toastify__slideOutLeft{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(-110%,var(--y),0)}}@keyframes Toastify__slideOutDown{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(0,500px,0)}}@keyframes Toastify__slideOutUp{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(0,-500px,0)}}.Toastify__slide-enter--top-left,.Toastify__slide-enter--bottom-left{animation-name:Toastify__slideInLeft}.Toastify__slide-enter--top-right,.Toastify__slide-enter--bottom-right{animation-name:Toastify__slideInRight}.Toastify__slide-enter--top-center{animation-name:Toastify__slideInDown}.Toastify__slide-enter--bottom-center{animation-name:Toastify__slideInUp}.Toastify__slide-exit--top-left,.Toastify__slide-exit--bottom-left{animation-name:Toastify__slideOutLeft;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--top-right,.Toastify__slide-exit--bottom-right{animation-name:Toastify__slideOutRight;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--top-center{animation-name:Toastify__slideOutUp;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--bottom-center{animation-name:Toastify__slideOutDown;animation-timing-function:ease-in;animation-duration:.3s}@keyframes Toastify__spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}
+</style>
+  <meta charset="UTF-8">
+  <!-- <link rel="icon" type="image/svg+xml" href="/vite.svg" /> -->
+  <link rel="icon" type="image/ico" href="/kid-rounded.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Page metadata is owned by React Helmet and prerendered into HTML. -->
+
+  <!-- Google tag (G-ZGZ1GRHTM9, AdSense 연결 속성). GTM(GTM-MKHJT6LZ)은 같은 GA4 태그만 있어 중복 수집을 막으려고 뺐다. -->
+  <!-- 프리렌더 중에는 불러오지 않는다. 불러오면 동적으로 추가된 태그가 정적 HTML에 박혀 방문 시 중복 실행된다. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    (function (w, d) {
+      if (w.__PRERENDER_INJECTED && w.__PRERENDER_INJECTED.building) return;
+      gtag('js', new Date());
+      gtag('config', 'G-ZGZ1GRHTM9');
+      var j = d.createElement('script'); j.async = true; j.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZGZ1GRHTM9'; d.head.appendChild(j);
+    })(window, document);
+  </script>
+
+  <!-- Start Single Page Apps for GitHub Pages -->
+  <script type="text/javascript">
+    // Single Page Apps for GitHub Pages
+    // https://github.com/rafrex/spa-github-pages
+    // Copyright (c) 2016 Rafael Pedicini, licensed under the MIT License
+    // ----------------------------------------------------------------------
+    // This script checks to see if a redirect is present in the query string
+    // and converts it back into the correct url and adds it to the
+    // browser's history using window.history.replaceState(...),
+    // which won't cause the browser to attempt to load the new url.
+    // When the single page app is loaded further down in this file,
+    // the correct url will be waiting in the browser's history for
+    // the single page app to route accordingly.
+    (function (l) {
+      if (l.search) {
+        var q = {};
+        l.search.slice(1).split('&').forEach(function (v) {
+          var a = v.split('=');
+          q[a[0]] = a.slice(1).join('=').replace(/~and~/g, '&');
+        });
+        if (q.p !== undefined) {
+          window.history.replaceState(null, null,
+            l.pathname.slice(0, -1) + (q.p || '') +
+            (q.q ? ('?' + q.q) : '') +
+            l.hash
+          );
+        }
+      }
+    }(window.location))
+  </script>
+  <!-- End Single Page Apps for GitHub Pages -->
+  <title>영웅 각성 비용 총정리 | Topwar Helper</title>
+  <script type="module" crossorigin="" src="/assets/index-W04if3vT.js"></script>
+  <link rel="stylesheet" crossorigin="" href="/assets/index-CQ58uNHL.css">
+<link rel="modulepreload" as="script" crossorigin="" href="/assets/Post-Cp5lNvuM.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/index-Dxa5-SKn.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/iconBase-Bf3ShsIr.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/postAssets-BjOQlVME.js"><link rel="stylesheet" crossorigin="" href="/assets/Post-Dv9Yvlld.css"><link rel="modulepreload" as="script" crossorigin="" href="/assets/index-DrHeuHkB.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/viewer-DqbqEh2B.js"><link rel="canonical" href="https://topwar.sysout.co.kr/ko/post/2026-12-10-001-Hero-Awakening-Cost/" data-rh="true"><meta name="robots" content="index, follow" data-rh="true"><meta property="og:url" content="https://topwar.sysout.co.kr/ko/post/2026-12-10-001-Hero-Awakening-Cost/" data-rh="true"><meta name="description" content="영웅 각성 레벨 1~40과 각성 스킬 1~10에 필요한 에픽 조각, 전속 스킬 조각, 각성석을 구간별로 정리하고, 어느 레벨까지 올리는 것이 효율적인지, 각성 스킬은 무엇부터 올려야 하는지 살펴봅니다." data-rh="true"><meta property="og:site_name" content="Topwar Helper" data-rh="true"><meta property="og:type" content="article" data-rh="true"><meta property="og:title" content="영웅 각성 비용 총정리 | Topwar Helper" data-rh="true"><meta property="og:description" content="영웅 각성 레벨 1~40과 각성 스킬 1~10에 필요한 에픽 조각, 전속 스킬 조각, 각성석을 구간별로 정리하고, 어느 레벨까지 올리는 것이 효율적인지, 각성 스킬은 무엇부터 올려야 하는지 살펴봅니다." data-rh="true"><meta name="twitter:card" content="summary" data-rh="true"><meta name="twitter:title" content="영웅 각성 비용 총정리 | Topwar Helper" data-rh="true"><meta name="twitter:description" content="영웅 각성 레벨 1~40과 각성 스킬 1~10에 필요한 에픽 조각, 전속 스킬 조각, 각성석을 구간별로 정리하고, 어느 레벨까지 올리는 것이 효율적인지, 각성 스킬은 무엇부터 올려야 하는지 살펴봅니다." data-rh="true"><link rel="modulepreload" as="script" crossorigin="" href="/assets/Chatbot-Cr5Knr87.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/compareData-C9kiiNaG.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/topwarDataRepository-Dl3utGfQ.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/SupportBanner-gKCi2N5A.js"><link rel="stylesheet" crossorigin="" href="/assets/Chatbot-B5GCF8ey.css"></head>
+
+<body>
+  <div id="root"><div class="container-fluid mt-5 pt-4"><nav class="navbar navbar-expand-lg app-navbar fixed-top"><div class="container-fluid"><a class="navbar-brand" href="/ko/">Topwar Helper</a><button class="navbar-toggler" type="button" aria-controls="navbarColor01" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><div class="collapse navbar-collapse" id="navbarColor01"><ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">정보</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/information/appearance/">외형 도감</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/information/job/">전문 직업 강화</a><a class="dropdown-item" href="/ko/information/el/">영원의 땅</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/information/data/">서버 및 유저 정보</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/information/kartz/">카르츠의 시험</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">계산기</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/calculator/vital/">체력 회복 속도 계산기</a><a class="dropdown-item" href="/ko/calculator/skill/">전속 조각 수량 계산기</a><a class="dropdown-item" href="/ko/calculator/value-pack/">특별 패키지 단가 계산기</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/calculator/cost/">비용 계산기</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">시뮬레이터</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/simulator/titan-research/">타이탄 제작</a><a class="dropdown-item" href="/ko/simulation/compare/">비교 시뮬레이터</a><a class="dropdown-item" href="/ko/simulator/titan-refine/">타이탄 재련</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/simulator/formation-perk/">군진 특성</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">유틸리티</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/emoji/create/">신규 이모티콘 생성</a><a class="dropdown-item" href="/ko/emoji/list/">탑워 이모티콘 목록</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/event/city-reward/">보상 찾기</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">기록</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/history/ssc-2026/">봉인석 전장(2026)</a><a class="dropdown-item" href="/ko/history/ssc-2027/">봉인석 전장(2027)</a><a class="dropdown-item" href="/ko/history/liondance/">길드 대결(사자춤)</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">VIP 라운지</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/vip/3223/">s3223 전용</a><a class="dropdown-item" href="/ko/vip/3396/">s3396 전용</a><a class="dropdown-item" href="/ko/vip/3436/">s3436 전용</a><a class="dropdown-item" href="/ko/vip/4369/">s4369 전용</a></div></li><li class="nav-item"><a class="nav-link" href="/ko/developer/">개발자</a></li><li class="nav-item"><a class="nav-link" href="/ko/post/">조사·분석·공략</a></li><li class="dropdown app-navbar__language ms-lg-3 mt-2 mt-lg-0"><button class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center" type="button" data-bs-toggle="dropdown"><span class="fi fi-kr me-2"></span>KO</button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-kr me-2"></span> 한국어</button></li><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-us me-2"></span> English</button></li><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-jp me-2"></span> 日本語</button></li></ul></li></ul></div></div></nav><div class="row mb-5 pb-5"><div class="col-lg-2 d-none d-lg-flex justify-content-center align-items-start"><div style="width: 100%; max-width: 160px; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 600px;"></div></div></div><div class="col-lg-8"><div class="mb-4"><div style="width: 100%; max-width: 100%; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 100px;"></div></div></div><div class="container-fluid p-0"><div class="sticky-top bg-white border-bottom shadow-sm" style="top: 56px; z-index: 1020;"><div class="container-fluid py-2" style="max-width: 1000px;"><div class="d-flex justify-content-between align-items-center px-3"><h5 class="fw-bold m-0 text-truncate text-start" style="max-width: 60%;">영웅 각성 비용 총정리</h5><div class="d-flex gap-2 flex-shrink-0"><a class="btn btn-sm btn-outline-secondary" href="/ko/post/2026-09-28-001-Enigma/"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"></path></svg></a><a class="btn btn-sm btn-outline-dark px-3" href="/ko/post/"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M40 48C26.7 48 16 58.7 16 72l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24L40 48zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM16 232l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0z"></path></svg></a><a class="btn btn-sm btn-light disabled" href="/ko/post/2026-12-10-001-Hero-Awakening-Cost"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"></path></svg></a></div></div></div><div style="width: 100%; height: 4px; background-color: rgba(0, 0, 0, 0.05);"><div style="width: 0%; height: 100%; background: linear-gradient(90deg, rgb(79, 172, 254) 0%, rgb(0, 242, 254) 100%); transition: width 0.1s ease-out;"></div></div></div><article lang="ko" class="container-fluid my-5" style="max-width: 900px;"><header class="px-3 mb-4"><h1>영웅 각성 비용 총정리</h1><p class="text-secondary">작성·운영: Progamer.info · 게시: 2026-12-10</p></header><div class="markdown-body text-start px-3"><p><strong>영웅을 각성하면 두 가지 효과가 생깁니다.</strong></p>
+<ol>
+<li><strong>각성 레벨(최대 40)</strong> 에 따라 공격력과 1·2·3행 대열이 강화됩니다.</li>
+<li><strong>각성 스킬</strong>이 열리고, 열린 스킬을 업그레이드할 수 있습니다. 각성 스킬은 4개이며, 각성 레벨 30에 모두 열립니다.</li>
+</ol>
+<p>두 효과는 쓰는 재료가 다릅니다. 각성 레벨은 에픽 조각과 전속 스킬 조각을, 각성 스킬은 각성석을 씁니다. 그래서 각성 계획도 두 가지를 따로 세워야 합니다.</p>
+<p>이 글의 숫자는 모두 <a href="/ko/calculator/cost">아이템 레벨별 소모량 계산기</a>에 들어 있는 데이터로 계산했습니다. 원하는 구간만 따로 계산하고 싶다면 계산기에서 "영웅 각성 레벨업" 또는 "영웅 각성 스킬 레벨업"을 고르면 됩니다.</p>
+<p>결론부터 정리하면 다음과 같습니다.</p>
+<ul>
+<li>각성 레벨은 <strong>30(또는 31)까지가 가성비의 최대치</strong>입니다. 4번째 각성 스킬까지 모두 열리고, 그 뒤로는 전속 스킬 조각이 크게 늘어납니다.</li>
+<li>다만 <strong>30~40 구간은 능력치 상승폭도 큽니다.</strong> 여유가 있다면 40까지 올리는 것을 추천하고, 주력 군종의 영웅이라면 더욱 그렇습니다.</li>
+<li>각성 스킬은 <strong>2번 → 3번 → 4번 → 1번</strong> 순서로 올리는 것이 일반적입니다.</li>
+<li>4개를 6레벨씩 고르게 올리는 것보다 <strong>2번 하나를 10레벨로 올리는 쪽이 각성석이 더 적게 들고, 더 강할 수 있습니다.</strong></li>
+</ul>
+<h2 id="각성-레벨-언제-무엇이-열리나">각성 레벨: 언제 무엇이 열리나</h2>
+<p>각성 스킬은 각성 레벨에 따라 하나씩 열립니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>각성 레벨</th><th>열리는 각성 스킬</th></tr></thead><tbody><tr><td>각성 시작</td><td>1번 스킬</td></tr><tr><td>10</td><td>2번 스킬</td></tr><tr><td>20</td><td>3번 스킬</td></tr><tr><td>30</td><td>4번 스킬</td></tr></tbody></table></div>
+<p>가장 좋은 옵션으로 꼽히는 2번 스킬이 10레벨에 열리므로, 각성을 시작한 영웅은 <strong>최소 10레벨까지는 바로 올리는 것</strong>이 좋습니다. 10레벨까지는 에픽 조각 90개만 있으면 됩니다.</p>
+<h2 id="각성-레벨-비용-1--40">각성 레벨 비용 (1 → 40)</h2>
+<p>각성 레벨은 10레벨 단위로 비용이 올라갑니다. 같은 구간 안에서는 레벨마다 드는 재료가 똑같습니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>구간</th><th style="text-align: right;">레벨당 에픽 조각</th><th style="text-align: right;">레벨당 전속 스킬 조각</th><th style="text-align: right;">구간 합계 (에픽 / 전속)</th></tr></thead><tbody><tr><td>2 ~ 10</td><td style="text-align: right;">10</td><td style="text-align: right;">-</td><td style="text-align: right;">90 / 0</td></tr><tr><td>11 ~ 20</td><td style="text-align: right;">20</td><td style="text-align: right;">250</td><td style="text-align: right;">200 / 2,500</td></tr><tr><td>21 ~ 30</td><td style="text-align: right;">30</td><td style="text-align: right;">500</td><td style="text-align: right;">300 / 5,000</td></tr><tr><td>31 ~ 40</td><td style="text-align: right;">50</td><td style="text-align: right;">1,000</td><td style="text-align: right;">500 / 10,000</td></tr></tbody></table></div>
+<p>1레벨부터 목표 레벨까지의 누적 비용은 아래와 같습니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>목표 레벨</th><th style="text-align: right;">누적 에픽 조각</th><th style="text-align: right;">누적 전속 스킬 조각</th><th style="text-align: right;">전체 대비 (에픽 / 전속)</th></tr></thead><tbody><tr><td>10</td><td style="text-align: right;">90</td><td style="text-align: right;">0</td><td style="text-align: right;">8% / 0%</td></tr><tr><td>20</td><td style="text-align: right;">290</td><td style="text-align: right;">2,500</td><td style="text-align: right;">27% / 14%</td></tr><tr><td>30</td><td style="text-align: right;">590</td><td style="text-align: right;">7,500</td><td style="text-align: right;">54% / 43%</td></tr><tr><td>40</td><td style="text-align: right;">1,090</td><td style="text-align: right;">17,500</td><td style="text-align: right;">100% / 100%</td></tr></tbody></table></div>
+<h3 id="어디까지-올릴까">어디까지 올릴까</h3>
+<ul>
+<li><strong>10레벨:</strong> 에픽 조각 90개로 2번 스킬이 열립니다. 각성한 영웅이라면 바로 올려 두는 것이 좋습니다.</li>
+<li><strong>20레벨:</strong> 3번 스킬이 열립니다. 여기서부터 전속 스킬 조각이 필요하고, 1레벨부터 누적 2,500개가 듭니다. 전속 스킬 조각은 전속 스킬 레벨업에도 쓰이므로, 두 곳 중 어디에 먼저 쓸지 정해야 합니다.</li>
+<li><strong>30(또는 31)레벨:</strong> 4번 스킬까지 모두 열립니다. 전속 스킬 조각 누적 7,500개로, 전체의 43%만 쓰고 각성 스킬을 전부 쓸 수 있는 지점입니다. <strong>일반적으로 가성비의 최대치</strong>로 봅니다.</li>
+<li><strong>40레벨:</strong> 마지막 10레벨에만 전속 스킬 조각 10,000개가 들어, 1~30레벨 전체보다 많습니다. 대신 이 구간의 능력치 상승폭이 크기 때문에, 재료에 여유가 있다면 올리는 것을 추천합니다. <strong>주력 군종의 영웅</strong>이라면 우선해서 올릴 만합니다.</li>
+</ul>
+<h2 id="각성-스킬-무엇부터-올릴까">각성 스킬: 무엇부터 올릴까</h2>
+<p>각성 스킬 4개는 각각 따로 레벨업합니다. 영웅마다 차이는 있지만 대략적인 우선순위는 다음과 같습니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>순위</th><th>스킬</th><th>이유</th></tr></thead><tbody><tr><td>1</td><td>2번</td><td>주력 스킬을 강화하는 옵션으로, 대부분 가장 좋습니다.</td></tr><tr><td>2</td><td>3번</td><td>2번과 함께 주력 스킬을 강화하는 좋은 옵션입니다.</td></tr><tr><td>3</td><td>4번</td><td>2번과 3번 다음으로 올립니다.</td></tr><tr><td>4</td><td>1번</td><td>가장 마지막에 올리는 것을 추천합니다.</td></tr></tbody></table></div>
+<h3 id="각성-스킬-비용-1--10-스킬-하나-기준">각성 스킬 비용 (1 → 10, 스킬 하나 기준)</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>레벨</th><th style="text-align: right;">필요 각성석</th><th style="text-align: right;">누적 각성석</th><th style="text-align: right;">전체 대비 누적</th></tr></thead><tbody><tr><td>2</td><td style="text-align: right;">75</td><td style="text-align: right;">75</td><td style="text-align: right;">3%</td></tr><tr><td>3</td><td style="text-align: right;">75</td><td style="text-align: right;">150</td><td style="text-align: right;">7%</td></tr><tr><td>4</td><td style="text-align: right;">150</td><td style="text-align: right;">300</td><td style="text-align: right;">13%</td></tr><tr><td>5</td><td style="text-align: right;">150</td><td style="text-align: right;">450</td><td style="text-align: right;">20%</td></tr><tr><td>6</td><td style="text-align: right;">225</td><td style="text-align: right;">675</td><td style="text-align: right;">30%</td></tr><tr><td>7</td><td style="text-align: right;">225</td><td style="text-align: right;">900</td><td style="text-align: right;">40%</td></tr><tr><td>8</td><td style="text-align: right;">300</td><td style="text-align: right;">1,200</td><td style="text-align: right;">53%</td></tr><tr><td>9</td><td style="text-align: right;">400</td><td style="text-align: right;">1,600</td><td style="text-align: right;">71%</td></tr><tr><td>10</td><td style="text-align: right;">650</td><td style="text-align: right;">2,250</td><td style="text-align: right;">100%</td></tr></tbody></table></div>
+<p>스킬 하나를 10레벨까지 올리는 데 각성석 2,250개, 4개 모두 올리면 9,000개가 듭니다.</p>
+<h3 id="고르게-올리기보다-한-스킬에-집중하기">고르게 올리기보다 한 스킬에 집중하기</h3>
+<p>각성 스킬을 4개 모두 6레벨씩 맞추는 경우가 많은데, 각성석으로 비교하면 2번 스킬 하나만 10레벨로 올리는 쪽이 더 저렴합니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>선택</th><th style="text-align: right;">필요 각성석</th></tr></thead><tbody><tr><td>1 / 10 / 1 / 1 (2번만 10레벨)</td><td style="text-align: right;">2,250</td></tr><tr><td>6 / 6 / 6 / 6 (4개 모두 6레벨)</td><td style="text-align: right;">2,700</td></tr><tr><td>4개 모두 7레벨</td><td style="text-align: right;">3,600</td></tr><tr><td>4개 모두 10레벨</td><td style="text-align: right;">9,000</td></tr></tbody></table></div>
+<p>각성석을 450개 덜 쓰면서, 가장 좋은 옵션인 2번 스킬을 최대로 올릴 수 있습니다. 2번 스킬이 주력 스킬을 강화하기 때문에 <strong>전투력도 고르게 올린 쪽보다 강할 수 있습니다.</strong></p>
+<p>특히 <strong>전속 스킬(영웅 전용 스킬)이 7레벨인 영웅</strong>이라면 2번에 집중하는 효과가 더 커집니다. 7전속은 현금으로 최소 100만 원 이상(과거에는 250만 원 정도) 드는 고가의 육성 단계라 주력 스킬 자체가 이미 강하고, 2번 각성 스킬이 그 주력 스킬을 한 번 더 강화하기 때문입니다.</p>
+<p>추천 순서를 정리하면 다음과 같습니다.</p>
+<ol>
+<li>2번 스킬을 10레벨까지 올립니다.</li>
+<li>3번 스킬을 올립니다.</li>
+<li>4번 스킬을 올립니다.</li>
+<li>1번 스킬은 가장 마지막에 올립니다.</li>
+</ol>
+<h2 id="영웅-한-명을-완전히-각성하는-데-드는-총량">영웅 한 명을 완전히 각성하는 데 드는 총량</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>재료</th><th style="text-align: right;">30레벨 + 각성 스킬 2번만 10</th><th style="text-align: right;">전부 최대 (40레벨, 스킬 4개 모두 10)</th></tr></thead><tbody><tr><td>에픽 조각</td><td style="text-align: right;">590</td><td style="text-align: right;">1,090</td></tr><tr><td>전속 스킬 조각</td><td style="text-align: right;">7,500</td><td style="text-align: right;">17,500</td></tr><tr><td>각성석</td><td style="text-align: right;">2,250</td><td style="text-align: right;">9,000</td></tr></tbody></table></div>
+<p>왼쪽은 가성비 위주로 올린 경우, 오른쪽은 끝까지 올린 경우입니다. 같은 재료로 여러 영웅을 30레벨까지 올릴지, 주력 영웅 한 명을 40레벨까지 올릴지는 주력 군종과 남은 재료를 보고 정하면 됩니다.</p>
+<h2 id="계산기로-직접-확인하기">계산기로 직접 확인하기</h2>
+<p>현재 레벨과 목표 레벨이 위 표의 구간과 다르다면 <a href="/ko/calculator/cost">아이템 레벨별 소모량 계산기</a>에서 바로 계산할 수 있습니다. 강화 종류에서 "영웅 각성 레벨업" 또는 "영웅 각성 스킬 레벨업"을 고르고 레벨을 지정하면, 총 필요 재료와 레벨별 재료가 함께 나옵니다.</p></div></article></div></div><div class="col-lg-2 d-none d-lg-flex justify-content-center align-items-start"><div style="width: 100%; max-width: 160px; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 600px;"></div></div></div></div><footer class="border-top bg-body py-4 mt-5"><div class="container"><div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3"><div class="small text-secondary">© 2026 Progamer.info</div><div class="d-flex flex-wrap justify-content-center gap-3 small"><a class="text-secondary text-decoration-none" href="/ko/about">사이트 소개</a><a class="text-secondary text-decoration-none" href="/ko/privacy">개인정보처리방침</a><a class="text-secondary text-decoration-none" href="/ko/contact">문의</a><a class="text-secondary text-decoration-none" href="/ko/disclaimer">면책 고지</a></div></div></div></footer><section class="Toastify" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications Alt+T"></section></div></div>
+
+
+
+</body></html>
