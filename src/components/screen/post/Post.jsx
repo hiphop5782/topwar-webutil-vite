@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import rehypeRaw from "rehype-raw";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
@@ -21,6 +22,9 @@ import { publicPosts } from './publicPosts';
 import { postAssetUrl } from './postAssets';
 
 // const localeMap = { ko, en: enUS, ja };
+
+// Live widgets a post can place with a custom tag, e.g. <thief-zone-map></thief-zone-map>. Loaded only by posts that use them.
+const ThiefHeatmapCard = lazy(() => import("@src/components/screen/home/ThiefHeatmapCard"));
 
 // ✅ 리딩 바 (내부 상태 격리)
 const ReadingBar = () => {
@@ -109,10 +113,11 @@ export default function Post() {
                 {folder.startsWith("2026-07-02") && <aside className="alert alert-info">이 글은 초기 추정 또는 개별 실험 기록입니다. 후속 실측과 해석은 <LanguageRouterLink to="/post/2026-07-04-001-Damage3">전투 공식 실측 분석 총정리</LanguageRouterLink>에서 함께 확인하세요.</aside>}
                 <div className="markdown-body text-start px-3">
                     <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
+                        remarkPlugins={[remarkGfm, remarkMath]}
                         rehypePlugins={[rehypeRaw, rehypeSlug, rehypeKatex]}
                         components={{
                             h1: ({ children, id }) => <h2 id={id}>{children}</h2>,
+                            "thief-zone-map": () => <Suspense fallback={null}><ThiefHeatmapCard /></Suspense>,
                             a: ({ href, children }) => <a href={postAssetUrl(folder, href)}>{children}</a>,
                             code({ node, inline, className, children, ...props }) {
                                 void node;

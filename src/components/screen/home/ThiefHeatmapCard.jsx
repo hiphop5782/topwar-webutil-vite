@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import ServerMapImage from "@src/assets/images/map/servermap-realview.png";
+import "./ThiefHeatmapCard.css";
 
 
 /*

@@ -7,7 +7,6 @@ import { loadHomeStatistics, loadInvestigatedHomeStatistics } from "@src/service
 import "./Home.css";
 import SEO from "../template/SEO";
 import LanguageRouterLink from "../template/LanguageRouterLink";
-import ThiefHeatmapCard from "./home/ThiefHeatmapCard";
 import EggMoneyDiscountBanner from "@src/components/shopping/EggMoneyDiscountBanner";
 
 const SHOW_EGG_MONEY_DISCOUNT = false;
@@ -330,15 +329,12 @@ function Home() {
             {SHOW_EGG_MONEY_DISCOUNT && i18n.resolvedLanguage === "ko" && <EggMoneyDiscountBanner />}
 
 
-            <div className="home-intro-grid">
-                <section className="home-data-shortcuts" aria-labelledby="home-data-shortcuts-title">
-                    <h2 id="home-data-shortcuts-title">{t("menu:info.sub.data")}</h2>
-                    <div className="home-data-shortcuts__links">
-                        {[['overall', 'TopwarDataViewer.btn-overall'], ['servers', 'serverDirectory.title'], ['troops', 'TopwarDataViewer.btn-troops'], ['realpower', 'TopwarDataViewer.btn-realpower']].map(([path, label]) => <LanguageRouterLink key={path} to={`/information/data/${path}`}><span>{t(label)}</span><span aria-hidden="true">↗</span></LanguageRouterLink>)}
-                    </div>
-                </section>
-                <ThiefHeatmapCard />
-            </div>
+            <section className="home-data-shortcuts" aria-labelledby="home-data-shortcuts-title">
+                <h2 id="home-data-shortcuts-title">{t("menu:info.sub.data")}</h2>
+                <div className="home-data-shortcuts__links">
+                    {[['overall', 'TopwarDataViewer.btn-overall'], ['servers', 'serverDirectory.title'], ['troops', 'TopwarDataViewer.btn-troops'], ['realpower', 'TopwarDataViewer.btn-realpower']].map(([path, label]) => <LanguageRouterLink key={path} to={`/information/data/${path}`}><span>{t(label)}</span><span aria-hidden="true">↗</span></LanguageRouterLink>)}
+                </div>
+            </section>
 
             {statisticsState === "error" && <p role="status" className="alert alert-warning">{t("home.research.unavailable")}</p>}
             {statisticsState === "success" && <>
