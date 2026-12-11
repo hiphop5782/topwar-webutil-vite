@@ -17,6 +17,7 @@ import {
     loadRealPower
 } from "@src/services/topwarDataRepository";
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
+import DataLoadError from "@src/components/template/DataLoadError";
 
 export default function TopwarRealPowerViewer() {
 
@@ -83,8 +84,12 @@ export default function TopwarRealPowerViewer() {
 
     const [fileNames, setFileNames] = useState([]);
     const [indexLoading, setIndexLoading] = useState(true);
+    const [indexError, setIndexError] = useState(false);
+    const [indexAttempt, setIndexAttempt] = useState(0);
     useEffect(() => {
         let mounted = true;
+        setIndexLoading(true);
+        setIndexError(false);
         listRealPowerServers()
             .then((serverIds) => {
                 if (mounted) {
@@ -95,13 +100,16 @@ export default function TopwarRealPowerViewer() {
             })
             .catch((error) => {
                 console.error("지도 데이터 인덱스 로드 실패", error);
-                if (mounted) setFileNames([]);
+                if (mounted) {
+                    setFileNames([]);
+                    setIndexError(true);
+                }
             })
             .finally(() => {
                 if (mounted) setIndexLoading(false);
             });
         return () => { mounted = false; };
-    }, []);
+    }, [indexAttempt]);
 
     // const [selectedServer, setSelectedServer] = useState(() => {
     //     return fileNames?.length > 0 ? fileNames[0].path : null
@@ -112,6 +120,7 @@ export default function TopwarRealPowerViewer() {
     const [json, setJson] = useState(null);
 
     const [loading, setLoading] = useState(false);
+    const [fileError, setFileError] = useState(false);
     const handiveFileSelect = useCallback(async () => {
         if (!fileNames.some((file) => file.fileName == selectedServer)) {
             setJson(null);
@@ -119,6 +128,7 @@ export default function TopwarRealPowerViewer() {
         }
 
         setLoading(true);
+        setFileError(false);
 
         try {
             const data = await loadRealPower(selectedServer);
@@ -126,6 +136,7 @@ export default function TopwarRealPowerViewer() {
         } catch (error) {
             console.error("데이터 로드 실패", error);
             setJson(null);
+            setFileError(true);
         } finally {
             setLoading(false);
         }
@@ -133,10 +144,16 @@ export default function TopwarRealPowerViewer() {
 
     const [playerList, setPlayerList] = useState([]);
     const [dataLoading, setDataLoading] = useState(true);
+    const [playerError, setPlayerError] = useState(false);
     const loadData = useCallback(async () => {
+        setDataLoading(true);
+        setPlayerError(false);
         try {
             const data = await loadPowerFile("playerData");
             setPlayerList(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error("플레이어 데이터 로드 실패", error);
+            setPlayerError(true);
         } finally {
             setDataLoading(false);
         }
@@ -496,8 +513,19 @@ export default function TopwarRealPowerViewer() {
         return <DataLoadingPlaceholder rows={9} cards={4} />;
     }
 
+    if (indexError || playerError) {
+        return (<>
+            <h1>{t("TopwarRealPowerViewer.title")}</h1>
+            <DataLoadError onRetry={() => {
+                if (indexError) setIndexAttempt(value => value + 1);
+                if (playerError) loadData();
+            }} />
+        </>);
+    }
+
     return (<>
         <h1>{t("TopwarRealPowerViewer.title")}</h1>
+        {fileError && <DataLoadError className="my-3" onRetry={handiveFileSelect} />}
 
         <div className="d-flex">
             <span className="d-flex align-items-center">{t("TopwarRealPowerViewer.server-label")}</span>

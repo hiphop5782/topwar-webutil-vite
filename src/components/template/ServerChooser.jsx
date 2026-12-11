@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaPlus, FaShareNodes, FaXmark } from "react-icons/fa6";
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
+import DataLoadError from "@src/components/template/DataLoadError";
 import { toast } from "react-toastify";
 import { useListParamState } from "@src/hooks/useListParamState"
 import { loadPowerFile } from "@src/services/topwarDataRepository";
@@ -16,10 +17,16 @@ export default function ServerChooser({
 }) {
     const [serverData, setServerData] = useState([]);
     const [dataLoading, setDataLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const loadData = useCallback(async () => {
+        setDataLoading(true);
+        setLoadError(null);
         try {
             const data = await loadPowerFile("serverData");
             setServerData(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error(error);
+            setLoadError(error);
         } finally {
             setDataLoading(false);
         }
@@ -181,6 +188,10 @@ export default function ServerChooser({
 
     if (dataLoading === true) {
         return <DataLoadingPlaceholder rows={2} compact />
+    }
+
+    if (loadError) {
+        return <DataLoadError detail={loadError.message} onRetry={loadData} />;
     }
 
     return (<>

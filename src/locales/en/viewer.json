@@ -2553,5 +2553,9 @@
                 }
             ]
         }
+    },
+    "DataLoadError": {
+        "message": "Could not load the data.",
+        "retry": "Try again"
     }
 }

@@ -3,15 +3,22 @@ import { Virtuoso } from "react-virtuoso";
 import "./TopwarData.css";
 import { useTranslation } from "react-i18next";
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
+import DataLoadError from "@src/components/template/DataLoadError";
 import { loadPowerFile } from "@src/services/topwarDataRepository";
 
 export default function TopwarAllianceDataViewer() {
     const [allianceList, setAllianceList] = useState([]);
     const [dataLoading, setDataLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const loadData = useCallback(async ()=>{
+        setDataLoading(true);
+        setLoadError(null);
         try {
             const data = await loadPowerFile("allianceData");
             setAllianceList(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error(error);
+            setLoadError(error);
         } finally {
             setDataLoading(false);
         }
@@ -105,7 +112,10 @@ export default function TopwarAllianceDataViewer() {
                     {dataLoading === true && filteredAlliance.length === 0 && (
                         <DataLoadingPlaceholder rows={8} />
                     )}
-                    {dataLoading === false && filteredAlliance.length === 0 && (
+                    {dataLoading === false && loadError && (
+                        <DataLoadError className="mt-3" detail={loadError.message} onRetry={loadData} />
+                    )}
+                    {dataLoading === false && !loadError && filteredAlliance.length === 0 && (
                         <div className="text-center py-5 text-muted">{t(`TopwarAllianceDataViewer.no-result`)}</div>
                     )}
                 </div>

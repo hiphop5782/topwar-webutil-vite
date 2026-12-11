@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { useParamState } from "@src/hooks/useParamState";
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
+import DataLoadError from "@src/components/template/DataLoadError";
 import {
     listHistoryFiles,
     loadDataFile,
@@ -349,22 +350,30 @@ export default function TopwarPlayerMoveHistory({
     const { t, i18n } = useTranslation("viewer");
     const [movementFiles, setMovementFiles] = useState([]);
     const [indexLoading, setIndexLoading] = useState(true);
+    const [indexError, setIndexError] = useState(false);
+    const [loadAttempt, setLoadAttempt] = useState(0);
+    const retryLoad = useCallback(() => setLoadAttempt(value => value + 1), []);
 
     useEffect(() => {
         let mounted = true;
+        setIndexLoading(true);
+        setIndexError(false);
         listHistoryFiles("movement")
             .then((files) => {
                 if (mounted) setMovementFiles(files);
             })
             .catch((error) => {
                 console.error(error);
-                if (mounted) setMovementFiles([]);
+                if (mounted) {
+                    setMovementFiles([]);
+                    setIndexError(true);
+                }
             })
             .finally(() => {
                 if (mounted) setIndexLoading(false);
             });
         return () => { mounted = false; };
-    }, []);
+    }, [loadAttempt]);
 
     const locale = getLocale(
         i18n.resolvedLanguage ?? i18n.language,
@@ -536,7 +545,7 @@ export default function TopwarPlayerMoveHistory({
         return () => {
             cancelled = true;
         };
-    }, [selectedFiles, t]);
+    }, [selectedFiles, t, loadAttempt]);
 
     const filteredDailyData = useMemo(() => {
         const normalizedNickname = deferredNickname.trim().toLocaleLowerCase();
@@ -1022,14 +1031,12 @@ export default function TopwarPlayerMoveHistory({
                 <DataLoadingPlaceholder rows={8} cards={2} />
             )}
 
-            {!indexLoading && !loading && error && (
-                <div className="move-history-message is-error">
-                    {error}
-                </div>
+            {!indexLoading && !loading && (error || indexError) && (
+                <DataLoadError message={error || t("TopwarPlayerMoveHistory.messages.loadError")} onRetry={retryLoad} />
             )}
 
             {!indexLoading && !loading
-                && !error
+                && !error && !indexError
                 && selectedFiles.length === 0 && (
                     <div className="move-history-message">
                         {t(

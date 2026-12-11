@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
+import DataLoadError from "@src/components/template/DataLoadError";
 import CompositionSearchInput from "@src/components/template/CompositionSearchInput";
 import { trackAnalyticsEvent } from "@src/utils/analytics";
 import { useParamState } from "@src/hooks/useParamState";
@@ -117,6 +118,7 @@ export default function TopwarDataOverAll() {
     const [document, setDocument] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [query, setQuery] = useParamState("nickname");
     const [allianceQuery, setAllianceQuery] = useParamState("alliance");
     const [server, setServer] = useParamState("server");
@@ -191,6 +193,8 @@ export default function TopwarDataOverAll() {
 
     useEffect(() => {
         let cancelled = false;
+        setLoading(true);
+        setError(null);
 
         loadOverallLatest()
             .then((data) => {
@@ -210,7 +214,7 @@ export default function TopwarDataOverAll() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [loadAttempt]);
 
     useEffect(() => {
         if (!document) return;
@@ -447,10 +451,7 @@ export default function TopwarDataOverAll() {
         return (
             <section className="overall-viewer">
                 <h1>{t("title")}</h1>
-                <div className="alert alert-danger">
-                    {t("loadError")}<br />
-                    <small>{error?.message ?? t("checkLatest")}</small>
-                </div>
+                <DataLoadError message={t("loadError")} detail={error?.message ?? t("checkLatest")} onRetry={() => setLoadAttempt(value => value + 1)} />
             </section>
         );
     }

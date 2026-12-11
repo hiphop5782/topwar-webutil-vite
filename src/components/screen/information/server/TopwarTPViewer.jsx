@@ -5,6 +5,7 @@ import { Virtuoso } from "react-virtuoso";
 
 import CompositionSearchInput from "@src/components/template/CompositionSearchInput";
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
+import DataLoadError from "@src/components/template/DataLoadError";
 import { useParamState } from "@src/hooks/useParamState";
 import { normalizeOverallSearch as normalize } from "@src/utils/normalizeOverallSearch";
 import { loadCrossPvpTop100, loadOverallHistory } from "@src/services/topwarDataRepository";
@@ -514,6 +515,7 @@ export default function TopwarTPViewer() {
     const [nicknameHistory, setNicknameHistory] = useState(new Map());
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [query, setQuery] = useParamState("nickname");
     const [server, setServer] = useParamState("server");
     const deferredQuery = useDeferredValue(query);
@@ -522,6 +524,8 @@ export default function TopwarTPViewer() {
 
     useEffect(() => {
         let cancelled = false;
+        setLoading(true);
+        setError(null);
         loadCrossPvpTop100().then((data) => {
             if (!cancelled) setDocument(data);
         }).catch((loadError) => {
@@ -546,7 +550,7 @@ export default function TopwarTPViewer() {
             }).then((history) => { if (!cancelled) setNicknameHistory(history); })
             .catch(() => {});
         return () => { cancelled = true; };
-    }, []);
+    }, [loadAttempt]);
 
     useEffect(() => {
         const intervalId = window.setInterval(() => setRelativeNow(Date.now()), 60_000);
@@ -605,7 +609,7 @@ export default function TopwarTPViewer() {
     });
 
     if (loading) return <section className="tp-viewer"><h1>{t("title")}</h1><p className="text-muted">{t("loading")}</p><DataLoadingPlaceholder /></section>;
-    if (error || !document) return <section className="tp-viewer"><h1>{t("title")}</h1><div className="alert alert-danger">{t("loadError")}<br/><small>{error?.message}</small></div></section>;
+    if (error || !document) return <section className="tp-viewer"><h1>{t("title")}</h1><DataLoadError message={t("loadError")} detail={error?.message} onRetry={() => setLoadAttempt(value => value + 1)} /></section>;
 
     const observedAt = document.collectedAt || document.receivedAt || document.updatedAt;
 

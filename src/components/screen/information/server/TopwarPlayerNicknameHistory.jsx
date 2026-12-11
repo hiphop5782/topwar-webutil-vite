@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 
 import { useParamState } from "@src/hooks/useParamState";
 import DataLoadingPlaceholder from "@src/components/template/DataLoadingPlaceholder";
+import DataLoadError from "@src/components/template/DataLoadError";
 import {
     listHistoryFiles,
     loadDataFile,
@@ -392,22 +393,30 @@ export default function TopwarPlayerNicknameHistory({
     const { t, i18n } = useTranslation("viewer");
     const [nicknameFiles, setNicknameFiles] = useState([]);
     const [indexLoading, setIndexLoading] = useState(true);
+    const [indexError, setIndexError] = useState(false);
+    const [loadAttempt, setLoadAttempt] = useState(0);
+    const retryLoad = useCallback(() => setLoadAttempt(value => value + 1), []);
 
     useEffect(() => {
         let mounted = true;
+        setIndexLoading(true);
+        setIndexError(false);
         listHistoryFiles("nickname")
             .then((files) => {
                 if (mounted) setNicknameFiles(files);
             })
             .catch((error) => {
                 console.error(error);
-                if (mounted) setNicknameFiles([]);
+                if (mounted) {
+                    setNicknameFiles([]);
+                    setIndexError(true);
+                }
             })
             .finally(() => {
                 if (mounted) setIndexLoading(false);
             });
         return () => { mounted = false; };
-    }, []);
+    }, [loadAttempt]);
 
     const locale = getLocale(
         i18n.resolvedLanguage ?? i18n.language,
@@ -616,7 +625,7 @@ export default function TopwarPlayerNicknameHistory({
         return () => {
             cancelled = true;
         };
-    }, [selectedFiles, t]);
+    }, [selectedFiles, t, loadAttempt]);
 
     const playerHistories = useMemo(
         () => buildPlayerHistories(dailyData),
@@ -1060,14 +1069,12 @@ export default function TopwarPlayerNicknameHistory({
                 <DataLoadingPlaceholder rows={8} cards={2} />
             )}
 
-            {!indexLoading && !loading && error && (
-                <div className="nickname-history-message is-error">
-                    {error}
-                </div>
+            {!indexLoading && !loading && (error || indexError) && (
+                <DataLoadError message={error || t("TopwarPlayerNicknameHistory.messages.loadError")} onRetry={retryLoad} />
             )}
 
-            {!loading
-                && !error
+            {!indexLoading && !loading
+                && !error && !indexError
                 && selectedFiles.length === 0 && (
                     <div className="nickname-history-message">
                         {t(

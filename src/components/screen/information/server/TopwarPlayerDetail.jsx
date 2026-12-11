@@ -1,5 +1,6 @@
 import CountryFlagJson from "@src/assets/json/power/countryFlag.json";
 import LanguageRouterLink from "@src/components/template/LanguageRouterLink";
+import DataLoadError from "@src/components/template/DataLoadError";
 import { useCanonicalUrl } from "@src/hooks/useCanonicalUrl";
 import { useParamState } from "@src/hooks/useParamState";
 import {
@@ -118,6 +119,8 @@ export default function TopwarPlayerDetail() {
     const [detail, setDetail] = useState(null);
     const [detailState, setDetailState] = useState("idle");
     const detailRequestId = useRef(0);
+    const lastSuggestion = useRef(null);
+    const [searchAttempt, setSearchAttempt] = useState(0);
 
     useEffect(() => {
         loadPlayerSearchManifest().catch((error) => {
@@ -174,9 +177,10 @@ export default function TopwarPlayerDetail() {
         return () => {
             cancelled = true;
         };
-    }, [debouncedNickname, selectedUid]);
+    }, [debouncedNickname, selectedUid, searchAttempt]);
 
     const selectSuggestion = useCallback((suggestion) => {
+        lastSuggestion.current = suggestion;
         const uid = String(suggestion.u);
         const requestId = detailRequestId.current + 1;
         detailRequestId.current = requestId;
@@ -360,11 +364,14 @@ export default function TopwarPlayerDetail() {
                 {searchState === "success" && debouncedNickname && suggestions.length === 0 && !selectedUid && (
                     <p className="player-detail-message">일치하는 플레이어가 없습니다.</p>
                 )}
-                {searchError && <p className="player-detail-message is-error">{searchError}</p>}
+                {searchError && <DataLoadError className="mt-2" message={searchError} onRetry={() => setSearchAttempt(value => value + 1)} />}
             </section>
 
             {detailState === "loading" && <div className="player-detail-loading">플레이어 정보를 불러오는 중입니다…</div>}
-            {(detailState === "error" || detailState === "not-found") && (
+            {detailState === "error" && (
+                <DataLoadError message="선택한 플레이어 정보를 불러오지 못했습니다." onRetry={lastSuggestion.current ? () => selectSuggestion(lastSuggestion.current) : undefined} />
+            )}
+            {detailState === "not-found" && (
                 <div className="player-detail-loading is-error">선택한 플레이어 정보를 불러오지 못했습니다.</div>
             )}
 
