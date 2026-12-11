@@ -2,5 +2,21 @@
     "confirm":"확인",
     "cancel":"취소",
     "show-more":"더보기",
-    "show-less":"숨기기"
+    "show-less":"숨기기",
+    "post": {
+        "listTitle": "Top War 조사·분석·공략",
+        "listDescription": "서버 관측과 전투 실험의 근거를 확인하고 관련 데이터·도구로 이어지는 자료실입니다. 글마다 관측 시점과 적용 조건이 다릅니다.",
+        "allPosts": "전체 자료 ({{count}})",
+        "untitled": "제목이 없는 포스트",
+        "byline": "작성·운영: Progamer.info · 게시: {{date}}"
+    },
+    "notFound": {
+        "description": "요청하신 페이지가 삭제되었거나 주소가 변경되었을 수 있습니다.",
+        "home": "홈으로 돌아가기"
+    },
+    "screenError": {
+        "title": "화면을 표시하지 못했습니다.",
+        "description": "페이지를 새로고침해 주세요. 투표 중이었다면 참여자 목록에서 반영 여부를 먼저 확인해 주세요.",
+        "reload": "새로고침"
+    }
 }

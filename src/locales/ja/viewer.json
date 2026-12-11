@@ -2488,7 +2488,7 @@
         "job": {
             "title": "専門職強化計算機とは?",
             "intro": [
-                "専門職(戦闘エリート、機械エキスパート)のスキル研究に必要な職業研究書、石油、食料、コアと研究時間をレベル別に表示し、選んだレベルだけを合計する計算機です。",
+                "専門職(戦闘精鋭、メカニック)のスキル研究に必要な職業研究書、石油、食料、コアと研究時間をレベル別に表示し、選んだレベルだけを合計する計算機です。",
                 "複数のスキルを強化計画に入れると全体の必要量をまとめて確認できるので、職業研究書をどこに先に使うか決めるときに役立ちます。"
             ],
             "sections": [
@@ -2496,7 +2496,7 @@
                     "title": "使い方",
                     "ordered": true,
                     "list": [
-                        "上部で戦闘エリートまたは機械エキスパートを選びます。",
+                        "上部で戦闘精鋭またはメカニックを選びます。",
                         "スキルツリーで計算したいスキルを押します。1 行目から 16 行目まで並んでいます。",
                         "レベル別の表で上げたいレベルにチェックを入れます。一番上のチェックボックスで全レベルを選べます。",
                         "選択合計を確認して「強化計画に追加」を押します。",
@@ -2530,8 +2530,8 @@
             "faqTitle": "よくある質問",
             "faq": [
                 {
-                    "question": "戦闘エリートと機械エキスパートの違いは?",
-                    "answer": "同じ位置のスキルでも効果が違います。戦闘エリートは戦闘系、機械エキスパートは採集や施設系のスキルが中心です。消費量はスキルの位置ごとに決まっているため、両者で同じです。"
+                    "question": "戦闘精鋭とメカニックの違いは?",
+                    "answer": "同じ位置のスキルでも効果が違います。戦闘精鋭は戦闘系、メカニックは採集や施設系のスキルが中心です。消費量はスキルの位置ごとに決まっているため、両者で同じです。"
                 },
                 {
                     "question": "すでに上げたレベルを除くには?",
@@ -2547,5 +2547,159 @@
     "DataLoadError": {
         "message": "データを読み込めませんでした。",
         "retry": "再読み込み"
+    },
+    "jobCalculator": {
+        "title": "専門職強化計算機",
+        "description": "必要な強化レベルを選んで資源の消費量を計算します。",
+        "jobSelect": "職業の選択",
+        "jobs": {
+            "CL": "戦闘精鋭",
+            "MM": "メカニック"
+        },
+        "skillSelect": "スキルを選択",
+        "skillSelectDescription": "計算するスキルを押してください。",
+        "row": "{{row}}行",
+        "rowSkill": "{{row}}行のスキル",
+        "calculatorLabel": "強化区間の計算機",
+        "close": "閉じる",
+        "closeCalculator": "計算機を閉じる",
+        "levelCosts": "全レベルの消費量",
+        "selectAllLevels": "全レベルを選択",
+        "selectLevel": "レベル {{level}} を選択",
+        "column": {
+            "level": "レベル",
+            "item": "研究書",
+            "time": "時間"
+        },
+        "resource": {
+            "item": "職業研究書",
+            "core": "コア",
+            "oil": "石油",
+            "food": "食料",
+            "time": "合計研究時間"
+        },
+        "selectionTotal": "選択の合計",
+        "addPlan": "強化計画に追加",
+        "emptyTitle": "スキルを選択してください",
+        "emptyDescription": "レベルの行を選ぶと、必要な資源の合計を確認できます。",
+        "planTitle": "強化計画 ({{count}})",
+        "planItems": "研究書 {{count}}冊",
+        "removePlan": "{{name}} を削除",
+        "grandTotal": "全体の必要量",
+        "clearPlans": "すべて削除",
+        "planEmpty": "計算結果を計画に追加すると、複数スキルの必要量をまとめて確認できます。",
+        "time": {
+            "day": "{{count}}日",
+            "hour": "{{count}}時間",
+            "minute": "{{count}}分",
+            "second": "{{count}}秒"
+        }
+    },
+    "chatbot": {
+        "welcome": "プレイヤー・ギルド・サーバーの比較、プレイヤーやサーバーの要約、サーバー移動履歴を調べられます。例:「3223と1677サーバーを比較して」(比較はシーズン5・チャンピオンシーズンのサーバーのみ)",
+        "title": "AIエージェント",
+        "open": "AIエージェントを開く",
+        "close": "AIエージェントを閉じる",
+        "openShortcut": "AIエージェントを開く (F1)",
+        "closeShortcut": "閉じる (Esc)",
+        "placeholder": "したいことを入力してください",
+        "inputLabel": "AIエージェントへの依頼",
+        "send": "メッセージを送信",
+        "helpSend": "送信",
+        "helpClose": "閉じる",
+        "helpToggle": "開く/閉じる",
+        "progress": "質問を解釈しています…",
+        "done": "処理しました。",
+        "actionFailed": "依頼された操作を実行できませんでした。",
+        "failed": "処理中にエラーが発生しました。",
+        "unsupported": "対応していない機能です。",
+        "missingParam": "{{key}} が必要です。",
+        "running": "{{action}} を実行します。",
+        "error": {
+            "badReply": "AIサーバーが正しい回答を返しませんでした。",
+            "badFormat": "AIの回答形式が正しくありません。もう一度質問してください。",
+            "badPath": "対応していないページ移動の依頼です。",
+            "badQuery": "対応していない検索条件です。",
+            "rateLimited": "質問が多すぎます。1分後にもう一度お試しください。",
+            "requestFailed": "AIサーバーへのリクエストに失敗しました。({{status}})",
+            "timeout": "AIの応答がタイムアウトしました。しばらくしてからお試しください。",
+            "network": "AIサーバーに接続できませんでした。ネットワークとサイトの接続設定を確認してください。"
+        },
+        "data": {
+            "table": "照会結果",
+            "notCollected": "未収集",
+            "sources": "データの根拠 · {{count}}件",
+            "noTimestamp": "収集時刻なし",
+            "sourceNote": "収集したサンプルに基づきます。リアルタイムの全人数や実際の戦闘結果ではなく、異なる調査時点のデータが含まれる場合があります。",
+            "error": {
+                "periodRange": "期間は1〜3660日で指定してください。",
+                "kindTargets": "照会の種類と対象をもう一度教えてください。一度に最大4つまで比較できます。",
+                "compareTwo": "比較する対象を2つ以上教えてください。",
+                "summaryOne": "要約や履歴の照会は対象を1つにしてください。",
+                "targetFormat": "照会対象の形式が正しくありません。",
+                "targetRequired": "サーバー番号または正確な名前・IDを教えてください。",
+                "dateFormat": "期間は YYYY-MM-DD 形式で指定してください。",
+                "dateOrder": "開始日が終了日より後になっています。",
+                "snapshotOnly": "比較・要約は最新のスナップショットのみ対応しています。期間指定はサーバー移動履歴で使えます。",
+                "dataFormat": "統合データの形式が正しくありません。",
+                "duplicatePlayer": "同じプレイヤーが重複して選ばれました。別の比較対象を教えてください。",
+                "duplicateTarget": "同じ対象が重複して選ばれました。"
+            },
+            "ambiguous": "{{label}} の対象を1つに絞れませんでした。サーバー番号と正確な名前またはIDを一緒に教えてください。",
+            "ambiguousNote": "候補 {{count}} 件のうち最大8件を表示",
+            "ineligible": "s{{server}}: 比較できるのはシーズン5・チャンピオンシーズンのサーバーだけです。それ以降のサーバーはまだ成長中のため除外します。",
+            "snapshotSource": "統合プレイヤースナップショット",
+            "playerNotFound": "{{name}}: 最新の収集データに見つかりませんでした。UIDまたは現在のニックネームを確認してください。",
+            "oldRecord": "{{names}}: {{days}}日より前の調査記録です。現在の状態とは異なる場合があります。",
+            "playerCompared": "プレイヤーごとの最新収集データを比較しました。",
+            "playerSummary": "プレイヤーの最新収集データです。",
+            "detailLink": "{{name}} の詳細",
+            "groupStaleOnly": "直近{{days}}日以内の調査記録がありません。それより古い記録のみあります。",
+            "groupNotFound": "最新の収集データに見つかりませんでした。サーバー番号とギルドタグを確認してください。",
+            "staleExcluded": "直近{{days}}日以内の記録のみ集計しました。除外した古い記録: {{list}}。",
+            "staleItem": "{{name}} {{count}}人",
+            "scopePrefix": "Top{{scope}} 基準で",
+            "serverSummarized": "サーバーの最近の収集サンプルを要約しました。",
+            "compared": "{{prefix}}収集サンプルを比較しました。",
+            "powerWinner": "{{prefix}}戦闘力合計は {{name}} が優勢です。",
+            "powerTie": "{{prefix}}戦闘力合計は同じです。",
+            "heldSample": "判定保留: 戦闘力を収集した人数が{{scope}}人未満のサーバーがあり、同じ基準で比較できません。",
+            "heldCoverageMissing": "判定保留: 片方に戦闘力の収集人数がなく、合計は実際の戦力より収集量を反映します。平均戦闘力を参考にしてください。",
+            "heldCoverageRatio": "判定保留: 戦闘力の収集人数が{{ratio}}倍違うため、合計は実際の戦力より収集量を反映します。平均戦闘力を参考にしてください。",
+            "insufficient": "判断できるデータが足りません。",
+            "scopeNote": "戦闘力を収集した人数が{{scope}}人未満のサーバーがあり、同じ基準の比較ではありません。",
+            "metric": {
+                "players": "収集人数",
+                "knownPower": "戦闘力の収集人数",
+                "topPlayers": "Top{{scope}} 人数",
+                "totalPower": "戦闘力合計",
+                "averagePower": "平均戦闘力",
+                "medianPower": "戦闘力の中央値",
+                "maxPower": "最大戦闘力"
+            },
+            "column": {
+                "target": "対象",
+                "server": "サーバー",
+                "nickname": "ニックネーム",
+                "guild": "ギルド",
+                "level": "レベル",
+                "power": "戦闘力",
+                "observedAt": "調査時刻",
+                "detectedAt": "検知時刻",
+                "fromServer": "移動前サーバー",
+                "toServer": "移動後サーバー"
+            },
+            "history": "s{{server}} の移動検知記録 ({{start}} ~ {{end}}, UTC): 流入 {{inbound}}件、流出 {{outbound}}件。",
+            "historyPartial": "s{{server}} の移動検知記録 ({{start}} ~ {{end}}, UTC): 流入 {{inbound}}件、流出 {{outbound}}件 — 一部ファイルの取得に失敗したため不完全な集計です。",
+            "historyNone": "この期間の移動履歴を確認できません。記録がないという意味ではありません。",
+            "historyFiles": "取得成功 {{ok}}/{{total}} ファイル。繰り返しの移動はそれぞれ集計し、最新50件まで表示します。",
+            "historyScope": "サーバーの全履歴ではなく、収集したサーバー移動記録です。検知時刻は実際の移動時刻と異なる場合があります。",
+            "movementSource": "サーバー移動 {{date}}",
+            "inboundLink": "流入履歴を見る",
+            "outboundLink": "流出履歴を見る",
+            "progress": "データを照会しています…",
+            "historyProgress": "移動履歴を照会しています… {{done}}/{{total}}",
+            "comparePage": "比較ページを開く"
+        }
     }
 }

@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { chatbotActions, createActionRegistry } from './actionRegistry.js';
 import { dataQuerySchema, resolveQueryDates, validateDataQuery } from './dataQuery.js';
 
@@ -19,9 +20,9 @@ const responseSchema = { oneOf: ['reply', 'action', 'data'].map(type => ({
 })) };
 
 export function parseChatResponse(payload, { message = '', now } = {}) {
-    if (!payload || payload.error || typeof payload.message?.content !== 'string') throw new Error('AI 서버가 올바른 답변을 반환하지 않았습니다.');
+    if (!payload || payload.error || typeof payload.message?.content !== 'string') throw new Error(i18n.t('viewer:chatbot.error.badReply'));
     const result = JSON.parse(payload.message.content);
-    if (!['reply', 'action', 'data'].includes(result?.type) || typeof result.reply !== 'string' || !result.reply.trim()) throw new Error('AI 답변 형식이 올바르지 않습니다. 다시 질문해 주세요.');
+    if (!['reply', 'action', 'data'].includes(result?.type) || typeof result.reply !== 'string' || !result.reply.trim()) throw new Error(i18n.t('viewer:chatbot.error.badFormat'));
     if (result.type === 'data') {
         const plan = resolveQueryDates(result.plan, message, now);
         if (plan?.kind === 'player_summary' && plan.targets?.length === 1) {
@@ -36,10 +37,10 @@ export function parseChatResponse(payload, { message = '', now } = {}) {
     }
     if (result.type === 'reply') return { type: 'reply', reply: result.reply };
     const path = paths.find(item => item.path === result.path);
-    if (!path || !Array.isArray(result.query)) throw new Error('지원하지 않는 페이지 이동 요청입니다.');
+    if (!path || !Array.isArray(result.query)) throw new Error(i18n.t('viewer:chatbot.error.badPath'));
     const query = {};
     for (const entry of result.query) {
-        if (!entry || typeof entry.key !== 'string' || typeof entry.value !== 'string' || !Object.hasOwn(path.queryParams || {}, entry.key)) throw new Error('지원하지 않는 검색 조건입니다.');
+        if (!entry || typeof entry.key !== 'string' || typeof entry.value !== 'string' || !Object.hasOwn(path.queryParams || {}, entry.key)) throw new Error(i18n.t('viewer:chatbot.error.badQuery'));
         query[entry.key] = entry.value;
     }
     const params = { path: path.path, query };
@@ -73,12 +74,12 @@ export async function requestChat({ message, language, history = [] }) {
                 ],
             }),
         });
-        if (response.status === 429) throw new Error('질문이 너무 잦습니다. 1분 뒤에 다시 시도해 주세요.');
-        if (!response.ok) throw new Error(`AI 서버 요청에 실패했습니다. (${response.status})`);
+        if (response.status === 429) throw new Error(i18n.t('viewer:chatbot.error.rateLimited'));
+        if (!response.ok) throw new Error(i18n.t('viewer:chatbot.error.requestFailed', { status: response.status }));
         return parseChatResponse(await response.json(), { message });
     } catch (error) {
-        if (error.name === 'TimeoutError') throw new Error('AI 응답 대기 시간이 초과됐습니다. 잠시 후 다시 시도해 주세요.');
-        if (error instanceof TypeError) throw new Error('AI 서버에 연결하지 못했습니다. 네트워크와 사이트의 호출 허용 설정을 확인해 주세요.');
+        if (error.name === 'TimeoutError') throw new Error(i18n.t('viewer:chatbot.error.timeout'));
+        if (error instanceof TypeError) throw new Error(i18n.t('viewer:chatbot.error.network'));
         throw error;
     }
 }

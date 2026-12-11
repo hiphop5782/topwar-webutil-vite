@@ -25,7 +25,7 @@ import SupportBanner from "@src/components/template/SupportBanner";
 
 export default function Chatbot() {
     const { runAction } = useChatActions();
-    const { i18n } = useTranslation();
+    const { t, i18n } = useTranslation("viewer");
     const location = useLocation();
 
     const [isOpen, setIsOpen] = useState(false);
@@ -35,7 +35,8 @@ export default function Chatbot() {
     const [messages, setMessages] = useState([
         {
             role: "assistant",
-            text: "유저·길드·서버 비교, 유저·서버 요약과 서버 이동 이력을 조회할 수 있습니다. 예: ‘3223과 1677 서버 비교해줘’ (비교는 5시즌·챔피언 시즌 서버만)",
+            // Rendered from the current language; it has no text so it is not sent as chat history.
+            welcome: true,
         },
     ]);
 
@@ -81,7 +82,7 @@ export default function Chatbot() {
 
         setInput("");
         setLoading(true);
-        setProgress("질문을 해석하고 있습니다…");
+        setProgress(t("chatbot.progress"));
 
         try {
             const result = await requestChat({ message: text, language: i18n.language, history: messages });
@@ -97,7 +98,7 @@ export default function Chatbot() {
                     role: "assistant",
                     text:
                         result.reply ||
-                        "요청을 처리했습니다.",
+                        t("chatbot.done"),
                 },
             ]);
 
@@ -114,7 +115,7 @@ export default function Chatbot() {
                             role: "assistant",
                             text:
                                 actionResult?.message ||
-                                "요청한 작업을 실행하지 못했습니다.",
+                                t("chatbot.actionFailed"),
                         },
                     ]);
                 }
@@ -130,7 +131,7 @@ export default function Chatbot() {
                     text:
                         error instanceof Error
                             ? error.message
-                            : "요청 처리 중 오류가 발생했습니다.",
+                            : t("chatbot.failed"),
                 },
             ]);
         } finally {
@@ -142,6 +143,7 @@ export default function Chatbot() {
         loading,
         messages,
         i18n.language,
+        t,
         runAction,
     ]);
 
@@ -250,10 +252,10 @@ export default function Chatbot() {
                 } chatbot-floating-btn`}
                 aria-label={
                     isOpen
-                        ? "AI 에이전트 닫기"
-                        : "AI 에이전트 열기"
+                        ? t("chatbot.close")
+                        : t("chatbot.open")
                 }
-                title="AI 에이전트 열기 (F1)"
+                title={t("chatbot.openShortcut")}
             >
                 {isOpen ? <FaXmark /> : <FaRobot />}
             </button>
@@ -277,7 +279,7 @@ export default function Chatbot() {
                                 <FaRobot />
 
                                 <strong id="chatbot-title">
-                                    AI 에이전트
+                                    {t("chatbot.title")}
                                 </strong>
 
                                 <span className="chatbot-shortcut">
@@ -289,8 +291,8 @@ export default function Chatbot() {
                                 type="button"
                                 onClick={closeChatbot}
                                 className="btn chatbot-close-btn"
-                                aria-label="AI 에이전트 닫기"
-                                title="닫기 (Esc)"
+                                aria-label={t("chatbot.close")}
+                                title={t("chatbot.closeShortcut")}
                             >
                                 <FaXmark />
                             </button>
@@ -317,7 +319,7 @@ export default function Chatbot() {
                                         }`}
                                     >
                                         <div className="chatbot-message-box">
-                                            {message.text}
+                                            {message.welcome ? t("chatbot.welcome") : message.text}
                                             {message.result && <ChatDataResult result={message.result} />}
                                         </div>
                                     </div>
@@ -350,11 +352,11 @@ export default function Chatbot() {
                                 onKeyDown={
                                     handleInputKeyDown
                                 }
-                                placeholder="원하는 작업을 입력하세요"
+                                placeholder={t("chatbot.placeholder")}
                                 className="form-control"
                                 disabled={loading}
                                 autoComplete="off"
-                                aria-label="AI 에이전트 요청 입력"
+                                aria-label={t("chatbot.inputLabel")}
                             />
 
                             <button
@@ -365,7 +367,7 @@ export default function Chatbot() {
                                     loading ||
                                     !input.trim()
                                 }
-                                aria-label="메시지 전송"
+                                aria-label={t("chatbot.send")}
                             >
                                 {loading ? (
                                     <FaSpinner className="fa-spin" />
@@ -378,17 +380,17 @@ export default function Chatbot() {
                         <div className="chatbot-help">
                             <span>
                                 <kbd>Enter</kbd>
-                                전송
+                                {t("chatbot.helpSend")}
                             </span>
 
                             <span>
                                 <kbd>Esc</kbd>
-                                닫기
+                                {t("chatbot.helpClose")}
                             </span>
 
                             <span>
                                 <kbd>F1</kbd>
-                                열기/닫기
+                                {t("chatbot.helpToggle")}
                             </span>
                         </div>
                         

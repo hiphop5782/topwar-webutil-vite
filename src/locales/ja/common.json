@@ -2,5 +2,21 @@
     "confirm": "確認",
     "cancel": "キャンセル",
     "show-more": "もっと見る",
-    "show-less": "閉じる"
+    "show-less": "閉じる",
+    "post": {
+        "listTitle": "Top War 調査・分析・攻略",
+        "listDescription": "サーバー観測と戦闘実験の根拠を確認し、関連データやツールへつながる資料室です。記事ごとに観測時点と適用条件が異なります。記事は韓国語で書かれています。",
+        "allPosts": "すべての資料 ({{count}})",
+        "untitled": "タイトルのない記事",
+        "byline": "作成・運営: Progamer.info · 公開: {{date}} · 韓国語の記事です"
+    },
+    "notFound": {
+        "description": "ページが削除されたか、アドレスが変更された可能性があります。",
+        "home": "ホームに戻る"
+    },
+    "screenError": {
+        "title": "画面を表示できませんでした。",
+        "description": "ページを再読み込みしてください。投票中だった場合は、まず参加者一覧で反映されたか確認してください。",
+        "reload": "再読み込み"
+    }
 }

@@ -2,5 +2,21 @@
     "confirm":"Confirm",
     "cancel":"Cancel",
     "show-more": "Show more",
-    "show-less": "Show less"
+    "show-less": "Show less",
+    "post": {
+        "listTitle": "Top War research, analysis and guides",
+        "listDescription": "A library of server observations and combat experiments, with links to the related data and tools. Each article has its own observation date and conditions. Articles are written in Korean.",
+        "allPosts": "All articles ({{count}})",
+        "untitled": "Untitled article",
+        "byline": "By Progamer.info · Published {{date}} · Written in Korean"
+    },
+    "notFound": {
+        "description": "The page may have been removed or its address may have changed.",
+        "home": "Back to home"
+    },
+    "screenError": {
+        "title": "This screen could not be shown.",
+        "description": "Please reload the page. If you were voting, first check the participant list to see whether your vote was saved.",
+        "reload": "Reload"
+    }
 }

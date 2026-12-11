@@ -27,19 +27,15 @@ export default function PageNotFound() {
             <div className="not-found">
                 <div className="not-found-code">404</div>
 
-                <h1>페이지를 찾을 수 없습니다</h1>
+                <h1>{t("notFound.title")}</h1>
 
-                <p>
-                    요청하신 페이지가 삭제되었거나
-                    <br />
-                    주소가 변경되었을 수 있습니다.
-                </p>
+                <p>{t("common:notFound.description")}</p>
 
                 <Link
                     to={homePath}
                     className="not-found-home"
                 >
-                    홈으로 돌아가기
+                    {t("common:notFound.home")}
                 </Link>
             </div>
         </>

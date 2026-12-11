@@ -20,7 +20,7 @@ export default function PostList() {
 
                 return {
                     no: index,
-                    title: attributes.title || "제목이 없는 포스트",
+                    title: attributes.title || t("post.untitled"),
                     folder: folderName,
                     date: attributes.date || "",
                     tags: attributes.tags || [],
@@ -28,16 +28,16 @@ export default function PostList() {
                     thumbnail: thumbnailUrl,
                 }
             });
-    }, []);
+    }, [t]);
 
     return (<>
         <SEO title={t("seo:post.list.title")}/>
 
         <div className="container-fluid mb-5">
-            <h1>Top War 조사·분석·공략</h1>
-            <p>서버 관측과 전투 실험의 근거를 확인하고 관련 데이터·도구로 이어지는 자료실입니다. 글마다 관측 시점과 적용 조건이 다릅니다.</p>
+            <h1>{t("post.listTitle")}</h1>
+            <p>{t("post.listDescription")}</p>
             <ResearchHub />
-            <h2 className="h4">전체 자료 ({posts.length})</h2>
+            <h2 className="h4">{t("post.allPosts", { count: posts.length })}</h2>
 
             <hr />
 

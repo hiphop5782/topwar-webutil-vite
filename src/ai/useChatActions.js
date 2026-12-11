@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 //AI 에이전트 적용을 위한 훅
 export function useChatActions() {
     const navigate = useNavigate();
-    const { i18n } = useTranslation();
+    const { t, i18n } = useTranslation("viewer");
 
     const lang = i18n.language || "ko";
 
@@ -30,7 +30,7 @@ export function useChatActions() {
 
             if (!action) {
                 console.warn("허용되지 않은 액션", actionName);
-                return { success: false, message: "지원하지 않는 기능입니다" };
+                return { success: false, message: t("chatbot.unsupported") };
             }
 
             const requiredParams = action.requiredParams || [];
@@ -38,7 +38,7 @@ export function useChatActions() {
             for (const key of requiredParams) {
                 if (params[key] === undefined || params[key] === null || params[key] === "") {
                     console.log("필수 파라미터 누락", key);
-                    return { success: false, message: `${key} 값이 필요합니다` };
+                    return { success: false, message: t("chatbot.missingParam", { key }) };
                 }
             }
 
@@ -52,11 +52,11 @@ export function useChatActions() {
                     message:
                         error instanceof Error
                             ? error.message
-                            : "요청한 작업을 실행하지 못했습니다",
+                            : t("chatbot.actionFailed"),
                 };
             }
 
-            return { success: true, message: `${actionName}을 실행합니다` };
+            return { success: true, message: t("chatbot.running", { action: actionName }) };
         };
 
         const getActionDescriptions = () => {
@@ -73,5 +73,5 @@ export function useChatActions() {
         };
 
         return { actionRegistry, runAction, getActionDescriptions };
-    }, [actionRegistry]);
+    }, [actionRegistry, t]);
 }
