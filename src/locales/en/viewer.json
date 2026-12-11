@@ -2437,5 +2437,121 @@
                 "description": "Calculates the materials needed to level up the Swift Formation."
             }
         }
+    },
+    "calculatorGuide": {
+        "cost": {
+            "title": "What is the item level cost calculator?",
+            "intro": [
+                "It adds up the materials needed to raise an upgrade item from one level to another: hero awakening, exclusive skills, hero stars, equipment remold and formations.",
+                "The game often shows only the cost of the next level, so the total for several levels is hard to see. This calculator shows the cost of each level together with the running total."
+            ],
+            "sections": [
+                {
+                    "title": "How to use it",
+                    "ordered": true,
+                    "list": [
+                        "Choose an upgrade type: awakening skill, awakening level, exclusive skill, hero stars, equipment remold (weapon, armor, engine, transmission), Full Defense formation or Swift formation.",
+                        "Choose the current level and the target level.",
+                        "Check the total materials for the whole range.",
+                        "Use the per-level table to see the cost of each step and the running total."
+                    ]
+                },
+                {
+                    "title": "How it calculates",
+                    "text": [
+                        "It takes the per-level cost table of the selected item and adds the cost of every step from the level after the current one up to the target level. Each material is summed separately.",
+                        "For example, going from Lv.3 to Lv.6 adds the costs of Lv.3→4, Lv.4→5 and Lv.5→6."
+                    ]
+                },
+                {
+                    "title": "Examples",
+                    "list": [
+                        "Raising an awakening skill from Lv.1 to Lv.10 takes 2,250 awakening stones. There are four awakening skills, so all four take 9,000.",
+                        "Remolding the weapon from Lv.0 to Lv.12 takes 2,110 remold blueprints plus screws, transistors and tungsten. Each of the four parts takes 2,110 blueprints, so all parts take 8,440.",
+                        "Raising an exclusive skill from Lv.1 to Lv.10 takes 492,075 exclusive skill shards. Lowering the target by one level cuts this a lot, so compare a few ranges."
+                    ]
+                },
+                {
+                    "title": "Notes",
+                    "list": [
+                        "Costs follow the table this site keeps. A game update may change them.",
+                        "Event discounts and substitute items are not included."
+                    ]
+                }
+            ],
+            "faqTitle": "Frequently asked questions",
+            "faq": [
+                {
+                    "question": "What does the running total mean?",
+                    "answer": "It is the sum of materials from the current level up to that row. Use it to plan an intermediate goal."
+                },
+                {
+                    "question": "What if I pick a target below the current level?",
+                    "answer": "The target snaps to the current level, and with no range to raise no materials are shown. Raising the current level above the target moves the target up with it."
+                },
+                {
+                    "question": "What if the numbers differ from the game?",
+                    "answer": "A recent update may have changed the costs. Let us know through the contact page and we will check the table."
+                }
+            ]
+        },
+        "job": {
+            "title": "What is the profession upgrade calculator?",
+            "intro": [
+                "It lists the profession manuals, oil, food, cores and research time each level of a profession skill (Combat Elite or Mechanic Master) needs, and adds up only the levels you pick.",
+                "Put several skills into the upgrade plan to see the total at once, which helps decide where to spend profession manuals first."
+            ],
+            "sections": [
+                {
+                    "title": "How to use it",
+                    "ordered": true,
+                    "list": [
+                        "Choose Combat Elite or Mechanic Master at the top.",
+                        "Click a skill in the skill tree. Rows run from 1 to 16.",
+                        "Tick the levels to raise in the per-level table. The top checkbox selects every level.",
+                        "Check the selection total and press the add-to-plan button (강화 계획에 추가).",
+                        "Add other skills the same way to see the total of the whole plan below."
+                    ]
+                },
+                {
+                    "title": "How it calculates",
+                    "text": [
+                        "It sums the manuals, oil, food and cores of the selected levels. Research times are converted to seconds, summed, and shown again in days, hours and minutes.",
+                        "Adding the same skill to the plan again replaces the earlier selection, so a skill is never counted twice."
+                    ]
+                },
+                {
+                    "title": "Examples",
+                    "list": [
+                        "Raising the row 1 skill through Lv.1–5 takes 15 manuals, 39.1M oil and 39.1M food, and about 27 days of research.",
+                        "The middle skill of row 12 has 10 levels. All of them take 1,000 manuals, 420M oil and 420M food, and about 112 days.",
+                        "From row 14 on, cores are also needed. One row 15 skill up to Lv.5 takes 2,600 cores and 1,000 manuals."
+                    ]
+                },
+                {
+                    "title": "Notes",
+                    "list": [
+                        "Costs follow the table this site keeps. A game update may change them.",
+                        "Actual research time depends on your account's research speed bonuses.",
+                        "Switching the profession resets the selected skill and the plan."
+                    ]
+                }
+            ],
+            "faqTitle": "Frequently asked questions",
+            "faq": [
+                {
+                    "question": "How do Combat Elite and Mechanic Master differ?",
+                    "answer": "Skills in the same position have different effects: Combat Elite leans to combat, Mechanic Master to gathering and facilities. Costs are set per position, so they are the same for both."
+                },
+                {
+                    "question": "How do I leave out levels I already have?",
+                    "answer": "Tick only the levels you have not raised yet, and only the remaining cost is calculated."
+                },
+                {
+                    "question": "Oil and food are shown in short form.",
+                    "answer": "Large numbers are shortened, such as 2.97M. Hover over a number to see the exact value."
+                }
+            ]
+        }
     }
 }

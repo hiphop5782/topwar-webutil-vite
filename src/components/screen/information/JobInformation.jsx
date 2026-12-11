@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { t } from "i18next";
 import JobData from "@src/assets/json/job.json";
 import SEO from "../../template/SEO";
+import CalculatorGuide from "../../template/CalculatorGuide";
 import "./JobInformation.css";
 
 const JOBS = [
@@ -136,6 +137,7 @@ function JobInformation() {
                 </> : <p className="job-plan-empty">계산 결과를 계획에 추가하면 여러 스킬의 전체 필요량을 확인할 수 있습니다.</p>}
             </section>
         </main>
+        <CalculatorGuide name="job" />
         {skill && <button type="button" className="job-backdrop" onClick={() => setSkill(null)} aria-label="계산기 닫기" />}
     </>;
 }

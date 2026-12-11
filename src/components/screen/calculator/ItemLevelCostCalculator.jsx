@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import costData from "/src/assets/json/item/cost.json";
+import CalculatorGuide from "@src/components/template/CalculatorGuide";
 import "./ItemLevelCostCalculator.css";
 
 const EMPTY_MATERIAL = {
@@ -338,7 +339,7 @@ export default function ItemLevelCostCalculator() {
         );
     }
 
-    return (
+    return (<>
         <div className="container py-4 item-cost-calculator">
             <div className="row justify-content-center">
                 <div className="col-12 col-xl-10">
@@ -737,5 +738,6 @@ export default function ItemLevelCostCalculator() {
                 </div>
             </div>
         </div>
-    );
+        <CalculatorGuide name="cost" />
+    </>);
 }
