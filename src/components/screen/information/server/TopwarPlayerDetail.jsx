@@ -15,6 +15,7 @@ import {
     getPlayerSearchShard,
 } from "@src/utils/playerSearchIndex";
 import { Helmet } from "react-helmet-async";
+import { useTranslation } from "react-i18next";
 import {
     FaArrowRightArrowLeft,
     FaClockRotateLeft,
@@ -61,7 +62,9 @@ function formatDate(value) {
     return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
 }
 
-function formatRelativeTime(value) {
+const LOCALES = { ko: "ko-KR", en: "en-US", ja: "ja-JP" };
+
+function formatRelativeTime(value, language) {
     if (value == null || value === "") return "-";
     const numeric = Number(value);
     const date = Number.isFinite(numeric)
@@ -69,25 +72,22 @@ function formatRelativeTime(value) {
         : new Date(value);
     if (Number.isNaN(date.getTime())) return "-";
 
-    const seconds = Math.round((Date.now() - date.getTime()) / 1000);
-    const future = seconds < 0;
+    const seconds = Math.round((date.getTime() - Date.now()) / 1000);
     const elapsed = Math.abs(seconds);
-    let label;
+    const sign = Math.sign(seconds) || -1;
+    const format = new Intl.RelativeTimeFormat(LOCALES[language] ?? "en-US", { numeric: "auto" });
 
-    if (elapsed < 60) label = "방금";
-    else if (elapsed < 3600) label = `${Math.floor(elapsed / 60)}분`;
-    else if (elapsed < 86400) label = `${Math.floor(elapsed / 3600)}시간`;
-    else if (elapsed < 2_592_000) label = `${Math.floor(elapsed / 86400)}일`;
-    else if (elapsed < 31_536_000) label = `${Math.floor(elapsed / 2_592_000)}개월`;
-    else label = `${Math.floor(elapsed / 31_536_000)}년`;
-
-    if (label === "방금") return "방금 전";
-    return future ? `${label} 후` : `${label} 전`;
+    if (elapsed < 60) return format.format(0, "second");
+    if (elapsed < 3600) return format.format(sign * Math.floor(elapsed / 60), "minute");
+    if (elapsed < 86400) return format.format(sign * Math.floor(elapsed / 3600), "hour");
+    if (elapsed < 2_592_000) return format.format(sign * Math.floor(elapsed / 86400), "day");
+    if (elapsed < 31_536_000) return format.format(sign * Math.floor(elapsed / 2_592_000), "month");
+    return format.format(sign * Math.floor(elapsed / 31_536_000), "year");
 }
 
-function displayValue(value) {
+function displayValue(value, t) {
     if (value == null || value === "") return "-";
-    if (typeof value === "boolean") return value ? "예" : "아니요";
+    if (typeof value === "boolean") return t(value ? "playerDetail.yes" : "playerDetail.no");
     if (typeof value === "object") return JSON.stringify(value);
     return String(value);
 }
@@ -98,15 +98,17 @@ function getCountryCode(countryFlag) {
 }
 
 function InfoItem({ label, value, accent = false }) {
+    const { t } = useTranslation("viewer");
     return (
         <div className={`player-detail-info-item${accent ? " is-accent" : ""}`}>
             <span>{label}</span>
-            <strong>{displayValue(value)}</strong>
+            <strong>{displayValue(value, t)}</strong>
         </div>
     );
 }
 
 export default function TopwarPlayerDetail() {
+    const { t, i18n } = useTranslation("viewer");
     const canonicalUrl = useCanonicalUrl();
     const [nicknameParam, setNicknameParam] = useParamState("nickname", "");
     const [nickname, setNickname] = useState(nicknameParam);
@@ -170,14 +172,14 @@ export default function TopwarPlayerDetail() {
                     setSuggestions([]);
                     setActiveIndex(-1);
                     setSearchState("error");
-                    setSearchError("검색 인덱스를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+                    setSearchError(t("playerDetail.searchIndexError"));
                 }
             });
 
         return () => {
             cancelled = true;
         };
-    }, [debouncedNickname, selectedUid, searchAttempt]);
+    }, [debouncedNickname, selectedUid, searchAttempt, t]);
 
     const selectSuggestion = useCallback((suggestion) => {
         lastSuggestion.current = suggestion;
@@ -246,14 +248,14 @@ export default function TopwarPlayerDetail() {
         [detail],
     );
     const countryCode = getCountryCode(player?.countryFlag);
-    const seoTitle = "TopWar 플레이어 검색 · 닉네임·서버 이동 통합 조회 | Topwar Helper";
-    const seoDescription = "TopWar 닉네임을 한글 자모·초성, 영문 대소문자와 유사 Unicode 문자로 검색하고 플레이어 정보, 전투력, 동맹, 닉네임 변경 및 서버 이동 기록을 확인하세요.";
+    const seoTitle = t("playerDetail.seoTitle");
+    const seoDescription = t("playerDetail.seoDescription");
     const structuredData = {
         "@context": "https://schema.org",
         "@graph": [
             {
                 "@type": "WebApplication",
-                name: "TopWar 플레이어 통합 조회",
+                name: t("playerDetail.appName"),
                 url: canonicalUrl,
                 description: seoDescription,
                 applicationCategory: "GameApplication",
@@ -272,8 +274,8 @@ export default function TopwarPlayerDetail() {
                 "@type": "BreadcrumbList",
                 itemListElement: [
                     { "@type": "ListItem", position: 1, name: "Topwar Helper", item: new URL("/", canonicalUrl).href },
-                    { "@type": "ListItem", position: 2, name: "데이터 조회", item: new URL("../", canonicalUrl).href },
-                    { "@type": "ListItem", position: 3, name: "플레이어 통합 조회", item: canonicalUrl },
+                    { "@type": "ListItem", position: 2, name: t("playerDetail.breadcrumbData"), item: new URL("../", canonicalUrl).href },
+                    { "@type": "ListItem", position: 3, name: t("playerDetail.title"), item: canonicalUrl },
                 ],
             },
         ],
@@ -285,14 +287,14 @@ export default function TopwarPlayerDetail() {
                 <title>{seoTitle}</title>
                 <meta name="description" content={seoDescription} />
                 <meta name="robots" content="noindex,follow" />
-                <meta name="keywords" content="TopWar, Top War, 탑워, 플레이어 검색, 닉네임 검색, 서버 이동, 닉네임 변경, 전투력" />
+                <meta name="keywords" content={t("playerDetail.keywords")} />
                 <link rel="canonical" href={canonicalUrl} />
                 <meta property="og:type" content="website" />
                 <meta property="og:site_name" content="Topwar Helper" />
                 <meta property="og:title" content={seoTitle} />
                 <meta property="og:description" content={seoDescription} />
                 <meta property="og:url" content={canonicalUrl} />
-                <meta property="og:locale" content="ko_KR" />
+                <meta property="og:locale" content={{ ko: "ko_KR", ja: "ja_JP" }[i18n.resolvedLanguage] ?? "en_US"} />
                 <meta name="twitter:card" content="summary" />
                 <meta name="twitter:title" content={seoTitle} />
                 <meta name="twitter:description" content={seoDescription} />
@@ -301,17 +303,17 @@ export default function TopwarPlayerDetail() {
 
             <header className="player-detail-hero">
                 <span><FaMagnifyingGlass /> PLAYER LOOKUP</span>
-                <h1>플레이어 통합 조회</h1>
-                <p>닉네임을 입력하고 플레이어를 선택하면 현재 정보와 모든 변경 이력을 확인할 수 있습니다.</p>
+                <h1>{t("playerDetail.title")}</h1>
+                <p>{t("playerDetail.description")}</p>
             </header>
 
             <section className="player-detail-search" aria-labelledby="player-detail-search-title">
                 <div className="player-detail-search-heading">
                     <div>
                         <span>SEARCH</span>
-                        <h2 id="player-detail-search-title">닉네임 검색</h2>
+                        <h2 id="player-detail-search-title">{t("playerDetail.searchTitle")}</h2>
                     </div>
-                    <small>한글 자모·초성, 대소문자, 유사 Unicode 문자와 숫자를 구분하지 않고 검색합니다.</small>
+                    <small>{t("playerDetail.searchHint")}</small>
                 </div>
 
                 <div className="player-detail-combobox">
@@ -319,10 +321,10 @@ export default function TopwarPlayerDetail() {
                     <input
                         type="search"
                         value={nickname}
-                        placeholder="플레이어 닉네임 입력"
+                        placeholder={t("playerDetail.searchPlaceholder")}
                         autoComplete="off"
                         role="combobox"
-                        aria-label="플레이어 닉네임"
+                        aria-label={t("playerDetail.searchLabel")}
                         aria-autocomplete="list"
                         aria-expanded={suggestions.length > 0}
                         aria-controls="player-detail-suggestions"
@@ -330,7 +332,7 @@ export default function TopwarPlayerDetail() {
                         onChange={handleInputChange}
                         onKeyDown={handleKeyDown}
                     />
-                    {searchState === "loading" && <span className="player-detail-searching">검색 중…</span>}
+                    {searchState === "loading" && <span className="player-detail-searching">{t("playerDetail.searching")}</span>}
                 </div>
 
                 {suggestions.length > 0 && (
@@ -349,12 +351,12 @@ export default function TopwarPlayerDetail() {
                                 <span className="player-detail-suggestion-avatar"><FaUser /></span>
                                 <span className="player-detail-suggestion-main">
                                     <strong>{suggestion.n}</strong>
-                                    {suggestion.x && suggestion.m && <em>이전 닉네임 일치: {suggestion.m}</em>}
+                                    {suggestion.x && suggestion.m && <em>{t("playerDetail.previousNameMatch", { name: suggestion.m })}</em>}
                                 </span>
                                 <span className="player-detail-suggestion-meta">
                                     <strong>S{suggestion.s ?? "-"}</strong>
-                                    <small>전투력 {formatCompactPower(suggestion.p)}</small>
-                                    <small>{suggestion.t ? `[${suggestion.t}] ` : ""}{suggestion.a || "동맹 없음"}</small>
+                                    <small>{t("playerDetail.powerValue", { value: formatCompactPower(suggestion.p) })}</small>
+                                    <small>{suggestion.t ? `[${suggestion.t}] ` : ""}{suggestion.a || t("playerDetail.noAlliance")}</small>
                                 </span>
                             </button>
                         ))}
@@ -362,17 +364,17 @@ export default function TopwarPlayerDetail() {
                 )}
 
                 {searchState === "success" && debouncedNickname && suggestions.length === 0 && !selectedUid && (
-                    <p className="player-detail-message">일치하는 플레이어가 없습니다.</p>
+                    <p className="player-detail-message">{t("playerDetail.noMatch")}</p>
                 )}
                 {searchError && <DataLoadError className="mt-2" message={searchError} onRetry={() => setSearchAttempt(value => value + 1)} />}
             </section>
 
-            {detailState === "loading" && <div className="player-detail-loading">플레이어 정보를 불러오는 중입니다…</div>}
+            {detailState === "loading" && <div className="player-detail-loading">{t("playerDetail.loading")}</div>}
             {detailState === "error" && (
-                <DataLoadError message="선택한 플레이어 정보를 불러오지 못했습니다." onRetry={lastSuggestion.current ? () => selectSuggestion(lastSuggestion.current) : undefined} />
+                <DataLoadError message={t("playerDetail.loadError")} onRetry={lastSuggestion.current ? () => selectSuggestion(lastSuggestion.current) : undefined} />
             )}
             {detailState === "not-found" && (
-                <div className="player-detail-loading is-error">선택한 플레이어 정보를 불러오지 못했습니다.</div>
+                <div className="player-detail-loading is-error">{t("playerDetail.loadError")}</div>
             )}
 
             {player && (
@@ -382,11 +384,11 @@ export default function TopwarPlayerDetail() {
                             {countryCode ? <span className={`fi fi-${countryCode}`} /> : <FaUser />}
                         </div>
                         <div className="player-detail-profile-main">
-                            <h2>{player.nickname || "이름 없음"}</h2>
-                            <p>{player.allianceTag ? `[${player.allianceTag}] ` : ""}{player.allianceName || "소속 동맹 없음"}</p>
+                            <h2>{player.nickname || t("playerDetail.noName")}</h2>
+                            <p>{player.allianceTag ? `[${player.allianceTag}] ` : ""}{player.allianceName || t("playerDetail.noAlliance")}</p>
                         </div>
                         <div className={`player-detail-online ${player.online || player.isOnline ? "is-online" : ""}`}>
-                            <FaSignal /> {player.online || player.isOnline ? "온라인" : "오프라인"}
+                            <FaSignal /> {player.online || player.isOnline ? t("playerDetail.online") : t("playerDetail.offline")}
                         </div>
                     </section>
 
@@ -394,23 +396,23 @@ export default function TopwarPlayerDetail() {
                         <LanguageRouterLink
                             className="player-detail-server-link"
                             to={`/information/data?server=${encodeURIComponent(player.server ?? "")}`}
-                            aria-label={`S${player.server ?? "-"} 서버 인원 명단 보기`}
+                            aria-label={t("playerDetail.rosterLabel", { server: player.server ?? "-" })}
                         >
-                            <InfoItem label="서버 · 인원 명단 보기" value={`S${player.server ?? "-"}`} accent />
+                            <InfoItem label={t("playerDetail.serverRoster")} value={`S${player.server ?? "-"}`} accent />
                         </LanguageRouterLink>
-                        <InfoItem label="레벨" value={player.level} />
-                        <InfoItem label="전투력" value={formatCompactPower(player.cp ?? player.score)} />
-                        <InfoItem label="최근 로그인" value={formatRelativeTime(player.lastLogin)} />
-                        <InfoItem label="언어" value={player.lang} />
+                        <InfoItem label={t("playerDetail.level")} value={player.level} />
+                        <InfoItem label={t("playerDetail.power")} value={formatCompactPower(player.cp ?? player.score)} />
+                        <InfoItem label={t("playerDetail.lastLogin")} value={formatRelativeTime(player.lastLogin, i18n.resolvedLanguage)} />
+                        <InfoItem label={t("playerDetail.language")} value={player.lang} />
                     </section>
 
                     <footer className="player-detail-footnote">
-                        <FaClockRotateLeft /> 표시 정보는 마지막 데이터 수집 시점을 기준으로 동일 플레이어의 기록을 결합합니다.
+                        <FaClockRotateLeft /> {t("playerDetail.footnote")}
                     </footer>
 
                     <div className="player-detail-history-grid">
                         <section className="player-detail-panel">
-                            <header><FaUserPen /><div><span>NAME HISTORY</span><h3>닉네임 변경</h3></div><strong>{nicknameHistory.length}</strong></header>
+                            <header><FaUserPen /><div><span>NAME HISTORY</span><h3>{t("playerDetail.nameHistory")}</h3></div><strong>{nicknameHistory.length}</strong></header>
                             {nicknameHistory.length ? (
                                 <div className="player-detail-timeline">
                                     {nicknameHistory.map((event, index) => (
@@ -421,11 +423,11 @@ export default function TopwarPlayerDetail() {
                                         </div>
                                     ))}
                                 </div>
-                            ) : <p className="player-detail-empty">확인된 닉네임 변경 기록이 없습니다.</p>}
+                            ) : <p className="player-detail-empty">{t("playerDetail.noNameHistory")}</p>}
                         </section>
 
                         <section className="player-detail-panel">
-                            <header><FaServer /><div><span>SERVER HISTORY</span><h3>서버 이동</h3></div><strong>{movementHistory.length}</strong></header>
+                            <header><FaServer /><div><span>SERVER HISTORY</span><h3>{t("playerDetail.serverHistory")}</h3></div><strong>{movementHistory.length}</strong></header>
                             {movementHistory.length ? (
                                 <div className="player-detail-timeline">
                                     {movementHistory.map((event, index) => (
@@ -436,7 +438,7 @@ export default function TopwarPlayerDetail() {
                                         </div>
                                     ))}
                                 </div>
-                            ) : <p className="player-detail-empty">확인된 서버 이동 기록이 없습니다.</p>}
+                            ) : <p className="player-detail-empty">{t("playerDetail.noServerHistory")}</p>}
                         </section>
                     </div>
 
@@ -446,8 +448,8 @@ export default function TopwarPlayerDetail() {
             {!player && detailState === "idle" && (
                 <section className="player-detail-placeholder">
                     <FaShieldHalved />
-                    <h2>플레이어를 선택해 주세요</h2>
-                    <p>자동완성 목록에서 한 명을 선택하면 해당 플레이어의 정보를 정확하게 조회합니다.</p>
+                    <h2>{t("playerDetail.emptyTitle")}</h2>
+                    <p>{t("playerDetail.emptyDescription")}</p>
                 </section>
             )}
         </article>

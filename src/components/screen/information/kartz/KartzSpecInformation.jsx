@@ -6,6 +6,8 @@ import DataLoadingPlaceholder from '@src/components/template/DataLoadingPlacehol
 
 const SILVER_RATIO = 0.24;
 const SPEC_FIELDS = ['level', 'unit', 'attack', 'dmg', 'hit', 'critDmg', 'def'];
+// The enemy data names troop types in Korean; show them through the shared branch labels.
+const BRANCH_KEYS = { 육군: 'army', 해군: 'navy', 공군: 'air' };
 
 const KartzSpecInformation = ()=>{
     const {t} = useTranslation("viewer");
@@ -122,7 +124,7 @@ const KartzSpecInformation = ()=>{
                                 <td>{numberWithCommas(info.hit)}</td>
                                 <td>{numberWithCommas(info.critDmg)}</td>
                                 <td>{numberWithCommas(info.def)}</td>
-                                <td>{info.type}</td>
+                                <td>{BRANCH_KEYS[info.type] ? t(`Ssc2Train.branches.${BRANCH_KEYS[info.type]}`) : info.type}</td>
                             </tr>
                             ))}
                         </tbody>

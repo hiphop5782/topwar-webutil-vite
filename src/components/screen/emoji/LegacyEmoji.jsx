@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import "./LegacyEmoji.css";
 
 const backgroundColors = [
@@ -8,6 +9,7 @@ const backgroundColors = [
 ];
 
 const LegacyEmoji = () => {
+    const { t } = useTranslation("viewer");
     const [images] = useState(Array.from({ length: 111 }, (_, index) => index + 1));
     const [emoji, setEmoji] = useState(1);
     const [backgroundColor, setBackgroundColor] = useState('#bacee0');
@@ -68,15 +70,15 @@ const LegacyEmoji = () => {
     return (<>
         <div className="row">
             <div className="col">
-                <h1>탑워 이모티콘</h1>
+                <h1>{t("emojiList.title")}</h1>
                 <hr></hr>
-                <p>클릭하면 복사되며 원하는 곳에 ctrl+v 하세요!</p>
+                <p>{t("emojiList.hint")}</p>
             </div>
         </div>
 
         <div className="row mt-4">
             <div className="col">
-                <h4>최근 사용한 이모티콘</h4>
+                <h4>{t("emojiList.recent")}</h4>
                 {recentEmoji.map(imageNo => (
                     <img className={`topwar-emoji${emoji === imageNo ? ' on':''}`} src={`${import.meta.env.VITE_PUBLIC_URL}/images/emoji/${imageNo}.png`}
                         width={25} height={25} key={imageNo}
@@ -87,17 +89,17 @@ const LegacyEmoji = () => {
 
         <div className="row mt-4">
             <div className="col">
-                <h4>배경색 선택(ex : 카카오톡 대화창 배경색)</h4>
+                <h4>{t("emojiList.background")}</h4>
                 {backgroundColors.map((color, index)=>(
                 <div className={`color-palette${color === backgroundColor ? ' on' : ''}`} style={{backgroundColor:color}}
-                    key={index} onClick={e=>setBackgroundColor(color)}>{color === 'transparent' && <span>투명</span>}</div>
+                    key={index} onClick={e=>setBackgroundColor(color)}>{color === 'transparent' && <span>{t("emojiList.transparent")}</span>}</div>
                 ))}
             </div>
         </div>
 
         <div className="row mt-4">
             <div className="col">
-                <h4>이모티콘 선택</h4>
+                <h4>{t("emojiList.choose")}</h4>
                 {images.map(imageNo => (
                     <img className={`topwar-emoji${emoji === imageNo ? ' on':''}`} src={`${import.meta.env.VITE_PUBLIC_URL}/images/emoji/${imageNo}.png`}
                         width={50} height={50} key={imageNo}

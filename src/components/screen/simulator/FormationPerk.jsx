@@ -1,6 +1,7 @@
 import "./FormationPerk.css";
 import FormationPerkJson from "@src/assets/json/formation-perk.json";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { DataSet } from "vis-data";
 import { Network } from "vis-network";
@@ -12,6 +13,7 @@ import { TbCaptureFilled } from "react-icons/tb";
 import MouseImage from "@src/assets/images/mouse.png";
 
 const FormationPerk = () => {
+    const { t } = useTranslation("viewer");
     const containerRef = useRef(null);
     const [offset, setOffset] = useState(100);
     const [json, setJson] = useState(FormationPerkJson);
@@ -333,7 +335,7 @@ const FormationPerk = () => {
     }, [network]);
 
     return (<>
-        <h1>군진 특성(Formation Perk)</h1>
+        <h1>{t("formationPerk.title")}</h1>
         <hr />
         <div className="row">
             <div className="col">
@@ -341,28 +343,28 @@ const FormationPerk = () => {
                     <input className="form-check-input" type="radio" name="flexRadioDefault" id="flexRadioDefault1"
                         onChange={e => setOneTouch(true)} checked={oneTouch === true} />
                     <label className="form-check-label" htmlFor="flexRadioDefault1">
-                        원터치 모드(해당 지점까지 한번에 습득)
+                        {t("formationPerk.oneTouch")}
                     </label>
                 </div>
                 <div className="form-check">
                     <input className="form-check-input" type="radio" name="flexRadioDefault" id="flexRadioDefault2"
                         onChange={e => setOneTouch(false)} checked={oneTouch === false} />
                     <label className="form-check-label" htmlFor="flexRadioDefault2">
-                        인게임 모드(하나씩 클릭하여 습득)
+                        {t("formationPerk.inGame")}
                     </label>
                 </div>
             </div>
             <div className="col text-end">
                 <p>
-                    <b>좌</b>클릭으로 <span className="text-success">레벨↑</span><br />
-                    <b>우</b>클릭으로 <span className="text-danger">레벨↓</span>
+                    {t("formationPerk.leftClick")} <span className="text-success">↑</span><br />
+                    {t("formationPerk.rightClick")} <span className="text-danger">↓</span>
                 </p>
             </div>
         </div>
 
         <hr />
         <h2>
-            사용한 포인트 : {totalPoint} pt
+            {t("formationPerk.usedPoints", { count: totalPoint })}
                             <RiResetLeftFill data-analytics-action="reset" onClick={clearPoint} className="text-danger fs-bold ms-2" />
             {/* <TbCaptureFilled onClick={saveImageToClipboard} className="text-info fs-bold ms-2"/> */}
         </h2>

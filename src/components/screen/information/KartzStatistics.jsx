@@ -4,7 +4,7 @@ import { Chart as ChartJS, LineElement, PointElement, CategoryScale, LinearScale
 import { Line } from 'react-chartjs-2';
 import { absoluteAngleDegrees } from "@nivo/core";
 import SEO from "../../template/SEO";
-import { t } from "i18next";
+import { useTranslation } from "react-i18next";
 // Chart.js 구성 요소 등록
 ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Title, Tooltip, Legend);
 
@@ -57,13 +57,15 @@ const chartBackgroundColors = [
 ];
 
 export default function KartzStatistics() {
+    const { t } = useTranslation("viewer");
     const [history, setHistory] = useState([]);
     const [serverData, setServerData] = useState([]);
     const [allServer, setAllServer] = useState(true);
     const [mode, setMode] = useState("count");
 
-    const [title, setTitle] = useState("카르츠 상위 500위 인구수 변화");
-    const [ylabel, setYlabel] = useState("유저 수");
+    // Chart title and axis label are kept as translation keys so they follow the language.
+    const [title, setTitle] = useState("kartzStats.chart.countTitle");
+    const [ylabel, setYlabel] = useState("kartzStats.chart.countAxis");
 
     const options = useMemo(() => {
         return {
@@ -72,7 +74,7 @@ export default function KartzStatistics() {
             plugins: {
                 title: {
                     display: true,
-                    text: title,
+                    text: t(title),
                 },
                 legend: {
                     labels: {
@@ -88,18 +90,18 @@ export default function KartzStatistics() {
                     beginAtZero: true,
                     title: {
                         display: true,
-                        text: ylabel,
+                        text: t(ylabel),
                     },
                 },
                 x: {
                     title: {
                         display: false,
-                        text: "날짜",
+                        text: t("kartzStats.chart.date"),
                     },
                 },
             },
         };
-    }, [ylabel]);
+    }, [title, ylabel, t]);
 
     useEffect(() => {
         loadHistory();
@@ -230,18 +232,18 @@ export default function KartzStatistics() {
                     switch (mode) {
                         case "count":
                             serverObject.data.push(sData[d.date]?.count || 0);
-                            setTitle("카르츠 상위 500위 인구수 변화");
-                            setYlabel("유저 수");
+                            setTitle("kartzStats.chart.countTitle");
+                            setYlabel("kartzStats.chart.countAxis");
                             break;
                         case "average":
                             serverObject.data.push(sData[d.date]?.average || 0);
-                            setTitle("카르츠 상위 500위 평균 클리어 스테이지");
-                            setYlabel("평균 클리어 스테이지");
+                            setTitle("kartzStats.chart.averageTitle");
+                            setYlabel("kartzStats.chart.averageAxis");
                             break;
                         case "weight":
                             serverObject.data.push(sData[d.date]?.point || 0);
-                            setTitle("카르츠 상위 500위 클리어 가중치 변화");
-                            setYlabel("클리어 스테이지 가중치 합");
+                            setTitle("kartzStats.chart.weightTitle");
+                            setYlabel("kartzStats.chart.weightAxis");
                             break;
                     }
                 });
@@ -318,28 +320,28 @@ export default function KartzStatistics() {
     return (<>
         <SEO title={t("seo:information.kartzStatistics.title")}/>
 
-        <h1>카르츠 서버 랭커 변화</h1>
+        <h1>{t("kartzStats.title")}</h1>
         <hr />
         <div className="row">
             <div className="col">
-                <h6>표시할 항목</h6>
+                <h6>{t("kartzStats.metric")}</h6>
                 <label className="me-4">
                     <input type="radio" checked={mode === "count"} value="count" onChange={changeMode} />
-                    <span className="ms-2">인원 수</span>
+                    <span className="ms-2">{t("kartzStats.count")}</span>
                 </label>
                 <label className="me-4">
                     <input type="radio" checked={mode === "average"} value="average" onChange={changeMode} />
-                    <span className="ms-2">스테이지 평균</span>
+                    <span className="ms-2">{t("kartzStats.average")}</span>
                 </label>
                 <label className="me-4">
                     <input type="radio" checked={mode === "weight"} value="weight" onChange={changeMode} />
-                    <span className="ms-2">스테이지 가중치</span>
+                    <span className="ms-2">{t("kartzStats.weight")}</span>
                 </label>
             </div>
         </div>
         <div className="row mt-2">
             <div className="col">
-                <h6>표시할 기간 선택</h6>
+                <h6>{t("kartzStats.period")}</h6>
                 {history.map(h => (
                     <label key={h.date} className="me-4">
                         <input type="checkbox" checked={h.check} onChange={e => checkDate(e, h)} />
@@ -353,10 +355,10 @@ export default function KartzStatistics() {
             <div className="row mt-4 mb-4">
                 <div className="col">
                     <h6>
-                        표시할 서버 선택
+                        {t("kartzStats.servers")}
                         <label className="ms-4">
                             <input type="checkbox" checked={allServer} onChange={e => setAllServer(e.target.checked)} />
-                            <span className="ms-2">전체</span>
+                            <span className="ms-2">{t("kartzStats.all")}</span>
                         </label>
                     </h6>
                     {serverList.map(s => (
