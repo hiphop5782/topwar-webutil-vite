@@ -1,0 +1,327 @@
+<!DOCTYPE html><html lang="ko"><head><style type="text/css">:root{--toastify-color-light: #fff;--toastify-color-dark: #121212;--toastify-color-info: #3498db;--toastify-color-success: #07bc0c;--toastify-color-warning: #f1c40f;--toastify-color-error: hsl(6, 78%, 57%);--toastify-color-transparent: rgba(255, 255, 255, .7);--toastify-icon-color-info: var(--toastify-color-info);--toastify-icon-color-success: var(--toastify-color-success);--toastify-icon-color-warning: var(--toastify-color-warning);--toastify-icon-color-error: var(--toastify-color-error);--toastify-container-width: fit-content;--toastify-toast-width: 320px;--toastify-toast-offset: 16px;--toastify-toast-top: max(var(--toastify-toast-offset), env(safe-area-inset-top));--toastify-toast-right: max(var(--toastify-toast-offset), env(safe-area-inset-right));--toastify-toast-left: max(var(--toastify-toast-offset), env(safe-area-inset-left));--toastify-toast-bottom: max(var(--toastify-toast-offset), env(safe-area-inset-bottom));--toastify-toast-background: #fff;--toastify-toast-padding: 14px;--toastify-toast-min-height: 64px;--toastify-toast-max-height: 800px;--toastify-toast-bd-radius: 6px;--toastify-toast-shadow: 0px 4px 12px rgba(0, 0, 0, .1);--toastify-font-family: sans-serif;--toastify-z-index: 9999;--toastify-text-color-light: #757575;--toastify-text-color-dark: #fff;--toastify-text-color-info: #fff;--toastify-text-color-success: #fff;--toastify-text-color-warning: #fff;--toastify-text-color-error: #fff;--toastify-spinner-color: #616161;--toastify-spinner-color-empty-area: #e0e0e0;--toastify-color-progress-light: linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55);--toastify-color-progress-dark: #bb86fc;--toastify-color-progress-info: var(--toastify-color-info);--toastify-color-progress-success: var(--toastify-color-success);--toastify-color-progress-warning: var(--toastify-color-warning);--toastify-color-progress-error: var(--toastify-color-error);--toastify-color-progress-bgo: .2}.Toastify__toast-container{z-index:var(--toastify-z-index);-webkit-transform:translate3d(0,0,var(--toastify-z-index));position:fixed;width:var(--toastify-container-width);box-sizing:border-box;color:#fff;display:flex;flex-direction:column}.Toastify__toast-container--top-left{top:var(--toastify-toast-top);left:var(--toastify-toast-left)}.Toastify__toast-container--top-center{top:var(--toastify-toast-top);left:50%;transform:translate(-50%);align-items:center}.Toastify__toast-container--top-right{top:var(--toastify-toast-top);right:var(--toastify-toast-right);align-items:end}.Toastify__toast-container--bottom-left{bottom:var(--toastify-toast-bottom);left:var(--toastify-toast-left)}.Toastify__toast-container--bottom-center{bottom:var(--toastify-toast-bottom);left:50%;transform:translate(-50%);align-items:center}.Toastify__toast-container--bottom-right{bottom:var(--toastify-toast-bottom);right:var(--toastify-toast-right);align-items:end}.Toastify__toast{--y: 0;position:relative;touch-action:none;width:var(--toastify-toast-width);min-height:var(--toastify-toast-min-height);box-sizing:border-box;margin-bottom:1rem;padding:var(--toastify-toast-padding);border-radius:var(--toastify-toast-bd-radius);box-shadow:var(--toastify-toast-shadow);max-height:var(--toastify-toast-max-height);font-family:var(--toastify-font-family);z-index:0;display:flex;flex:1 auto;align-items:center;word-break:break-word}@media only screen and (max-width: 480px){.Toastify__toast-container{width:100vw;left:env(safe-area-inset-left);margin:0}.Toastify__toast-container--top-left,.Toastify__toast-container--top-center,.Toastify__toast-container--top-right{top:env(safe-area-inset-top);transform:translate(0)}.Toastify__toast-container--bottom-left,.Toastify__toast-container--bottom-center,.Toastify__toast-container--bottom-right{bottom:env(safe-area-inset-bottom);transform:translate(0)}.Toastify__toast-container--rtl{right:env(safe-area-inset-right);left:initial}.Toastify__toast{--toastify-toast-width: 100%;margin-bottom:0;border-radius:0}}.Toastify__toast-container[data-stacked=true]{width:var(--toastify-toast-width)}.Toastify__toast--stacked{position:absolute;width:100%;transform:translate3d(0,var(--y),0) scale(var(--s));transition:transform .3s}.Toastify__toast--stacked[data-collapsed] .Toastify__toast-body,.Toastify__toast--stacked[data-collapsed] .Toastify__close-button{transition:opacity .1s}.Toastify__toast--stacked[data-collapsed=false]{overflow:visible}.Toastify__toast--stacked[data-collapsed=true]:not(:last-child)>*{opacity:0}.Toastify__toast--stacked:after{content:"";position:absolute;left:0;right:0;height:calc(var(--g) * 1px);bottom:100%}.Toastify__toast--stacked[data-pos=top]{top:0}.Toastify__toast--stacked[data-pos=bot]{bottom:0}.Toastify__toast--stacked[data-pos=bot].Toastify__toast--stacked:before{transform-origin:top}.Toastify__toast--stacked[data-pos=top].Toastify__toast--stacked:before{transform-origin:bottom}.Toastify__toast--stacked:before{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;transform:scaleY(3);z-index:-1}.Toastify__toast--rtl{direction:rtl}.Toastify__toast--close-on-click{cursor:pointer}.Toastify__toast-icon{margin-inline-end:10px;width:22px;flex-shrink:0;display:flex}.Toastify--animate{animation-fill-mode:both;animation-duration:.5s}.Toastify--animate-icon{animation-fill-mode:both;animation-duration:.3s}.Toastify__toast-theme--dark{background:var(--toastify-color-dark);color:var(--toastify-text-color-dark)}.Toastify__toast-theme--light,.Toastify__toast-theme--colored.Toastify__toast--default{background:var(--toastify-color-light);color:var(--toastify-text-color-light)}.Toastify__toast-theme--colored.Toastify__toast--info{color:var(--toastify-text-color-info);background:var(--toastify-color-info)}.Toastify__toast-theme--colored.Toastify__toast--success{color:var(--toastify-text-color-success);background:var(--toastify-color-success)}.Toastify__toast-theme--colored.Toastify__toast--warning{color:var(--toastify-text-color-warning);background:var(--toastify-color-warning)}.Toastify__toast-theme--colored.Toastify__toast--error{color:var(--toastify-text-color-error);background:var(--toastify-color-error)}.Toastify__progress-bar-theme--light{background:var(--toastify-color-progress-light)}.Toastify__progress-bar-theme--dark{background:var(--toastify-color-progress-dark)}.Toastify__progress-bar--info{background:var(--toastify-color-progress-info)}.Toastify__progress-bar--success{background:var(--toastify-color-progress-success)}.Toastify__progress-bar--warning{background:var(--toastify-color-progress-warning)}.Toastify__progress-bar--error{background:var(--toastify-color-progress-error)}.Toastify__progress-bar-theme--colored.Toastify__progress-bar--info,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--success,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--warning,.Toastify__progress-bar-theme--colored.Toastify__progress-bar--error{background:var(--toastify-color-transparent)}.Toastify__close-button{color:#fff;position:absolute;top:6px;right:6px;background:transparent;outline:none;border:none;padding:0;cursor:pointer;opacity:.7;transition:.3s ease;z-index:1}.Toastify__toast--rtl .Toastify__close-button{left:6px;right:unset}.Toastify__close-button--light{color:#000;opacity:.3}.Toastify__close-button>svg{fill:currentColor;height:16px;width:14px}.Toastify__close-button:hover,.Toastify__close-button:focus{opacity:1}@keyframes Toastify__trackProgress{0%{transform:scaleX(1)}to{transform:scaleX(0)}}.Toastify__progress-bar{position:absolute;bottom:0;left:0;width:100%;height:100%;z-index:1;opacity:.7;transform-origin:left}.Toastify__progress-bar--animated{animation:Toastify__trackProgress linear 1 forwards}.Toastify__progress-bar--controlled{transition:transform .2s}.Toastify__progress-bar--rtl{right:0;left:initial;transform-origin:right;border-bottom-left-radius:initial}.Toastify__progress-bar--wrp{position:absolute;overflow:hidden;bottom:0;left:0;width:100%;height:5px;border-bottom-left-radius:var(--toastify-toast-bd-radius);border-bottom-right-radius:var(--toastify-toast-bd-radius)}.Toastify__progress-bar--wrp[data-hidden=true]{opacity:0}.Toastify__progress-bar--bg{opacity:var(--toastify-color-progress-bgo);width:100%;height:100%}.Toastify__spinner{width:20px;height:20px;box-sizing:border-box;border:2px solid;border-radius:100%;border-color:var(--toastify-spinner-color-empty-area);border-right-color:var(--toastify-spinner-color);animation:Toastify__spin .65s linear infinite}@keyframes Toastify__bounceInRight{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(3000px,0,0)}60%{opacity:1;transform:translate3d(-25px,0,0)}75%{transform:translate3d(10px,0,0)}90%{transform:translate3d(-5px,0,0)}to{transform:none}}@keyframes Toastify__bounceOutRight{20%{opacity:1;transform:translate3d(-20px,var(--y),0)}to{opacity:0;transform:translate3d(2000px,var(--y),0)}}@keyframes Toastify__bounceInLeft{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(-3000px,0,0)}60%{opacity:1;transform:translate3d(25px,0,0)}75%{transform:translate3d(-10px,0,0)}90%{transform:translate3d(5px,0,0)}to{transform:none}}@keyframes Toastify__bounceOutLeft{20%{opacity:1;transform:translate3d(20px,var(--y),0)}to{opacity:0;transform:translate3d(-2000px,var(--y),0)}}@keyframes Toastify__bounceInUp{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(0,3000px,0)}60%{opacity:1;transform:translate3d(0,-20px,0)}75%{transform:translate3d(0,10px,0)}90%{transform:translate3d(0,-5px,0)}to{transform:translateZ(0)}}@keyframes Toastify__bounceOutUp{20%{transform:translate3d(0,calc(var(--y) - 10px),0)}40%,45%{opacity:1;transform:translate3d(0,calc(var(--y) + 20px),0)}to{opacity:0;transform:translate3d(0,-2000px,0)}}@keyframes Toastify__bounceInDown{0%,60%,75%,90%,to{animation-timing-function:cubic-bezier(.215,.61,.355,1)}0%{opacity:0;transform:translate3d(0,-3000px,0)}60%{opacity:1;transform:translate3d(0,25px,0)}75%{transform:translate3d(0,-10px,0)}90%{transform:translate3d(0,5px,0)}to{transform:none}}@keyframes Toastify__bounceOutDown{20%{transform:translate3d(0,calc(var(--y) - 10px),0)}40%,45%{opacity:1;transform:translate3d(0,calc(var(--y) + 20px),0)}to{opacity:0;transform:translate3d(0,2000px,0)}}.Toastify__bounce-enter--top-left,.Toastify__bounce-enter--bottom-left{animation-name:Toastify__bounceInLeft}.Toastify__bounce-enter--top-right,.Toastify__bounce-enter--bottom-right{animation-name:Toastify__bounceInRight}.Toastify__bounce-enter--top-center{animation-name:Toastify__bounceInDown}.Toastify__bounce-enter--bottom-center{animation-name:Toastify__bounceInUp}.Toastify__bounce-exit--top-left,.Toastify__bounce-exit--bottom-left{animation-name:Toastify__bounceOutLeft}.Toastify__bounce-exit--top-right,.Toastify__bounce-exit--bottom-right{animation-name:Toastify__bounceOutRight}.Toastify__bounce-exit--top-center{animation-name:Toastify__bounceOutUp}.Toastify__bounce-exit--bottom-center{animation-name:Toastify__bounceOutDown}@keyframes Toastify__zoomIn{0%{opacity:0;transform:scale3d(.3,.3,.3)}50%{opacity:1}}@keyframes Toastify__zoomOut{0%{opacity:1}50%{opacity:0;transform:translate3d(0,var(--y),0) scale3d(.3,.3,.3)}to{opacity:0}}.Toastify__zoom-enter{animation-name:Toastify__zoomIn}.Toastify__zoom-exit{animation-name:Toastify__zoomOut}@keyframes Toastify__flipIn{0%{transform:perspective(400px) rotateX(90deg);animation-timing-function:ease-in;opacity:0}40%{transform:perspective(400px) rotateX(-20deg);animation-timing-function:ease-in}60%{transform:perspective(400px) rotateX(10deg);opacity:1}80%{transform:perspective(400px) rotateX(-5deg)}to{transform:perspective(400px)}}@keyframes Toastify__flipOut{0%{transform:translate3d(0,var(--y),0) perspective(400px)}30%{transform:translate3d(0,var(--y),0) perspective(400px) rotateX(-20deg);opacity:1}to{transform:translate3d(0,var(--y),0) perspective(400px) rotateX(90deg);opacity:0}}.Toastify__flip-enter{animation-name:Toastify__flipIn}.Toastify__flip-exit{animation-name:Toastify__flipOut}@keyframes Toastify__slideInRight{0%{transform:translate3d(110%,0,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInLeft{0%{transform:translate3d(-110%,0,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInUp{0%{transform:translate3d(0,110%,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideInDown{0%{transform:translate3d(0,-110%,0);visibility:visible}to{transform:translate3d(0,var(--y),0)}}@keyframes Toastify__slideOutRight{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(110%,var(--y),0)}}@keyframes Toastify__slideOutLeft{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(-110%,var(--y),0)}}@keyframes Toastify__slideOutDown{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(0,500px,0)}}@keyframes Toastify__slideOutUp{0%{transform:translate3d(0,var(--y),0)}to{visibility:hidden;transform:translate3d(0,-500px,0)}}.Toastify__slide-enter--top-left,.Toastify__slide-enter--bottom-left{animation-name:Toastify__slideInLeft}.Toastify__slide-enter--top-right,.Toastify__slide-enter--bottom-right{animation-name:Toastify__slideInRight}.Toastify__slide-enter--top-center{animation-name:Toastify__slideInDown}.Toastify__slide-enter--bottom-center{animation-name:Toastify__slideInUp}.Toastify__slide-exit--top-left,.Toastify__slide-exit--bottom-left{animation-name:Toastify__slideOutLeft;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--top-right,.Toastify__slide-exit--bottom-right{animation-name:Toastify__slideOutRight;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--top-center{animation-name:Toastify__slideOutUp;animation-timing-function:ease-in;animation-duration:.3s}.Toastify__slide-exit--bottom-center{animation-name:Toastify__slideOutDown;animation-timing-function:ease-in;animation-duration:.3s}@keyframes Toastify__spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}
+</style>
+  <meta charset="UTF-8">
+  <!-- <link rel="icon" type="image/svg+xml" href="/vite.svg" /> -->
+  <link rel="icon" type="image/ico" href="/kid-rounded.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Page metadata is owned by React Helmet and prerendered into HTML. -->
+
+  <!-- Google tag (G-ZGZ1GRHTM9, AdSense 연결 속성). GTM(GTM-MKHJT6LZ)은 같은 GA4 태그만 있어 중복 수집을 막으려고 뺐다. -->
+  <!-- 프리렌더 중에는 불러오지 않는다. 불러오면 동적으로 추가된 태그가 정적 HTML에 박혀 방문 시 중복 실행된다. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    (function (w, d) {
+      if (w.__PRERENDER_INJECTED && w.__PRERENDER_INJECTED.building) return;
+      gtag('js', new Date());
+      gtag('config', 'G-ZGZ1GRHTM9');
+      var j = d.createElement('script'); j.async = true; j.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZGZ1GRHTM9'; d.head.appendChild(j);
+    })(window, document);
+  </script>
+
+  <!-- Start Single Page Apps for GitHub Pages -->
+  <script type="text/javascript">
+    // Single Page Apps for GitHub Pages
+    // https://github.com/rafrex/spa-github-pages
+    // Copyright (c) 2016 Rafael Pedicini, licensed under the MIT License
+    // ----------------------------------------------------------------------
+    // This script checks to see if a redirect is present in the query string
+    // and converts it back into the correct url and adds it to the
+    // browser's history using window.history.replaceState(...),
+    // which won't cause the browser to attempt to load the new url.
+    // When the single page app is loaded further down in this file,
+    // the correct url will be waiting in the browser's history for
+    // the single page app to route accordingly.
+    (function (l) {
+      if (l.search) {
+        var q = {};
+        l.search.slice(1).split('&').forEach(function (v) {
+          var a = v.split('=');
+          q[a[0]] = a.slice(1).join('=').replace(/~and~/g, '&');
+        });
+        if (q.p !== undefined) {
+          window.history.replaceState(null, null,
+            l.pathname.slice(0, -1) + (q.p || '') +
+            (q.q ? ('?' + q.q) : '') +
+            l.hash
+          );
+        }
+      }
+    }(window.location))
+  </script>
+  <!-- End Single Page Apps for GitHub Pages -->
+  <title>서버 데이터로 이주할 서버 고르는 법 | Topwar Helper</title>
+  <script type="module" crossorigin="" src="/assets/index-mc5CzkIR.js"></script>
+  <link rel="stylesheet" crossorigin="" href="/assets/index-CQ58uNHL.css">
+<link rel="modulepreload" as="script" crossorigin="" href="/assets/Post-DO0XuW33.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/index-CGPj6Cb7.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/iconBase-DpEkIOd7.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/postAssets-BjOQlVME.js"><link rel="stylesheet" crossorigin="" href="/assets/Post-Dv9Yvlld.css"><link rel="modulepreload" as="script" crossorigin="" href="/assets/index-dejCw6PL.js"><link rel="modulepreload" as="script" crossorigin="" href="/assets/viewer-CmhgBwzF.js"><link rel="canonical" href="https://topwar.sysout.co.kr/ko/post/2026-12-10-003-Server-Data-Guide/" data-rh="true"><meta name="robots" content="index, follow" data-rh="true"><meta property="og:url" content="https://topwar.sysout.co.kr/ko/post/2026-12-10-003-Server-Data-Guide/" data-rh="true"><meta name="description" content="서버 목록, 서버 데이터, 서버 이동 기록, 올인원 검색을 순서대로 써서 이주 후보 서버의 활성 인원, 연맹 구조, 전투력 분포를 비교하는 방법을 실제 예시와 함께 정리합니다." data-rh="true"><meta property="og:site_name" content="Topwar Helper" data-rh="true"><meta property="og:type" content="article" data-rh="true"><meta property="og:title" content="서버 데이터로 이주할 서버 고르는 법 | Topwar Helper" data-rh="true"><meta property="og:description" content="서버 목록, 서버 데이터, 서버 이동 기록, 올인원 검색을 순서대로 써서 이주 후보 서버의 활성 인원, 연맹 구조, 전투력 분포를 비교하는 방법을 실제 예시와 함께 정리합니다." data-rh="true"><meta name="twitter:card" content="summary" data-rh="true"><meta name="twitter:title" content="서버 데이터로 이주할 서버 고르는 법 | Topwar Helper" data-rh="true"><meta name="twitter:description" content="서버 목록, 서버 데이터, 서버 이동 기록, 올인원 검색을 순서대로 써서 이주 후보 서버의 활성 인원, 연맹 구조, 전투력 분포를 비교하는 방법을 실제 예시와 함께 정리합니다." data-rh="true"></head>
+
+<body>
+  <div id="root"><div class="container-fluid mt-5 pt-4"><nav class="navbar navbar-expand-lg app-navbar fixed-top"><div class="container-fluid"><a class="navbar-brand" href="/ko/">Topwar Helper</a><button class="navbar-toggler" type="button" aria-controls="navbarColor01" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><div class="collapse navbar-collapse" id="navbarColor01"><ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">정보</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/information/appearance/">외형 도감</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/information/job/">전문 직업 강화</a><a class="dropdown-item" href="/ko/information/el/">영원의 땅</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/information/data/">서버 및 유저 정보</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/information/kartz/">카르츠의 시험</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">계산기</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/calculator/vital/">체력 회복 속도 계산기</a><a class="dropdown-item" href="/ko/calculator/skill/">전속 조각 수량 계산기</a><a class="dropdown-item" href="/ko/calculator/value-pack/">특별 패키지 단가 계산기</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/calculator/cost/">비용 계산기</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">시뮬레이터</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/simulator/titan-research/">타이탄 제작</a><a class="dropdown-item" href="/ko/simulation/compare/">비교 시뮬레이터</a><a class="dropdown-item" href="/ko/simulator/titan-refine/">타이탄 재련</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/simulator/formation-perk/">군진 특성</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">유틸리티</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/emoji/create/">신규 이모티콘 생성</a><a class="dropdown-item" href="/ko/emoji/list/">탑워 이모티콘 목록</a><div class="dropdown-divider"></div><a class="dropdown-item" href="/ko/event/city-reward/">보상 찾기</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">기록</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/history/ssc-2026/">봉인석 전장(2026)</a><a class="dropdown-item" href="/ko/history/ssc-2027/">봉인석 전장(2027)</a><a class="dropdown-item" href="/ko/history/liondance/">길드 대결(사자춤)</a></div></li><li class="nav-item dropdown"><button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">VIP 라운지</button><div class="dropdown-menu"><a class="dropdown-item" href="/ko/vip/3223/">s3223 전용</a><a class="dropdown-item" href="/ko/vip/3396/">s3396 전용</a><a class="dropdown-item" href="/ko/vip/3436/">s3436 전용</a><a class="dropdown-item" href="/ko/vip/4369/">s4369 전용</a></div></li><li class="nav-item"><a class="nav-link" href="/ko/developer/">개발자</a></li><li class="nav-item"><a class="nav-link" href="/ko/post/">조사·분석·공략</a></li><li class="dropdown app-navbar__language ms-lg-3 mt-2 mt-lg-0"><button class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center" type="button" data-bs-toggle="dropdown"><span class="fi fi-kr me-2"></span>KO</button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-kr me-2"></span> 한국어</button></li><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-us me-2"></span> English</button></li><li><button class="dropdown-item d-flex align-items-center"><span class="fi fi-jp me-2"></span> 日本語</button></li></ul></li></ul></div></div></nav><div class="row mb-5 pb-5"><div class="col-lg-2 d-none d-lg-flex justify-content-center align-items-start"><div style="width: 100%; max-width: 160px; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 600px;"></div></div></div><div class="col-lg-8"><div class="mb-4"><div style="width: 100%; max-width: 100%; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 100px;"></div></div></div><div class="container-fluid p-0"><div class="sticky-top bg-white border-bottom shadow-sm" style="top: 56px; z-index: 1020;"><div class="container-fluid py-2" style="max-width: 1000px;"><div class="d-flex justify-content-between align-items-center px-3"><h5 class="fw-bold m-0 text-truncate text-start" style="max-width: 60%;">서버 데이터로 이주할 서버 고르는 법</h5><div class="d-flex gap-2 flex-shrink-0"><a class="btn btn-sm btn-outline-secondary" href="/ko/post/2026-12-10-002-Skill-Shard-Package/"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"></path></svg></a><a class="btn btn-sm btn-outline-dark px-3" href="/ko/post/"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M40 48C26.7 48 16 58.7 16 72l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24L40 48zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM16 232l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0z"></path></svg></a><a class="btn btn-sm btn-outline-secondary" href="/ko/post/2026-12-10-004-Thief-Landing-Random/"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"></path></svg></a></div></div></div><div style="width: 100%; height: 4px; background-color: rgba(0, 0, 0, 0.05);"><div style="width: 0%; height: 100%; background: linear-gradient(90deg, rgb(79, 172, 254) 0%, rgb(0, 242, 254) 100%); transition: width 0.1s ease-out;"></div></div></div><article lang="ko" class="container-fluid my-5" style="max-width: 900px;"><header class="px-3 mb-4"><h1>서버 데이터로 이주할 서버 고르는 법</h1><p class="text-secondary">작성·운영: Progamer.info · 게시: 2026-12-10</p></header><div class="markdown-body text-start px-3"><p><strong>서버를 옮길 때 가장 흔한 실수는 서버 전투력 순위만 보고 고르는 것입니다.</strong> 순위가 높아도 활동하는 사람이 적거나, 한 연맹이 서버를 독차지하고 있으면 옮긴 뒤에 할 수 있는 것이 별로 없습니다.</p>
+<p>이 사이트의 <a href="/ko/information/data/servers/">서버 및 유저 정보</a> 메뉴에는 서버를 고를 때 필요한 데이터가 나뉘어 있습니다. 이 글은 그 페이지들을 어떤 순서로, 무엇을 보면서 쓰면 되는지 정리합니다.</p>
+<p>결론부터 정리하면 다음과 같습니다.</p>
+<ol>
+<li><strong>서버 목록</strong>에서 후보 서버의 시즌과 그룹을 확인합니다.</li>
+<li><strong>서버 데이터</strong>에 후보 서버를 여러 개 넣고, 활성 인원, 활성 연맹, 기준 전투력 이상 인원을 비교합니다.</li>
+<li><strong>서버 이동 기록</strong>으로 최근 그 서버에 들어오고 나간 사람을 봅니다.</li>
+<li><strong>올인원 검색</strong>으로 들어갈 연맹의 실제 활동 상태를 확인합니다.</li>
+<li>한 번 옮기면 <strong>한 달 동안 다시 옮길 수 없고</strong>, 전투력이 높을수록 이전권이 많이 필요합니다. 데이터로 충분히 확인한 뒤에 옮기는 것이 좋습니다.</li>
+</ol>
+<h2 id="1단계-서버-목록에서-시즌과-그룹-확인">1단계: 서버 목록에서 시즌과 그룹 확인</h2>
+<p><a href="/ko/information/data/servers/">서버 목록</a>은 서버를 시즌별로 묶어 보여 줍니다. 2026년 12월 10일 기준으로 564개 서버가 7개 시즌으로 나뉘어 있고, 각 시즌 안에서 일반, 오로라, 영원의 땅 그룹이 따로 표시됩니다.</p>
+<p>검색창에 서버 번호를 넣으면 그 서버가 어느 시즌, 어느 그룹에 속하는지 바로 나옵니다. 후보 서버들이 같은 시즌인지 먼저 확인해 두면, 다음 단계에서 비슷한 조건의 서버끼리 비교할 수 있습니다.</p>
+<h2 id="2단계-서버-데이터로-후보-서버-비교">2단계: 서버 데이터로 후보 서버 비교</h2>
+<p><a href="/ko/information/data/server/">서버 데이터</a>에 서버 번호를 여러 개 추가하면, 서버마다 아래 항목이 나란히 나옵니다. 추가한 서버 목록은 <strong>공유하기</strong> 버튼으로 주소를 복사해 연맹원과 함께 볼 수 있습니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>항목</th><th>의미</th><th>볼 때 주의할 점</th></tr></thead><tbody><tr><td>활성 동맹</td><td>서버 상위 연맹 중 전투력이 비슷한 연맹들</td><td>바로 위 연맹 전투력의 80%를 넘는 연맹까지만 셉니다. 1개면 한 연맹이 독주하는 서버입니다.</td></tr><tr><td>활성 사용자</td><td>최근 7일 안에 접속한 사람 수와 연맹별 분포</td><td>현재 접속 중이라는 뜻은 아닙니다. 마지막 접속 기록 기준입니다.</td></tr><tr><td>기준 CP 이상 유저 수</td><td>직접 정한 전투력 이상인 사람 수</td><td>기본값은 100M입니다. 내 전투력으로 바꿔 넣으면 나보다 강한 사람 수가 나옵니다.</td></tr><tr><td>최고·평균·최저 전투력</td><td>관측된 상위 랭킹 표본의 전투력</td><td>서버 전체 인원이 아니라 랭킹에 잡힌 표본 기준입니다.</td></tr><tr><td>Top 5·10·20·30 평균</td><td>상위 몇 명의 평균 전투력</td><td>최상위만 강한 서버인지, 전체가 두터운 서버인지 구분할 때 씁니다.</td></tr></tbody></table></div>
+<h3 id="실제-비교-예시-2287-서버와-1313-서버">실제 비교 예시: 2287 서버와 1313 서버</h3>
+<p>2026년 12월 10일에 두 서버를 넣어 본 결과입니다. 데이터는 계속 갱신되므로 지금 조회하면 숫자가 다를 수 있습니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>항목</th><th style="text-align: right;">2287 서버</th><th style="text-align: right;">1313 서버</th></tr></thead><tbody><tr><td>활성 동맹</td><td style="text-align: right;">2개</td><td style="text-align: right;">2개</td></tr><tr><td>활성 동맹 전투력 합계</td><td style="text-align: right;">27.8B</td><td style="text-align: right;">25.8B</td></tr><tr><td>활성 사용자 (7일)</td><td style="text-align: right;">89명</td><td style="text-align: right;">95명</td></tr><tr><td>100M 이상 유저 수</td><td style="text-align: right;">75명</td><td style="text-align: right;">55명</td></tr><tr><td>평균 전투력</td><td style="text-align: right;">110.8M</td><td style="text-align: right;">106.8M</td></tr><tr><td>Top 5 평균</td><td style="text-align: right;">157.6M</td><td style="text-align: right;">162.6M</td></tr><tr><td>Top 30 평균</td><td style="text-align: right;">130.1M</td><td style="text-align: right;">128.1M</td></tr></tbody></table></div>
+<p>이 표에서 읽을 수 있는 것은 다음과 같습니다.</p>
+<ul>
+<li><strong>두 서버 모두 연맹 2개가 비슷한 힘으로 경쟁합니다.</strong> 2287은 두 연맹이 거의 같은 전투력이고, 1313도 차이가 크지 않습니다. 어느 서버든 한 연맹이 독주하는 구조는 아닙니다.</li>
+<li><strong>1313은 최상위가 더 강하고, 2287은 중간층이 더 두텁습니다.</strong> Top 5 평균은 1313이 5M 높지만, 100M 이상 인원은 2287이 20명 더 많습니다.</li>
+<li><strong>활동하는 사람 수는 1313이 조금 많습니다.</strong> 반면 활성 사용자 중 상위 연맹 소속 인원의 전투력 합계는 2287이 7.5B, 1313이 4.4B로 2287이 훨씬 큽니다. 1313은 활동하는 사람은 많지만, 상위 연맹의 주력은 2287 쪽이 더 많이 접속하고 있다는 뜻입니다.</li>
+</ul>
+<p>내 전투력이 120M 정도라면, 기준 CP 칸에 120을 넣어 각 서버에서 나보다 강한 사람이 몇 명인지 확인해 보면 됩니다. 그 숫자가 곧 그 서버에서의 대략적인 내 위치입니다.</p>
+<h2 id="3단계-서버-이동-기록으로-흐름-보기">3단계: 서버 이동 기록으로 흐름 보기</h2>
+<p><a href="/ko/information/data/move/">서버 이동 기록</a>은 날짜별로 어떤 플레이어가 어느 서버에서 어느 서버로 옮겼는지 보여 줍니다. 이동 전과 이동 후 연맹도 함께 나옵니다.</p>
+<ul>
+<li><strong>도착 서버</strong>에 후보 서버 번호를 넣으면 최근 그 서버로 들어온 사람이 나옵니다.</li>
+<li><strong>출발 서버</strong>에 넣으면 그 서버를 떠난 사람이 나옵니다.</li>
+<li><strong>상세 옵션</strong>의 전투력 하한을 50M이나 100M 정도로 두면, 작은 계정을 빼고 주력급 이동만 볼 수 있습니다.</li>
+</ul>
+<p>최근 일주일 동안 고전력 플레이어가 계속 빠져나가는 서버라면, 지금 숫자가 좋아 보여도 곧 약해질 수 있습니다. 반대로 특정 연맹으로 사람이 계속 들어오고 있다면, 그 연맹이 적극적으로 사람을 모으고 있다는 신호입니다.</p>
+<h2 id="4단계-올인원-검색으로-연맹-상태-확인">4단계: 올인원 검색으로 연맹 상태 확인</h2>
+<p>들어갈 연맹을 정했다면 <a href="/ko/information/data/overall/">올인원 검색</a>에서 서버 번호와 연맹명으로 검색해 소속 인원을 봅니다. 플레이어마다 마지막 접속을 기준으로 상태가 표시됩니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>표시</th><th>기준</th></tr></thead><tbody><tr><td>활동</td><td>마지막 접속이 7일 이내</td></tr><tr><td>휴면</td><td>마지막 접속이 8일에서 30일 사이</td></tr><tr><td>비활성</td><td>마지막 접속이 30일 넘게 지남</td></tr></tbody></table></div>
+<p>연맹원 수가 많아 보여도 휴면과 비활성이 절반이 넘으면, 실제로 같이 싸울 사람은 적습니다. 검색 결과 위에 표시되는 인원 수도 <strong>장기 미접속(30일 초과)을 뺀 인원</strong>과 전체 인원을 따로 보여 주므로 함께 확인하면 좋습니다.</p>
+<h2 id="옮기기-전에-서버-이전권-준비">옮기기 전에: 서버 이전권 준비</h2>
+<p>서버를 옮기려면 서버 이전권이 필요합니다. 필요한 수량은 <strong>현재 전투력이 아니라 역대 최고 전투력</strong>으로 정해집니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>역대 최고 전투력</th><th style="text-align: right;">필요한 이전권</th></tr></thead><tbody><tr><td>0 - 10M</td><td style="text-align: right;">2</td></tr><tr><td>10M - 15M</td><td style="text-align: right;">5</td></tr><tr><td>15M - 20M</td><td style="text-align: right;">7</td></tr><tr><td>20M - 25M</td><td style="text-align: right;">10</td></tr><tr><td>25M - 30M</td><td style="text-align: right;">13</td></tr><tr><td>30M - 35M</td><td style="text-align: right;">16</td></tr><tr><td>35M - 40M</td><td style="text-align: right;">20</td></tr><tr><td>40M - 50M</td><td style="text-align: right;">25</td></tr><tr><td>50M - 60M</td><td style="text-align: right;">30</td></tr><tr><td>60M - 70M</td><td style="text-align: right;">35</td></tr><tr><td>70M - 80M</td><td style="text-align: right;">40</td></tr><tr><td>80M - 100M</td><td style="text-align: right;">45</td></tr><tr><td>100M 이상</td><td style="text-align: right;">50</td></tr></tbody></table></div>
+<p>한 번 옮기면 <strong>한 달 동안 다시 옮길 수 없습니다.</strong> 옮긴 서버가 기대와 다르면 한 달을 그대로 보내야 하므로, 앞의 단계로 미리 확인하는 것이 중요합니다.</p>
+<h3 id="이전권-얻는-방법과-가격">이전권 얻는 방법과 가격</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>방법</th><th>가격</th><th>수량 제한</th></tr></thead><tbody><tr><td>길드 상점</td><td>길드 상점 재화</td><td>15일마다 1개</td></tr><tr><td>VIP 상점 (VIP 10 이상)</td><td>개당 1,200 다이아</td><td>매주 2개</td></tr><tr><td>핫딜 이벤트</td><td>개당 600코인 (12,700원)</td><td>이벤트 기간</td></tr><tr><td>서버 이동 창에서 바로 구매</td><td>1개 28,500원, 5개 141,000원</td><td>-</td></tr></tbody></table></div>
+<p>서버 이동 창에서 바로 사는 것이 가장 비쌉니다. 5개 묶음도 개당 28,200원으로, 핫딜 이벤트(12,700원)의 두 배가 넘습니다.</p>
+<p>전투력 100M 이상이면 이전권 50개가 필요합니다. 부족한 이전권을 어디서 사느냐에 따라 비용이 크게 달라집니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-responsive my-4"><table class="table table-bordered table-striped"><thead><tr><th>50개를 모두 산다면</th><th style="text-align: right;">비용</th></tr></thead><tbody><tr><td>핫딜 이벤트</td><td style="text-align: right;">약 63.5만 원</td></tr><tr><td>서버 이동 창 (5개 묶음 10번)</td><td style="text-align: right;">약 141만 원</td></tr></tbody></table></div>
+<p>길드 상점과 VIP 상점을 꾸준히 쓰면 한 달에 대략 10개(길드 2개, VIP 약 8개)를 모을 수 있습니다. 이주 계획이 있다면 몇 달 전부터 모아 두고, 모자란 만큼만 핫딜 이벤트에서 채우는 것이 가장 저렴합니다.</p>
+<h2 id="데이터를-볼-때-기억할-것">데이터를 볼 때 기억할 것</h2>
+<ul>
+<li>이 데이터는 게임 전체 자료가 아니라 <strong>사이트가 특정 시점에 관측한 표본</strong>입니다. 랭킹에 잡히지 않은 플레이어는 빠져 있습니다.</li>
+<li>페이지마다 갱신 시점이 다를 수 있습니다. 비교할 때는 같은 날 조회한 숫자끼리 비교합니다.</li>
+<li>평균은 몇몇 고전력 계정에 크게 흔들립니다. 평균 하나보다 Top 5와 Top 30 평균, 기준 CP 이상 인원을 함께 봅니다.</li>
+</ul>
+<p>서버별 전체 순위와 티어가 궁금하다면 <a href="/ko/post/2026-09-08-001-Server-Status">서버별 현황 분석 (2026/09)</a>과 <a href="/ko/post/2026-06-30-001-Server-Tier">2026년 6월 서버 티어와 EL 예측</a>도 함께 참고하세요.</p></div></article></div></div><div class="col-lg-2 d-none d-lg-flex justify-content-center align-items-start"><div style="width: 100%; max-width: 160px; min-width: 0px;"><div aria-label="Advertisement" style="display: block; width: 100%; min-height: 600px;"></div></div></div></div><footer class="border-top bg-body py-4 mt-5"><div class="container"><div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3"><div class="small text-secondary">© 2026 Progamer.info</div><div class="d-flex flex-wrap justify-content-center gap-3 small"><a class="text-secondary text-decoration-none" href="/ko/about">사이트 소개</a><a class="text-secondary text-decoration-none" href="/ko/privacy">개인정보처리방침</a><a class="text-secondary text-decoration-none" href="/ko/contact">문의</a><a class="text-secondary text-decoration-none" href="/ko/disclaimer">면책 고지</a></div></div></div></footer><section class="Toastify" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications Alt+T"></section></div></div>
+
+
+
+</body></html>
