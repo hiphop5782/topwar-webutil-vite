@@ -1,0 +1,225 @@
+// Turns the in-game collector dump (schema 0.9.x) into the small model the report screens render.
+// The dump is several MB of raw panel data, so only the fields the screens need are kept.
+
+const textOf = label => (label?.texts || []).join(" ").trim();
+const toNumber = value => Number(String(value ?? "").replace(/[^\d.-]/g, "")) || 0;
+
+// Game panels expose stats as a flat list of label nodes: a name node followed by its value node.
+function pairs(labels = [], nameKey, valueKey) {
+    const result = [];
+    let pending = null;
+    for (const label of labels) {
+        const name = label.name?.trim();
+        if (name === nameKey) pending = textOf(label);
+        else if (name === valueKey && pending) {
+            result.push({ name: pending, value: textOf(label) });
+            pending = null;
+        }
+    }
+    return result;
+}
+
+function headerValues(raw) {
+    const values = {};
+    for (const label of raw.diagnostics?.profileHeaderLabels || []) {
+        const node = label.path?.split("/").slice(-2).join("/");
+        values[node] = label.text;
+    }
+    return values;
+}
+
+function normalizeAccount(raw) {
+    const header = headerValues(raw);
+    const account = raw.account || {};
+    return {
+        nickname: account.nickname || header["NameLayout/LabName"] || "",
+        uid: account.uid || header["idNode/value"] || "",
+        server: account.server || toNumber(header["serverNode/value"]),
+        level: account.level || toNumber(header["levelNode/value"]),
+        vip: account.vip || toNumber(header["Layout/vipLevel"]),
+        power: account.power || toNumber(header["powerNode/value"]),
+        guild: header["alianNode/value"] || "",
+        unitPower: header["armyPowerNode/value"] || "",
+        likes: toNumber(header["heartBtn/count(引用AutoFitSizeLabel)"]),
+        birthday: header["desnode/day"] || "",
+    };
+}
+
+function normalizeSkins(raw) {
+    return Object.values(raw.profile?.categories || {}).map(category => ({
+        key: category.key,
+        label: category.label,
+        count: category.count,
+        ownedCount: category.ownedCount,
+        items: (category.items || []).map(item => ({ id: item.id, name: item.name, owned: Boolean(item.owned), current: (item.texts || []).includes("현재 사용") })),
+    }));
+}
+
+function normalizeHeroes(raw) {
+    const details = new Map((raw.heroes?.items || []).map(item => [item.heroIdCandidate, item]));
+    // A hero card shows "승격 가능" with a count instead of its level when the normal level node is hidden.
+    // The game lists those first, then sorts by rarity, level and stars.
+    return (raw.heroes?.listItems || [])
+        .map(hero => ({
+            id: hero.heroIdCandidate,
+            name: hero.name,
+            level: hero.level,
+            star: hero.star,
+            promotable: hero.normalNode?.active === false && hero.awakenLevel != null,
+            promotion: hero.awakenLevel,
+            quality: hero.rarityBasis,
+            power: details.get(hero.heroIdCandidate)?.detail?.power ?? null,
+        }))
+        .sort((a, b) => Number(b.promotable) - Number(a.promotable) || b.quality - a.quality || b.level - a.level || b.star - a.star);
+}
+
+function normalizeInventory(raw) {
+    const inventory = raw.inventory || {};
+    const byId = new Map((inventory.items || []).map(item => [item.itemId, item]));
+    const pick = ids => ids.map(id => byId.get(id)).filter(Boolean).map(item => ({ id: item.itemId, name: item.name, count: item.count, quality: item.quality }));
+    return (inventory.tabs || []).map(tab => ({
+        tab: tab.tab,
+        label: tab.label,
+        items: pick(tab.itemIds || []),
+        subtabs: (tab.subtabs || []).map(sub => ({ label: sub.label, items: pick(sub.itemIds || []) })),
+    }));
+}
+
+const SLOT_NAMES = ["무기", "장갑", "엔진", "변속", "칩"];
+
+function normalizeArmies(raw) {
+    return (raw.arsenal?.armies || []).map(army => {
+        const mastery = army.mastery || [];
+        const levelText = textOf(mastery.find(label => label.name === "currLevel"));
+        const effects = army.masteryEffects || [];
+        const overviewIndex = effects.findIndex(label => label.name === "label" && textOf(label) === "개요");
+        const equipment = army.equipment || [];
+        const slots = [];
+        equipment.forEach((label, index) => {
+            const record = label.records?.[0];
+            if (label.name !== "Item") return;
+            const name = textOf(equipment[index + 1]);
+            const levelNode = equipment[index + 2]?.name === "suitLevel" ? equipment[index + 2] : null;
+            slots.push({ slot: name, equipped: Boolean(record?.data?._eid), level: levelNode ? toNumber(textOf(levelNode)) : record?.data?._suitLevel ?? 0 });
+        });
+        return {
+            id: army.id,
+            name: army.name,
+            masteryLevel: toNumber(levelText),
+            masteryMax: 20,
+            materials: textOf(mastery.find(label => label.name === "LabCount")),
+            effects: pairs(overviewIndex > 0 ? effects.slice(0, overviewIndex) : effects, "name", "value"),
+            slots: SLOT_NAMES.map(name => slots.find(slot => slot.slot === name) || { slot: name, equipped: false, level: 0 }),
+            bonus: pairs(equipment, "buffitemlb", "num"),
+        };
+    });
+}
+
+function parsePromotion(labels = []) {
+    const stats = [];
+    const skills = [];
+    let target = null;
+    let skillLevel = null;
+    let pieces = [];
+    for (const label of labels) {
+        const name = label.name?.trim();
+        const text = textOf(label);
+        if (name === "name" && !text.startsWith("군진")) {
+            target = { name: text, before: "", after: "" };
+            stats.push(target);
+        } else if (name === "LabelNum") skillLevel = text;
+        else if (name === "title") {
+            target = { name: text, level: skillLevel, before: "" };
+            skills.push(target);
+        } else if (name === "beforeLab" && target) target.before = text;
+        else if (name === "afterLab" && target) target.after = text;
+        else if (name === "numbefore" || name === "numaffter") pieces.push(text);
+    }
+    return { stats, skills, fragments: pieces.join("/") };
+}
+
+function normalizeFormations(raw) {
+    return (raw.formation?.formations || []).map(formation => {
+        const [promotionTab, researchTab] = [1, 2].map(tab => formation.tabs?.find(item => item.tab === tab)?.labels || []);
+        const promotion = parsePromotion(promotionTab);
+        const research = new Map();
+        researchTab.forEach((label, index) => {
+            if (label.name !== "pos") return;
+            const slot = toNumber(textOf(label));
+            const level = Number(textOf(researchTab[index + 1]).match(/(\d+)\s*$/)?.[1] ?? 0);
+            if (!research.has(slot) || level > research.get(slot)) research.set(slot, level);
+        });
+        const pieces = researchTab.filter(label => label.name === "numbefore" || label.name === "numaffter").map(textOf);
+        return {
+            id: formation.id,
+            name: formation.name,
+            level: formation.level,
+            grade: formation.quality,
+            ...promotion,
+            research: [...research].sort((a, b) => a[0] - b[0]).map(([slot, level]) => ({ slot, level })),
+            researchMaterials: pieces.join("/"),
+        };
+    });
+}
+
+function normalizeTactics(raw) {
+    const science = raw.formation?.science || {};
+    const talents = raw.formation?.talents || {};
+    return {
+        science: (science.items || []).map(item => ({ group: item.group, name: item.name, level: item.level, maxLevel: item.config?.level_show ?? null })),
+        scienceTotal: science.totalLevel ?? null,
+        scienceMax: science.expectedMaxTotal ?? null,
+        talents: (talents.items || []).map(item => ({ id: item.coordinateId, level: item.level, maxLevel: item.maxLevel })),
+        talentSpent: talents.estimatedSpent ?? null,
+        talentTotal: talents.estimatedTotal ?? null,
+    };
+}
+
+function normalizeDecorations(raw) {
+    const catalog = raw.decorationCatalog || {};
+    const byGroup = new Map();
+    for (const item of catalog.decorations || []) {
+        const entry = { id: item.buildingId, name: item.name, owned: Boolean(item.owned), level: item.currentLevel, maxLevel: item.maxLevel, quality: item.quality, star: item.star, effects: (item.effects || []).map(effect => ({ name: effect.description, value: effect.displayValue })) };
+        byGroup.set(item.groupId, [...(byGroup.get(item.groupId) || []), entry]);
+    }
+    const collect = groupIds => groupIds.flatMap(id => byGroup.get(id) || []);
+    return {
+        categories: (catalog.categories || []).map(category => ({
+            id: category.id,
+            name: category.name,
+            groups: category.subgroups?.length
+                ? category.subgroups.map(sub => ({ name: sub.name, items: collect(sub.groupIds || []) }))
+                : [{ name: category.name, items: collect(category.groupIds || []) }],
+        })),
+        sets: (catalog.sets || []).map(set => ({ id: set.setId, name: set.name, level: set.level, owned: set.ownedGroupCount, required: set.requiredGroupCount })),
+        count: catalog.count ?? 0,
+        ownedCount: catalog.ownedCount ?? 0,
+    };
+}
+
+export function normalizeReport(raw) {
+    if (!raw || typeof raw !== "object" || !raw.account || !raw.inventory) throw new Error("수집기 JSON 형식이 아닙니다.");
+    return {
+        schemaVersion: raw.schemaVersion,
+        collectedAt: raw.collectedAt,
+        account: normalizeAccount(raw),
+        skins: normalizeSkins(raw),
+        heroes: normalizeHeroes(raw),
+        inventory: normalizeInventory(raw),
+        armies: normalizeArmies(raw),
+        formations: normalizeFormations(raw),
+        tactics: normalizeTactics(raw),
+        decorations: normalizeDecorations(raw),
+    };
+}
+
+// Game style short counts: 791, 4.08K, 20.6K, 1.35M.
+export function formatCount(value) {
+    const number = Number(value) || 0;
+    if (number < 1000) return String(number);
+    const units = [["B", 1e9], ["M", 1e6], ["K", 1e3]];
+    const [suffix, size] = units.find(([, unit]) => number >= unit);
+    const scaled = number / size;
+    const digits = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2;
+    return `${Number(scaled.toFixed(digits))}${suffix}`;
+}

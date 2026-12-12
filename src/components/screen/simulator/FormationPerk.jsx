@@ -12,11 +12,19 @@ import { TbCaptureFilled } from "react-icons/tb";
 
 import MouseImage from "@src/assets/images/mouse.png";
 
+// ?levels=12.5,21.5 preloads node levels (node id.level), e.g. from the account report.
+function withSavedLevels(source) {
+    const param = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("levels");
+    if (!param) return source;
+    const levels = new Map(param.split(",").map(entry => entry.split(".").map(Number)));
+    return { ...source, nodes: source.nodes.map(node => levels.has(node.id) ? { ...node, level: { ...node.level, current: Math.min(node.level.max, Math.max(node.level.min, levels.get(node.id) || 0)) } } : node) };
+}
+
 const FormationPerk = () => {
     const { t } = useTranslation("viewer");
     const containerRef = useRef(null);
     const [offset, setOffset] = useState(100);
-    const [json, setJson] = useState(FormationPerkJson);
+    const [json, setJson] = useState(() => withSavedLevels(FormationPerkJson));
     const [nodes, setNodes] = useState(null);
     const [edges, setEdges] = useState(null);
     const [oneTouch, setOneTouch] = useState(true);
@@ -52,7 +60,13 @@ const FormationPerk = () => {
         });
     }, []);
 
+    // Switching modes resets the tree, but the first run must keep levels loaded from ?levels.
+    const modeInitialized = useRef(false);
     useEffect(() => {
+        if (!modeInitialized.current) {
+            modeInitialized.current = true;
+            return;
+        }
         clearPoint();
     }, [oneTouch]);
 

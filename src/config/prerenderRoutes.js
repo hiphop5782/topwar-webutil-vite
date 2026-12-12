@@ -51,6 +51,7 @@ const fixedRoutes = [
     "/account/viewer",
     "/account/profile",
     "/account/creator",
+    "/account/report",
     "/vote/create",
     "/plan/create",
     "/history/ssc-2026",

@@ -44,6 +44,7 @@ const LegacyEmoji = lazyPage(() => import("@src/components/screen/emoji/LegacyEm
 const AccountViewer = lazyPage(() => import("@src/components/screen/trade/AccountViewer"));
 const AccountProfilePage = lazyPage(() => import("@src/components/screen/trade/account-profile/AccountProfilePage"));
 const AccountCreator = lazyPage(() => import("@src/components/screen/trade/AccountCreatorPage"));
+const AccountReportPage = lazyPage(() => import("@src/components/screen/trade/account-report/AccountReportPage"));
 const AttendanceVoteCreator = lazyPage(() => import("@src/components/screen/vote/AttendanceVoteCreator"));
 const AttendanceVoteReader = lazyPage(() => import("@src/components/screen/vote/AttendanceVoteReader"));
 const AttendanceVoteHistory = lazyPage(() => import("@src/components/screen/vote/AttendanceVoteHistory"));
@@ -110,6 +111,7 @@ export const createAppRoutes = () => [
     { path: "account/viewer", element: <AccountViewer /> },
     { path: "account/profile", element: <AccountProfilePage /> },
     { path: "account/creator", element: <AccountCreator /> },
+    { path: "account/report", element: <AccountReportPage /> },
     { path: "vote/create", element: <AttendanceVoteCreator /> },
     { path: "vote/cast", element: <AttendanceVoteReader /> },
     { path: "vote/cast/:voteId", element: <AttendanceVoteHistory /> },
