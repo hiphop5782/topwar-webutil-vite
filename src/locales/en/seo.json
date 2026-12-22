@@ -161,6 +161,9 @@
         },
         "creator": {
             "title": "Top War Account Creator"
+        },
+        "report": {
+            "title": "Top War Account Report"
         }
     },
 

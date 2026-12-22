@@ -207,6 +207,9 @@ try {
     assert.deepEqual(writes[1],{players:[{uid:'1',allianceId:'10'}]});
 } finally { console.error = originalError; }
 
+// The boundary reads its text from i18next, so load the Korean common strings it uses.
+const i18n = require('i18next');
+await i18n.init({ lng: 'ko', resources: { ko: { common: JSON.parse(await readFile(new URL('../src/locales/ko/common.json', import.meta.url), 'utf8')) } } });
 const { default: Boundary } = await loadWithMocks('../src/components/error/ScreenErrorBoundary.jsx', {});
 const boundary = new Boundary({ children: React.createElement('p', null, 'normal') });
 assert.match(renderToStaticMarkup(boundary.render()), /normal/);

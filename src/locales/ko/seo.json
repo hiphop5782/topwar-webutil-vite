@@ -161,6 +161,9 @@
         },
         "creator": {
             "title": "Top War 계정 정보 생성"
+        },
+        "report": {
+            "title": "Top War 계정 리포트"
         }
     },
 
