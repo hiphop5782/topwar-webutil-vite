@@ -1,27 +1,30 @@
 // Plain text version of the report, for pasting into a sale post or a chat.
-import { FEATURED_SKINS } from "./accountReportModel";
+import { featuredItems, formatPowerM, maskServer } from "./accountReportModel";
 
 const HERO_GRADES = [[5, "금색"], [4, "보라"], [3, "파랑"]];
 
 const ownedNames = category => (category?.items || []).filter(item => item.owned).map(item => item.name);
 
-export function buildAccountText(report, { includeUid = false } = {}) {
+// Nothing that identifies the account goes in: no UID, guild or nickname, and the server is masked.
+export function buildAccountText(report, { season = "" } = {}) {
     const { account, skins, heroes, armies, formations, tactics, decorations } = report;
     const lines = [];
     const section = title => lines.push("", `■ ${title}`);
 
     lines.push(`[Top War 계정 정보]${report.collectedAt ? ` 수집일 ${report.collectedAt.slice(0, 10)}` : ""}`);
-    lines.push(`서버 S${account.server} · 레벨 ${account.level} · VIP ${account.vip}`);
-    lines.push(`전투력 ${Number(account.power).toLocaleString("ko-KR")}${account.unitPower ? ` · 유닛 전투력 ${account.unitPower}` : ""}`);
-    if (account.guild) lines.push(`길드 ${account.guild}`);
-    if (includeUid && account.uid) lines.push(`UID ${account.uid}`);
+    lines.push(`서버 ${maskServer(account.server)}${season ? `(${season})` : ""} · 레벨 ${account.level} · VIP ${account.vip}`);
+    lines.push(`전투력 ${formatPowerM(account.power)}${account.unitPower ? ` · 유닛 전투력 ${account.unitPower}` : ""}`);
+
+    const featured = featuredItems(skins);
+    if (featured.length) {
+        section("주요 외관");
+        for (const group of featured) lines.push(`${group.title.replace("주요 ", "")}: ${group.items.map(item => `${item.name}(${item.owned ? "보유" : "미보유"})`).join(", ")}`);
+    }
 
     const baseSkins = skins.find(item => item.key === "baseSkins");
     const current = skins.flatMap(item => item.items).find(item => item.current);
     section(`기지 외관 ${baseSkins?.ownedCount ?? 0}/${baseSkins?.count ?? 0}`);
     if (current) lines.push(`사용 중: ${current.name}`);
-    const featured = FEATURED_SKINS.map(name => baseSkins?.items.find(item => item.name === name)).filter(Boolean);
-    if (featured.length) lines.push(`주요 외관: ${featured.map(item => `${item.name}(${item.owned ? "보유" : "미보유"})`).join(", ")}`);
     if (baseSkins) lines.push(`보유: ${ownedNames(baseSkins).join(", ") || "-"}`);
 
     const formationSkins = skins.find(item => item.key === "formationSkins");

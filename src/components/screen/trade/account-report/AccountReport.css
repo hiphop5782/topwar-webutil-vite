@@ -131,11 +131,14 @@
 .ar-featured h2 { margin: 0 0 8px; color: #ffd34d; font-size: .9rem; font-weight: 900; }
 .ar-featured-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
 .ar-featured-item { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 8px; background: radial-gradient(circle at 50% 35%, #fff6d6 0, #d9b35a 70%); box-shadow: 0 0 0 2px #ffd34d; color: #3a2a05; text-align: center; }
-.ar-featured-item img { width: 100%; aspect-ratio: 1.1; object-fit: contain; }
-.ar-featured-item b { font-size: .74rem; line-height: 1.2; }
-.ar-featured-item span { margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: #2a9d4b; color: #fff; font-size: .68rem; font-weight: 800; }
+.ar-featured-item img { flex: 0 0 auto; width: 100%; aspect-ratio: 1.1; object-fit: contain; }
+/* Names get a fixed two-line box so one- and two-line names keep the badge on the same row. */
+.ar-featured-item b { display: flex; align-items: center; justify-content: center; min-height: 2.4em; margin-top: 2px; font-size: .74rem; line-height: 1.2; word-break: keep-all; }
+.ar-featured-item span { margin-top: auto; padding: 1px 8px; border-radius: 999px; background: #2a9d4b; color: #fff; font-size: .68rem; font-weight: 800; }
 .ar-featured-item.locked { filter: grayscale(.85); opacity: .7; box-shadow: 0 0 0 2px #8d8d8d; }
 .ar-featured-item.locked span { background: #6b7280; }
+.ar-featured-blank { width: 100%; aspect-ratio: 1.1; }
+.ar-season { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #2f56c4; color: #fff; font-size: .72rem; letter-spacing: 0; }
 
 /* Rarity frames shared by heroes, items and decorations */
 .ar-page .gold { --ar-f1: var(--ar-gold-1); --ar-f2: var(--ar-gold-2); }
@@ -233,8 +236,21 @@
 .ar-research small { margin-top: 3px; font-size: .72rem; font-weight: 800; }
 .ar-research span { font-size: .65rem; }
 
-.ar-tactics h2, .ar-perk h2 { margin: 0 0 10px; font-size: 1rem; font-weight: 800; }
-.ar-tactics-map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; justify-items: center; }
+.ar-tactics h2, .ar-perk h2 { margin: 0 0 6px; font-size: 1rem; font-weight: 800; }
+.ar-tactics { background: radial-gradient(circle at 50% 46%, #6f9fe0 0, #3c5c9c 22%, #233660 50%, #1a2644 100%); }
+.ar-tactics h2 { text-align: center; font-size: 1.25rem; text-shadow: 0 2px 0 rgb(0 0 0 / 45%); }
+.ar-tactics-map { position: relative; width: 100%; max-width: 440px; aspect-ratio: 1.3; margin: 0 auto; }
+.ar-tactics-links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ar-tactics-links path { fill: none; stroke: rgb(190 220 255 / 55%); stroke-width: .5; vector-effect: non-scaling-stroke; stroke-width: 1.5; }
+.ar-tactics-core { position: absolute; left: 50%; top: 44%; display: grid; place-items: center; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgb(170 220 255 / 55%) 0, rgb(90 160 255 / 25%) 45%, transparent 70%); box-shadow: 0 0 0 2px rgb(160 210 255 / 35%), 0 0 0 10px rgb(120 180 255 / 12%), 0 0 30px rgb(120 190 255 / 50%); }
+.ar-tactics-core-hex { display: grid; place-items: center; width: 74%; aspect-ratio: 1.12; clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); background: linear-gradient(#bfe6ff, #4f9ee8 55%, #2f6fc0); }
+.ar-tactics-core-hex b { color: #fff; font-size: clamp(1.1rem, 4vw, 1.6rem); font-weight: 900; text-shadow: 0 2px 3px rgb(0 40 90 / 70%); }
+.ar-tactic-node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 19%; aspect-ratio: .9; transform: translate(-50%, -50%); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(#2f4370, #1c2a4b); box-shadow: inset 0 0 0 3px #4a6296; color: #9fb4dc; }
+.ar-tactic-node::before { content: ""; position: absolute; inset: 3px; clip-path: inherit; background: linear-gradient(#34508a, #1f3260); z-index: -1; }
+.ar-tactic-node svg { width: 42%; fill: currentColor; filter: drop-shadow(0 0 3px rgb(120 200 255 / 60%)); }
+.ar-tactic-node b { color: #fff; font-size: clamp(.68rem, 2.4vw, .85rem); font-weight: 900; text-shadow: 0 1px 2px #000; }
+.ar-tactic-node.on { background: linear-gradient(#5d8fe0, #2a4f96); color: #8fe0ff; }
+.ar-tactic-node.max { background: linear-gradient(#8ee3ff, #2f9ee0); color: #e8fbff; box-shadow: 0 0 12px #5fd0ff; }
 .ar-hex.core { grid-column: 1 / -1; width: 110px; height: 122px; background: linear-gradient(#9fd2ff, #3c7fe0); color: #fff; }
 .ar-hex.small { width: 58px; height: 64px; background: linear-gradient(#5b6f9c, #34436b); color: #fff; }
 .ar-hex.small b, .ar-hex.core b { font-size: 1rem; }

@@ -1,8 +1,40 @@
 // Turns the in-game collector dump (schema 0.9.x) into the small model the report screens render.
 // The dump is several MB of raw panel data, so only the fields the screens need are kept.
 
-// Base skins worth pointing out on a sale post, in the order they are shown.
-export const FEATURED_SKINS = ["구름 위의 성", "풍간만년권", "운산미경도", "히페리온 천공성", "신비한 매직볼"];
+// Appearances worth pointing out on a sale post, per skin category, in the order they are shown.
+export const FEATURED_GROUPS = [
+    { key: "baseSkins", title: "주요 기지 외관", names: ["구름 위의 성", "풍간만년권", "운산미경도", "히페리온 천공성", "신비한 매직볼"] },
+    { key: "formationSkins", title: "주요 대열 외관", names: ["헬 파이어"] },
+    { key: "baseEffects", title: "주요 기지 효과", names: ["폭풍의 불씨", "눈보라 강림", "플로팅 라이트", "스타더스트 글로우", "환영의 삼각"] },
+];
+
+export function featuredItems(skins) {
+    return FEATURED_GROUPS.map(group => {
+        const items = skins.find(category => category.key === group.key)?.items || [];
+        return { ...group, items: group.names.map(name => items.find(item => item.name === name)).filter(Boolean) };
+    }).filter(group => group.items.length);
+}
+
+export const isFeatured = (categoryKey, name) => FEATURED_GROUPS.some(group => group.key === categoryKey && group.names.includes(name));
+
+// Sale posts hide what identifies the account: server digits after the first, and the middle of the nickname.
+export const maskServer = server => server ? `S${String(server)[0]}${"X".repeat(Math.max(String(server).length - 1, 0))}` : "-";
+export function maskNickname(name = "") {
+    const chars = [...name];
+    if (chars.length <= 1) return chars.length ? `${chars[0]}*` : "";
+    if (chars.length === 2) return `${chars[0]}*`;
+    return `${chars[0]}${"*".repeat(chars.length - 2)}${chars[chars.length - 1]}`;
+}
+export const formatPowerM = power => `${(Number(power || 0) / 1e6).toFixed(1)}M`;
+
+// Season groups from servers/servers-object.json; only these two matter to buyers.
+const SEASON_LABELS = { "Champion Season": "챔피언 서버", S5: "시즌 5" };
+export function serverSeasonLabel(directory, server) {
+    for (const [key, season] of Object.entries(directory?.seasons || {})) {
+        if ((season.servers || []).map(Number).includes(Number(server))) return SEASON_LABELS[key] || key;
+    }
+    return "";
+}
 
 const textOf = label => (label?.texts || []).join(" ").trim();
 const toNumber = value => Number(String(value ?? "").replace(/[^\d.-]/g, "")) || 0;

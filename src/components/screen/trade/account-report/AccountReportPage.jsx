@@ -1,8 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { FEATURED_SKINS, formatCount, normalizeReport } from "./accountReportModel";
+import { featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, maskServer, normalizeReport, serverSeasonLabel } from "./accountReportModel";
+import { loadServerDirectory } from "@src/services/topwarDataRepository";
+import cityEffects from "@src/assets/apperance/city-effect/data.json";
 import { buildAccountText } from "./accountReportText";
 import "./AccountReport.css";
 
@@ -12,6 +14,9 @@ const imageMap = modules => Object.fromEntries(Object.entries(modules).map(([pat
 const HERO_IMAGES = imageMap(import.meta.glob("/src/assets/images/heros/*.webp", { eager: true, import: "default" }));
 const UNIT_IMAGES = imageMap(import.meta.glob("/src/assets/images/units/*.webp", { eager: true, import: "default" }));
 const SKIN_IMAGES = { baseSkins: imageMap(import.meta.glob("/src/assets/apperance/castle/images/*.png", { eager: true, import: "default" })), formationSkins: imageMap(import.meta.glob("/src/assets/apperance/army-line/images/*.png", { eager: true, import: "default" })) };
+const EFFECT_IMAGES = imageMap(import.meta.glob("/src/assets/apperance/city-effect/images/*.png", { eager: true, import: "default" }));
+const EFFECT_IDS = Object.fromEntries(cityEffects.items.map(item => [item.name, item.id]));
+const skinImage = (categoryKey, item) => categoryKey === "baseEffects" ? EFFECT_IMAGES[EFFECT_IDS[item.name]] : SKIN_IMAGES[categoryKey]?.[item.id];
 const SLOT_ICONS = { 무기: "weapon-orange", 장갑: "armor-orange", 엔진: "engine-orange", 변속: "transmission-orange", 칩: "chip-orange" };
 const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
 const ARMY_ICONS = { 101: "🛡️", 201: "⚓", 301: "✈️" };
@@ -51,7 +56,7 @@ export default function AccountReportPage() {
         <SEO title="계정 리포트" noindex />
         <div className="ar-page">
             {!report ? <Uploader onFile={openFile} error={error} loading={loading} /> : <div className="ar-app">
-                <header className="ar-titlebar"><h1>{report.account.nickname || "계정 리포트"}</h1><div className="ar-titlebar-side"><span className="ar-collected">{report.collectedAt?.slice(0, 10)}</span><label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept=".json,application/json" onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label></div></header>
+                <header className="ar-titlebar"><h1>{maskNickname(report.account.nickname) || "계정 리포트"}</h1><div className="ar-titlebar-side"><span className="ar-collected">{report.collectedAt?.slice(0, 10)}</span><label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept=".json,application/json" onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label></div></header>
                 {error && <p className="ar-file-error" role="alert">{error} 기존 정보는 그대로입니다.</p>}
                 <nav className="ar-screen-nav" aria-label="리포트 화면">{SCREENS.map(([key, label, icon]) => <button type="button" key={key} className={screen === key ? "active" : ""} aria-current={screen === key ? "page" : undefined} onClick={() => setScreen(key)}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav>
                 <main className="ar-body">
@@ -92,41 +97,47 @@ function SearchBox({ value, onChange, placeholder }) {
     return <div className="ar-search"><span aria-hidden="true">🔍</span><input value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} />{value && <button type="button" onClick={() => onChange("")} aria-label="검색어 지우기">✕</button>}</div>;
 }
 
-const maskUid = uid => uid ? `${uid.slice(0, 3)}${"•".repeat(Math.max(uid.length - 6, 0))}${uid.slice(-3)}` : "";
+function useServerSeason(server) {
+    const [label, setLabel] = useState("");
+    useEffect(() => {
+        let alive = true;
+        loadServerDirectory().then(directory => { if (alive) setLabel(serverSeasonLabel(directory, server)); }).catch(() => {});
+        return () => { alive = false; };
+    }, [server]);
+    return label;
+}
 
 function ProfileScreen({ report }) {
     const { account, skins } = report;
-    const [showUid, setShowUid] = useState(false);
+    const season = useServerSeason(account.server);
     const [tab, setTab] = useState(skins[0]?.key);
     const [showAll, setShowAll] = useState(false);
     const category = skins.find(item => item.key === tab) || skins[0];
     const current = skins.flatMap(item => item.items).find(item => item.current);
-    const baseSkins = skins.find(item => item.key === "baseSkins")?.items || [];
-    const featured = FEATURED_SKINS.map(name => baseSkins.find(item => item.name === name)).filter(Boolean);
-    const isFeatured = item => category?.key === "baseSkins" && FEATURED_SKINS.includes(item.name);
-    const items = (category?.items || []).filter(item => showAll || item.owned).sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)) || Number(b.current) - Number(a.current) || Number(b.owned) - Number(a.owned));
-    const images = SKIN_IMAGES[category?.key] || {};
+    const featured = featuredItems(skins);
+    const featuredHere = item => isFeatured(category?.key, item.name);
+    const items = (category?.items || []).filter(item => showAll || item.owned).sort((a, b) => Number(featuredHere(b)) - Number(featuredHere(a)) || Number(b.current) - Number(a.current) || Number(b.owned) - Number(a.owned));
+    const nickname = maskNickname(account.nickname);
     return <div className="ar-split">
         <div className="ar-stack">
         <section className="ar-paper">
-            <div className="ar-paper-name"><span className="ar-vip">VIP {account.vip}</span><b>{account.nickname}</b>{account.birthday && <span className="ar-birthday">{account.birthday}</span>}</div>
+            <div className="ar-paper-name"><span className="ar-vip">VIP {account.vip}</span><b>{nickname}</b></div>
             <div className="ar-paper-grid">
-                <div className="ar-avatar"><span>{[...account.nickname][0] || "?"}</span><small>❤ {account.likes}</small></div>
+                <div className="ar-avatar"><span>{[...nickname][0] || "?"}</span><small>❤ {account.likes}</small></div>
                 <dl>
-                    <dt>서버:</dt><dd>S{account.server}</dd><dt>레벨:</dt><dd>{account.level}</dd>
-                    <dt>길드:</dt><dd>{account.guild || "-"}</dd><dt>전투력:</dt><dd>{account.power.toLocaleString("ko-KR")}</dd>
-                    <dt>UID:</dt><dd><button type="button" className="ar-uid" onClick={() => setShowUid(value => !value)} title="눌러서 보이기/숨기기">{showUid ? account.uid : maskUid(account.uid)}</button></dd><dt>유닛 전투력</dt><dd>{account.unitPower || "-"}</dd>
+                    <dt>서버:</dt><dd>{maskServer(account.server)}{season && <span className="ar-season">{season}</span>}</dd><dt>레벨:</dt><dd>{account.level}</dd>
+                    <dt>전투력:</dt><dd>{formatPowerM(account.power)}</dd><dt>유닛 전투력</dt><dd>{account.unitPower || "-"}</dd>
                 </dl>
             </div>
         </section>
         {current && <section className="ar-current-skin">{SKIN_IMAGES.baseSkins[current.id] && <img src={SKIN_IMAGES.baseSkins[current.id]} alt="" />}<h2>{current.name}</h2><span>사용 중</span></section>}
-        {featured.length > 0 && <section className="ar-featured"><h2>주요 기지 외관</h2><div className="ar-featured-list">{featured.map(item => <div key={item.id} className={`ar-featured-item ${item.owned ? "owned" : "locked"}`}>{SKIN_IMAGES.baseSkins[item.id] && <img src={SKIN_IMAGES.baseSkins[item.id]} alt="" />}<b>{item.name}</b><span>{item.owned ? "보유" : "미보유"}</span></div>)}</div></section>}
+        {featured.map(group => <section key={group.key} className="ar-featured"><h2>{group.title}</h2><div className="ar-featured-list">{group.items.map(item => <div key={item.name} className={`ar-featured-item ${item.owned ? "owned" : "locked"}`}>{skinImage(group.key, item) ? <img src={skinImage(group.key, item)} alt="" /> : <i className="ar-featured-blank" aria-hidden="true" />}<b>{item.name}</b><span>{item.owned ? "보유" : "미보유"}</span></div>)}</div></section>)}
         </div>
         <div>
         <Tabs items={skins.map(item => [item.key, item.label])} active={category?.key} onChange={setTab} className="ar-tabs-scroll" />
         <div className="ar-panel">
             <div className="ar-panel-head"><span>보유 {category?.ownedCount ?? 0} / {category?.count ?? 0}</span><label><input type="checkbox" checked={showAll} onChange={event => setShowAll(event.target.checked)} /> 미보유 포함</label></div>
-            <div className="ar-grid ar-grid-auto ar-scroll">{items.map(item => <div key={item.id} className={`ar-skin ${item.current ? "current" : ""} ${item.owned ? "" : "locked"} ${isFeatured(item) ? "featured" : ""}`}><div className="ar-skin-art" aria-hidden="true">{images[item.id] ? <img src={images[item.id]} alt="" loading="lazy" /> : [...item.name][0]}</div>{item.current && <span className="ar-skin-flag">현재 사용</span>}<b>{item.name}</b></div>)}</div>
+            <div className="ar-grid ar-grid-auto ar-scroll">{items.map((item, index) => <div key={`${category.key}-${item.id}-${index}`} className={`ar-skin ${item.current ? "current" : ""} ${item.owned ? "" : "locked"} ${featuredHere(item) ? "featured" : ""}`}><div className="ar-skin-art" aria-hidden="true">{skinImage(category.key, item) ? <img src={skinImage(category.key, item)} alt="" loading="lazy" /> : [...item.name][0]}</div>{item.current && <span className="ar-skin-flag">현재 사용</span>}<b>{item.name}</b></div>)}</div>
             {items.length === 0 && <p className="ar-empty">보유한 항목이 없습니다.</p>}
         </div>
         </div>
@@ -250,11 +261,41 @@ function FormationScreen({ formations, tactics }) {
         </section>}
         <div className="ar-stack">
         <section className="ar-tactics">
-            <h2>군진 기술</h2>
-            <div className="ar-tactics-map"><div className="ar-hex core"><b>Lv.{tactics.scienceTotal ?? 0}</b></div>{tactics.science.map(item => <div key={item.group} className={`ar-tactic ${item.level ? "on" : ""} ${item.maxLevel && item.level >= item.maxLevel ? "max" : ""}`}><div className="ar-hex small"><b>Lv.{item.level}</b></div><span>{item.name}</span></div>)}</div>
+            <h2>군진</h2>
+            <TacticsMap tactics={tactics} />
         </section>
         <section className="ar-perk"><div><h2>군진 특성</h2><p>사용 포인트 {tactics.talentSpent ?? "-"} / {tactics.talentTotal ?? "-"}</p></div><Link to={perkLink} className="ar-button">시뮬레이터에서 보기</Link></section>
         </div>
+    </div>;
+}
+
+// Formation tech nodes as the game places them around the core (x, y in % of the map).
+// Matched by max level: 돌격 and 철벽 15 on the right, 방어 30 on the left, 전면 방어 60 top left, 스위프트 120 at the bottom.
+const TACTIC_NODES = { 1: [84, 24], 2: [86, 66], 3: [14, 62], 4: [16, 24], 5: [50, 87] };
+const TACTIC_ICONS = {
+    1: <path d="M8 4h8l6 8-6 8H8l6-8z" />,
+    2: <path d="M12 3l8 5v8l-8 5-8-5V8zM12 8l-4 2.5v3L12 16l4-2.5v-3z" fillRule="evenodd" />,
+    3: <path d="M12 2l5 5-5 5-5-5zM5 9l5 5-5 5-5-5zM19 9l5 5-5 5-5-5zM12 16l5 5-5 3-5-3z" transform="scale(.9) translate(1.3 0)" />,
+    4: <path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zM9 10h6v2H9zM9 14h6v2H9z" fillRule="evenodd" />,
+    5: <path d="M9 3h6v6l3 3v3H6v-3l3-3zM4 17h16v4H4z" />,
+};
+
+function TacticsMap({ tactics }) {
+    return <div className="ar-tactics-map">
+        <svg className="ar-tactics-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{tactics.science.map(item => {
+            const [x, y] = TACTIC_NODES[item.group] || [50, 50];
+            return <path key={item.group} d={`M50 44 Q${(x + 50) / 2} ${y < 44 ? y - 10 : y + 6} ${x} ${y}`} />;
+        })}</svg>
+        <div className="ar-tactics-core"><div className="ar-tactics-core-hex"><b>Lv.{tactics.scienceTotal ?? 0}</b></div></div>
+        {tactics.science.map(item => {
+            const [x, y] = TACTIC_NODES[item.group] || [50, 50];
+            const maxed = item.maxLevel && item.level >= item.maxLevel;
+            return <div key={item.group} className={`ar-tactic-node ${item.level ? "on" : ""} ${maxed ? "max" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} title={`${item.name} Lv.${item.level}${item.maxLevel ? ` / ${item.maxLevel}` : ""}`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">{TACTIC_ICONS[item.group]}</svg>
+                <b>Lv.{item.level}</b>
+                <span className="visually-hidden">{item.name}</span>
+            </div>;
+        })}
     </div>;
 }
 
@@ -289,9 +330,9 @@ function DecorScreen({ decorations }) {
 }
 
 function TextScreen({ report }) {
-    const [includeUid, setIncludeUid] = useState(false);
     const [copied, setCopied] = useState(false);
-    const text = useMemo(() => buildAccountText(report, { includeUid }), [report, includeUid]);
+    const season = useServerSeason(report.account.server);
+    const text = useMemo(() => buildAccountText(report, { season }), [report, season]);
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(text);
@@ -302,7 +343,7 @@ function TextScreen({ report }) {
         }
     };
     return <div className="ar-panel ar-text">
-        <div className="ar-panel-head"><label><input type="checkbox" checked={includeUid} onChange={event => setIncludeUid(event.target.checked)} /> UID 포함</label><button type="button" className="ar-button" onClick={copy}>{copied ? "복사됨" : "텍스트 복사"}</button></div>
+        <div className="ar-panel-head"><span>UID·길드·닉네임은 넣지 않습니다.</span><button type="button" className="ar-button" onClick={copy}>{copied ? "복사됨" : "텍스트 복사"}</button></div>
         <textarea readOnly value={text} onFocus={event => event.target.select()} aria-label="계정 정보 텍스트" />
     </div>;
 }
