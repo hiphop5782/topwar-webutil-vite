@@ -122,7 +122,10 @@
 .ar-skin b { width: 100%; padding: 4px 2px; background: #3f4c66; color: #fff; text-align: center; font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-skin.featured { box-shadow: inset 0 0 0 2px #ffd34d, 0 0 8px #ffb300; }
 .ar-skin.featured b { background: linear-gradient(#c98a12, #8a5a06); }
-.ar-skin-art img { width: 100%; height: 100%; object-fit: contain; }
+/* The picture is taken out of the flow so every card keeps the same art box whatever the image size. */
+.ar-skin-art { position: relative; flex: 0 0 auto; }
+.ar-skin-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ar-skin b { margin-top: auto; }
 .ar-current-skin img { width: 72px; height: 72px; object-fit: contain; }
 .ar-featured { padding: 10px; border-radius: 8px; background: linear-gradient(#3b2f12, #22314d); box-shadow: inset 0 0 0 2px #c9971f; }
 .ar-featured h2 { margin: 0 0 8px; color: #ffd34d; font-size: .9rem; font-weight: 900; }
