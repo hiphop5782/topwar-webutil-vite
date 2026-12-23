@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "generatedAt": "2026-09-10T05:32:13.596Z",
+  "generatedAt": "2026-12-23T17:25:12.914Z",
   "categories": {
     "castle": {
       "name": "기지 외관",
       "data": "castle/data.json",
-      "count": 172
+      "count": 177
     },
     "army-line": {
       "name": "대열 외관",
@@ -23,7 +23,7 @@
       "count": 2
     }
   },
-  "total": 410,
+  "total": 415,
   "unresolvedEffectCount": 1,
   "imageFailureCount": 2
 }
