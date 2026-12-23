@@ -3,7 +3,7 @@
 
 // Appearances worth pointing out on a sale post, per skin category, in the order they are shown.
 export const FEATURED_GROUPS = [
-    { key: "baseSkins", title: "주요 기지 외관", names: ["구름 위의 성", "풍간만년권", "운산미경도", "히페리온 천공성", "신비한 매직볼"] },
+    { key: "baseSkins", title: "주요 기지 외관", names: ["구름 위의 성", "풍간만년권", "운산미경도", "히페리온 천공성", "신비한 매직볼", "팬클럽 단장", "인기 스타", "영광의 전당", "팬텀 전투함"] },
     { key: "formationSkins", title: "주요 대열 외관", names: ["헬 파이어"] },
     { key: "baseEffects", title: "주요 기지 효과", names: ["폭풍의 불씨", "눈보라 강림", "플로팅 라이트", "스타더스트 글로우", "환영의 삼각"] },
 ];
