@@ -1,6 +1,9 @@
 // Turns the in-game collector dump (schema 0.9.x) into the small model the report screens render.
 // The dump is several MB of raw panel data, so only the fields the screens need are kept.
 
+// Base skins worth pointing out on a sale post, in the order they are shown.
+export const FEATURED_SKINS = ["구름 위의 성", "풍간만년권", "운산미경도", "히페리온 천공성", "신비한 매직볼"];
+
 const textOf = label => (label?.texts || []).join(" ").trim();
 const toNumber = value => Number(String(value ?? "").replace(/[^\d.-]/g, "")) || 0;
 

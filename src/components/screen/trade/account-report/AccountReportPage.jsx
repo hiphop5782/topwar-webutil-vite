@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { formatCount, normalizeReport } from "./accountReportModel";
+import { FEATURED_SKINS, formatCount, normalizeReport } from "./accountReportModel";
+import { buildAccountText } from "./accountReportText";
 import "./AccountReport.css";
 
 const STORAGE_KEY = "account-report:v1";
@@ -11,10 +12,8 @@ const imageMap = modules => Object.fromEntries(Object.entries(modules).map(([pat
 const HERO_IMAGES = imageMap(import.meta.glob("/src/assets/images/heros/*.webp", { eager: true, import: "default" }));
 const UNIT_IMAGES = imageMap(import.meta.glob("/src/assets/images/units/*.webp", { eager: true, import: "default" }));
 const SKIN_IMAGES = { baseSkins: imageMap(import.meta.glob("/src/assets/apperance/castle/images/*.png", { eager: true, import: "default" })), formationSkins: imageMap(import.meta.glob("/src/assets/apperance/army-line/images/*.png", { eager: true, import: "default" })) };
-// Base skins worth pointing out on a sale post, in the order they are shown.
-const FEATURED_SKINS = ["구름 위의 성", "풍간만년권", "운산미경도", "히페리온 천공성", "신비한 매직볼"];
 const SLOT_ICONS = { 무기: "weapon-orange", 장갑: "armor-orange", 엔진: "engine-orange", 변속: "transmission-orange", 칩: "chip-orange" };
-const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"]];
+const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
 const ARMY_ICONS = { 101: "🛡️", 201: "⚓", 301: "✈️" };
 
 function loadSaved() {
@@ -47,17 +46,14 @@ export default function AccountReportPage() {
             setLoading(false);
         }
     };
-    const reset = () => {
-        setReport(null);
-        try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
-    };
 
-    const title = SCREENS.find(([key]) => key === screen)?.[1];
     return <>
         <SEO title="계정 리포트" noindex />
         <div className="ar-page">
-            {!report ? <Uploader onFile={openFile} error={error} loading={loading} /> : <div className="ar-phone">
-                <header className="ar-titlebar"><button type="button" className="ar-back" onClick={reset} aria-label="다른 파일 열기">‹</button><h1>{title}</h1><span className="ar-collected">{report.collectedAt?.slice(0, 10)}</span></header>
+            {!report ? <Uploader onFile={openFile} error={error} loading={loading} /> : <div className="ar-app">
+                <header className="ar-titlebar"><h1>{report.account.nickname || "계정 리포트"}</h1><div className="ar-titlebar-side"><span className="ar-collected">{report.collectedAt?.slice(0, 10)}</span><label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept=".json,application/json" onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label></div></header>
+                {error && <p className="ar-file-error" role="alert">{error} 기존 정보는 그대로입니다.</p>}
+                <nav className="ar-screen-nav" aria-label="리포트 화면">{SCREENS.map(([key, label, icon]) => <button type="button" key={key} className={screen === key ? "active" : ""} aria-current={screen === key ? "page" : undefined} onClick={() => setScreen(key)}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav>
                 <main className="ar-body">
                     {screen === "profile" && <ProfileScreen report={report} />}
                     {screen === "heroes" && <HeroScreen heroes={report.heroes} />}
@@ -66,8 +62,8 @@ export default function AccountReportPage() {
                     {screen === "arsenal" && <ArsenalScreen armies={report.armies} />}
                     {screen === "formation" && <FormationScreen formations={report.formations} tactics={report.tactics} />}
                     {screen === "decor" && <DecorScreen decorations={report.decorations} />}
+                    {screen === "text" && <TextScreen report={report} />}
                 </main>
-                <nav className="ar-bottom-nav">{SCREENS.map(([key, label, icon]) => <button type="button" key={key} className={screen === key ? "active" : ""} onClick={() => setScreen(key)}><span aria-hidden="true">{icon}</span>{label.replace(" 목록", "").replace(" 설정", "").replace(" 도감", "")}</button>)}</nav>
             </div>}
         </div>
     </>;
@@ -110,7 +106,8 @@ function ProfileScreen({ report }) {
     const isFeatured = item => category?.key === "baseSkins" && FEATURED_SKINS.includes(item.name);
     const items = (category?.items || []).filter(item => showAll || item.owned).sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)) || Number(b.current) - Number(a.current) || Number(b.owned) - Number(a.owned));
     const images = SKIN_IMAGES[category?.key] || {};
-    return <>
+    return <div className="ar-split">
+        <div className="ar-stack">
         <section className="ar-paper">
             <div className="ar-paper-name"><span className="ar-vip">VIP {account.vip}</span><b>{account.nickname}</b>{account.birthday && <span className="ar-birthday">{account.birthday}</span>}</div>
             <div className="ar-paper-grid">
@@ -124,13 +121,16 @@ function ProfileScreen({ report }) {
         </section>
         {current && <section className="ar-current-skin">{SKIN_IMAGES.baseSkins[current.id] && <img src={SKIN_IMAGES.baseSkins[current.id]} alt="" />}<h2>{current.name}</h2><span>사용 중</span></section>}
         {featured.length > 0 && <section className="ar-featured"><h2>주요 기지 외관</h2><div className="ar-featured-list">{featured.map(item => <div key={item.id} className={`ar-featured-item ${item.owned ? "owned" : "locked"}`}>{SKIN_IMAGES.baseSkins[item.id] && <img src={SKIN_IMAGES.baseSkins[item.id]} alt="" />}<b>{item.name}</b><span>{item.owned ? "보유" : "미보유"}</span></div>)}</div></section>}
+        </div>
+        <div>
         <Tabs items={skins.map(item => [item.key, item.label])} active={category?.key} onChange={setTab} className="ar-tabs-scroll" />
         <div className="ar-panel">
             <div className="ar-panel-head"><span>보유 {category?.ownedCount ?? 0} / {category?.count ?? 0}</span><label><input type="checkbox" checked={showAll} onChange={event => setShowAll(event.target.checked)} /> 미보유 포함</label></div>
-            <div className="ar-grid ar-grid-4">{items.map(item => <div key={item.id} className={`ar-skin ${item.current ? "current" : ""} ${item.owned ? "" : "locked"} ${isFeatured(item) ? "featured" : ""}`}><div className="ar-skin-art" aria-hidden="true">{images[item.id] ? <img src={images[item.id]} alt="" loading="lazy" /> : [...item.name][0]}</div>{item.current && <span className="ar-skin-flag">현재 사용</span>}<b>{item.name}</b></div>)}</div>
+            <div className="ar-grid ar-grid-auto ar-scroll">{items.map(item => <div key={item.id} className={`ar-skin ${item.current ? "current" : ""} ${item.owned ? "" : "locked"} ${isFeatured(item) ? "featured" : ""}`}><div className="ar-skin-art" aria-hidden="true">{images[item.id] ? <img src={images[item.id]} alt="" loading="lazy" /> : [...item.name][0]}</div>{item.current && <span className="ar-skin-flag">현재 사용</span>}<b>{item.name}</b></div>)}</div>
             {items.length === 0 && <p className="ar-empty">보유한 항목이 없습니다.</p>}
         </div>
-    </>;
+        </div>
+    </div>;
 }
 
 function Stars({ count, max = 5 }) {
@@ -144,7 +144,7 @@ function HeroScreen({ heroes }) {
     const list = heroes.filter(hero => hero.name.includes(query.trim()));
     return <div className="ar-panel">
         <SearchBox value={query} onChange={setQuery} placeholder="영웅 이름을 입력하여 검색" />
-        <div className="ar-grid ar-grid-4">{list.map(hero => <article key={hero.id} className={`ar-hero ${heroTone(hero)}`}>
+        <div className="ar-grid ar-grid-hero ar-scroll">{list.map(hero => <article key={hero.id} className={`ar-hero ${heroTone(hero)}`}>
             <div className="ar-hero-art">{HERO_IMAGES[hero.id] ? <img src={HERO_IMAGES[hero.id]} alt="" loading="lazy" /> : <span>{[...hero.name][0]}</span>}
                 {hero.promotable ? <div className="ar-hero-promo"><small>승격 가능</small><b>{hero.promotion}</b></div> : <b className="ar-hero-level">{hero.level}</b>}
             </div>
@@ -178,7 +178,7 @@ function BagScreen({ tabs }) {
         <div className="ar-panel ar-bag">
             <SearchBox value={query} onChange={setQuery} placeholder="아이템 명칭을 입력하여 검색" />
             {current?.subtabs.length > 0 && <Tabs items={current.subtabs.map((item, index) => [index, `${item.label} ${item.items.length}`])} active={sub} onChange={setSub} className="ar-tabs-small" />}
-            <div className="ar-grid ar-grid-5">{list.map(item => <ItemTile key={item.id} {...item} selected={selected?.id === item.id} onClick={() => setSelected(item)} />)}</div>
+            <div className="ar-grid ar-grid-item ar-scroll">{list.map(item => <ItemTile key={item.id} {...item} selected={selected?.id === item.id} onClick={() => setSelected(item)} />)}</div>
             {list.length === 0 && <p className="ar-empty">아이템이 없습니다.</p>}
         </div>
         <div className="ar-item-detail">{selected ? <><b>{selected.name}</b><span>보유 {selected.count.toLocaleString("ko-KR")}개</span></> : <span>아이템을 눌러 이름과 수량을 확인하세요.</span>}</div>
@@ -200,13 +200,15 @@ function EquipmentScreen({ armies }) {
     const [left, right] = [army.slots.slice(0, 2), army.slots.slice(2)];
     const slot = item => <div key={item.slot} className={`ar-equip-slot ${item.equipped ? "" : "empty"}`}><div className="ar-equip-icon"><img src={`${PUBLIC_URL}/images/items/${SLOT_ICONS[item.slot]}.png`} alt="" />{item.level > 0 && <span className="ar-badge">{item.level}</span>}</div><b>{item.slot}</b></div>;
     return <>
+        <ArmyTabs armies={armies} active={army.id} onChange={setArmyId} />
+        <div className="ar-split ar-split-even">
         <section className="ar-equip-stage">
             <div className="ar-equip-col">{left.map(slot)}</div>
             <div className="ar-equip-unit">{UNIT_IMAGES[army.id * 100 + 3] && <img src={UNIT_IMAGES[army.id * 100 + 3]} alt="" />}</div>
             <div className="ar-equip-col">{right.map(slot)}</div>
         </section>
         <BonusTable title="현재 장비 보너스" rows={army.bonus} />
-        <ArmyTabs armies={armies} active={army.id} onChange={setArmyId} />
+        </div>
     </>;
 }
 
@@ -216,12 +218,14 @@ function ArsenalScreen({ armies }) {
     if (!army) return <p className="ar-empty">무기고 정보가 없습니다.</p>;
     const maxed = army.masteryLevel >= army.masteryMax;
     return <>
+        <ArmyTabs armies={armies} active={army.id} onChange={setArmyId} />
+        <div className="ar-split ar-split-even">
         <section className="ar-arsenal-stage">
             <div className="ar-hex big"><small>레벨</small><b>{army.masteryLevel}</b></div>
             <div className="ar-arsenal-info"><h2>{army.name} 전문 강화</h2><p>{maxed ? "최고 전문 레벨 도달" : `다음 레벨 재료 ${army.materials}`}</p><div className="ar-progress"><i style={{ width: `${Math.min(100, (army.masteryLevel / army.masteryMax) * 100)}%` }} /></div><small>{army.masteryLevel} / {army.masteryMax}</small></div>
         </section>
         <BonusTable title="누적 획득 능력치" rows={army.effects} columns={1} />
-        <ArmyTabs armies={armies} active={army.id} onChange={setArmyId} />
+        </div>
     </>;
 }
 
@@ -232,7 +236,7 @@ function FormationScreen({ formations, tactics }) {
     const [id, setId] = useState(formations[0]?.id);
     const formation = formations.find(item => item.id === id) || formations[0];
     const perkLink = `/${i18n.resolvedLanguage || "ko"}/simulator/formation-perk?levels=${tactics.talents.filter(item => item.level > 0).map(item => `${item.id}.${item.level}`).join(",")}`;
-    return <>
+    return <div className="ar-split ar-split-even">
         {formation && <section className="ar-formation">
             <Tabs items={formations.map(item => [item.id, item.name])} active={formation.id} onChange={setId} />
             <h2>군진({formation.name})[{formation.grade}급] <small>Lv.{formation.level}</small></h2>
@@ -244,12 +248,14 @@ function FormationScreen({ formations, tactics }) {
             <div className="ar-research">{formation.research.map(item => <div key={item.slot} className={item.level ? "on" : ""}><b>{item.slot}</b><small>LV.{item.level}</small><span>슬롯 {item.slot}</span></div>)}</div>
             <p className="ar-materials">연구 재료 {formation.researchMaterials}</p>
         </section>}
+        <div className="ar-stack">
         <section className="ar-tactics">
             <h2>군진 기술</h2>
             <div className="ar-tactics-map"><div className="ar-hex core"><b>Lv.{tactics.scienceTotal ?? 0}</b></div>{tactics.science.map(item => <div key={item.group} className={`ar-tactic ${item.level ? "on" : ""} ${item.maxLevel && item.level >= item.maxLevel ? "max" : ""}`}><div className="ar-hex small"><b>Lv.{item.level}</b></div><span>{item.name}</span></div>)}</div>
         </section>
         <section className="ar-perk"><div><h2>군진 특성</h2><p>사용 포인트 {tactics.talentSpent ?? "-"} / {tactics.talentTotal ?? "-"}</p></div><Link to={perkLink} className="ar-button">시뮬레이터에서 보기</Link></section>
-    </>;
+        </div>
+    </div>;
 }
 
 const DECOR_TONES = { 1: "gray", 2: "green", 3: "blue", 4: "purple", 5: "gold", 6: "red" };
@@ -271,7 +277,7 @@ function DecorScreen({ decorations }) {
             {categoryId === "sets" ? <div className="ar-sets">{decorations.sets.map(set => <div key={set.id} className={set.owned ? "on" : ""}><b>{set.name}</b><span>Lv.{set.level}</span><div className="ar-progress"><i style={{ width: `${set.required ? (set.owned / set.required) * 100 : 0}%` }} /></div><small>{set.owned}/{set.required}</small></div>)}</div> : <>
                 {category?.groups.length > 1 && <Tabs items={category.groups.map((item, index) => [index, item.name])} active={groupIndex} onChange={setGroupIndex} className="ar-tabs-small" />}
                 <div className="ar-panel-head"><span>보유 {(group?.items || []).filter(item => item.owned).length} / {group?.items.length ?? 0}</span><label><input type="checkbox" checked={showAll} onChange={event => setShowAll(event.target.checked)} /> 미보유 포함</label></div>
-                <div className="ar-grid ar-grid-3">{items.map(item => <article key={item.id} className={`ar-decor ${DECOR_TONES[item.quality] || "gray"} ${item.owned ? "" : "locked"}`}>
+                <div className="ar-grid ar-grid-decor ar-scroll">{items.map(item => <article key={item.id} className={`ar-decor ${DECOR_TONES[item.quality] || "gray"} ${item.owned ? "" : "locked"}`}>
                     <div className="ar-decor-head"><Stars count={item.star ?? 0} max={item.star > 5 ? item.star : 5} /><span>Lv.{item.owned ? item.level : 0}/{item.maxLevel}</span></div>
                     <b>{item.name}</b>
                     <ul>{item.effects.map(effect => <li key={effect.name}>{effect.name} <em>+{effect.value}</em></li>)}</ul>
@@ -280,4 +286,23 @@ function DecorScreen({ decorations }) {
             </>}
         </div>
     </>;
+}
+
+function TextScreen({ report }) {
+    const [includeUid, setIncludeUid] = useState(false);
+    const [copied, setCopied] = useState(false);
+    const text = useMemo(() => buildAccountText(report, { includeUid }), [report, includeUid]);
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+        } catch {
+            setCopied(false);
+        }
+    };
+    return <div className="ar-panel ar-text">
+        <div className="ar-panel-head"><label><input type="checkbox" checked={includeUid} onChange={event => setIncludeUid(event.target.checked)} /> UID 포함</label><button type="button" className="ar-button" onClick={copy}>{copied ? "복사됨" : "텍스트 복사"}</button></div>
+        <textarea readOnly value={text} onFocus={event => event.target.select()} aria-label="계정 정보 텍스트" />
+    </div>;
 }

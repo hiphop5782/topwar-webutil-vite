@@ -1,0 +1,64 @@
+// Plain text version of the report, for pasting into a sale post or a chat.
+import { FEATURED_SKINS } from "./accountReportModel";
+
+const HERO_GRADES = [[5, "금색"], [4, "보라"], [3, "파랑"]];
+
+const ownedNames = category => (category?.items || []).filter(item => item.owned).map(item => item.name);
+
+export function buildAccountText(report, { includeUid = false } = {}) {
+    const { account, skins, heroes, armies, formations, tactics, decorations } = report;
+    const lines = [];
+    const section = title => lines.push("", `■ ${title}`);
+
+    lines.push(`[Top War 계정 정보]${report.collectedAt ? ` 수집일 ${report.collectedAt.slice(0, 10)}` : ""}`);
+    lines.push(`서버 S${account.server} · 레벨 ${account.level} · VIP ${account.vip}`);
+    lines.push(`전투력 ${Number(account.power).toLocaleString("ko-KR")}${account.unitPower ? ` · 유닛 전투력 ${account.unitPower}` : ""}`);
+    if (account.guild) lines.push(`길드 ${account.guild}`);
+    if (includeUid && account.uid) lines.push(`UID ${account.uid}`);
+
+    const baseSkins = skins.find(item => item.key === "baseSkins");
+    const current = skins.flatMap(item => item.items).find(item => item.current);
+    section(`기지 외관 ${baseSkins?.ownedCount ?? 0}/${baseSkins?.count ?? 0}`);
+    if (current) lines.push(`사용 중: ${current.name}`);
+    const featured = FEATURED_SKINS.map(name => baseSkins?.items.find(item => item.name === name)).filter(Boolean);
+    if (featured.length) lines.push(`주요 외관: ${featured.map(item => `${item.name}(${item.owned ? "보유" : "미보유"})`).join(", ")}`);
+    if (baseSkins) lines.push(`보유: ${ownedNames(baseSkins).join(", ") || "-"}`);
+
+    const formationSkins = skins.find(item => item.key === "formationSkins");
+    if (formationSkins) {
+        section(`대열 외관 ${formationSkins.ownedCount}/${formationSkins.count}`);
+        lines.push(`보유: ${ownedNames(formationSkins).join(", ") || "-"}`);
+    }
+    const others = skins.filter(item => !["baseSkins", "formationSkins"].includes(item.key));
+    if (others.length) {
+        section("기타 외관");
+        lines.push(others.map(item => `${item.label} ${item.ownedCount}/${item.count}`).join(" · "));
+        for (const item of others) {
+            const names = ownedNames(item).filter(name => name !== "효과 없음");
+            if (names.length) lines.push(`${item.label}: ${names.join(", ")}`);
+        }
+    }
+
+    section(`영웅 ${heroes.length}명`);
+    lines.push(HERO_GRADES.map(([quality, label]) => [label, heroes.filter(hero => hero.quality === quality).length]).filter(([, count]) => count).map(([label, count]) => `${label} ${count}`).join(" · "));
+    const promotable = heroes.filter(hero => hero.promotable);
+    if (promotable.length) lines.push(`승격 가능: ${promotable.map(hero => `${hero.name}(${hero.promotion})`).join(", ")}`);
+    const top = heroes.filter(hero => !hero.promotable).slice(0, 12);
+    if (top.length) lines.push(`상위 영웅: ${top.map(hero => `${hero.name} Lv.${hero.level} ★${hero.star}`).join(", ")}`);
+
+    if (armies.length) {
+        section("장비 · 전문 강화");
+        for (const army of armies) lines.push(`${army.name}: 전문 강화 ${army.masteryLevel}/${army.masteryMax} · 장비 ${army.slots.map(slot => `${slot.slot} ${slot.equipped ? `+${slot.level}` : "없음"}`).join(", ")}`);
+    }
+
+    section("군진");
+    for (const formation of formations) lines.push(`${formation.name}: ${formation.grade}급 Lv.${formation.level} · 특화 연구 ${formation.research.map(item => item.level).join("/")}`);
+    lines.push(`군진 기술 Lv.${tactics.scienceTotal ?? 0}${tactics.talentSpent != null ? ` · 군진 특성 ${tactics.talentSpent}/${tactics.talentTotal}` : ""}`);
+
+    section(`장식 도감 ${decorations.ownedCount}/${decorations.count}`);
+    lines.push(decorations.categories.map(category => `${category.name} ${category.groups.flatMap(group => group.items).filter(item => item.owned).length}`).join(" · "));
+    const completedSets = decorations.sets.filter(set => set.required && set.owned >= set.required);
+    if (decorations.sets.length) lines.push(`세트 완성 ${completedSets.length}/${decorations.sets.length}${completedSets.length ? `: ${completedSets.map(set => set.name).join(", ")}` : ""}`);
+
+    return lines.join("\n");
+}
