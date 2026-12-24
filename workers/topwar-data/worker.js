@@ -125,11 +125,190 @@ async function serve(path, revision, url, env, ctx) {
     });
 }
 
+
+// Asset requests are isolated from the existing JSON routes.
+const ASSET_REPO = "topwar-assets";
+const ASSET_GROUPS = new Map(Object.entries({
+    castle:"기지 외관", "army-line":"대열 외관", "city-effect":"기지 효과",
+    "castle-halo":"기지 오라", "transport-effect":"이동 효과",
+    "march-enigma":"행군 참여", "castle-enigma":"수호 효과"
+}));
+const assetError = (status, message) => Object.assign(new Error(message), {assetStatus:status});
+const assetJSON = (value, status=200) => reply(JSON.stringify(value),status,null,{"Content-Type":"application/json"});
+
+async function assetWrite(env, path, payload, method="POST") {
+    const res = await fetch("https://api.github.com/repos/hiphop5782/topwar-assets/git/"+path,{
+        method, redirect:"error", signal:AbortSignal.timeout(20000),
+        headers:{"Authorization":"Bearer "+env.GITHUB_TOKEN, "Content-Type":"application/json","User-Agent":"topwar-assets"},
+        body:JSON.stringify(payload)
+    });
+    if (!res.ok) throw assetError(res.status===409 || res.status===422 ? 409:502,"GitHub write failed");
+    return res.json();
+}
+
+function canonical(value) {
+    if (Array.isArray(value)) return value.map(canonical);
+    if (value && typeof value==="object")
+        return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
+    return value;
+}
+
+async function assetUpload(request,env,inspect) {
+    const encode = value=>new TextEncoder().encode(value);
+    if (request.headers.get("Content-Type")?.split(";")[0]!=="application/json") return assetJSON({error:"JSON required"},415);
+    const size=Number(request.headers.get("Content-Length"));
+    if (!size || size>4000000) return assetJSON({error:"Invalid size"},413);
+    const body=await request.json().catch(()=>null);
+    if (!body || !ASSET_GROUPS.has(body.category) || (!inspect && (!Array.isArray(body.items) ||
+        !body.items.length || body.items.length>16 || !Number.isFinite(Date.parse(body.generatedAt)) ||
+        Date.parse(body.generatedAt)>Date.now()+300000))) return assetJSON({error:"Invalid batch"},400);
+    const category=body.category, stamp=inspect?null:new Date(body.generatedAt).toISOString();
+    const base="apperance/"+category+"/";
+    let head;
+    try { head=await (await github("commits/main",env,false,ASSET_REPO)).json(); }
+    catch(error) {
+        if (error.upstreamStatus!==409) throw error;
+        if (inspect) return assetJSON({items:[],hashes:{},revision:null});
+        const init=await fetch("https://api.github.com/repos/hiphop5782/topwar-assets/contents/apperance/index.json",{
+            method:"PUT",redirect:"error",signal:AbortSignal.timeout(15000),
+            headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,"User-Agent":"topwar-assets","Content-Type":"application/json"},
+            body:JSON.stringify({message:"Initialize appearance catalog",content:btoa('{"version":1,"categories":{},"total":0}')})
+        });
+        if(!init.ok) throw assetError(409,"Cannot initialize repository");
+        head=await (await github("commits/main",env,false,ASSET_REPO)).json();
+    }
+    const treeSha=head.commit.tree.sha;
+    const listing=await (await github("git/trees/"+treeSha+"?recursive=1",env,false,ASSET_REPO)).json();
+    if (listing.truncated) throw assetError(502,"Incomplete catalog");
+    const paths=new Map(listing.tree.map(row=>[row.path,row.sha]));
+    const read=async(path,initial)=>paths.has(path)?(await file(path,head.sha,env,ASSET_REPO)).json():initial;
+    const index=await read("apperance/index.json",{version:1,categories:{}});
+    const data=await read(base+"data.json",{category,name:ASSET_GROUPS.get(category),items:[]});
+    if (inspect) {
+        const hashes=Object.fromEntries(listing.tree.filter(e=>e.path.startsWith(base+"images/"))
+            .map(e=>[e.path.slice(base.length),e.sha]));
+        return assetJSON({items:data.items,hashes,generatedAt:data.generatedAt,revision:head.sha});
+    }
+    const rows=new Map(data.items.map(item=>[String(item.id),item]));
+    const changes=[], skipped=[], seen=new Set();
+    const times=new Map(data.items.map(r=>[String(r.id),r.surveyedAt || data.generatedAt]));
+    const duplicate=new Set(body.items.filter((r,i)=>body.items.some((q,j)=>i!==j && String(q?.record?.id)===String(r?.record?.id))).map(r=>String(r?.record?.id)));
+    let accepted=0;
+    for (const input of body.items) {
+        const row=input?.record, id=String(row?.id), png=input?.png;
+        if (!/^\d{1,15}$/.test(id) || seen.has(id) || duplicate.has(id) || !row.name || row.metadataError ||
+            row.image!=="images/"+id+".png" || typeof png!=="string" || png.length>600000 ||
+            !png.startsWith("iVBORw0KGgo") || input.ok!==true ||
+            [row.ownBuff,row.equipBuff].some(list=>list!=null && (!Array.isArray(list)||list.some(b=>b?.resolved===false)))) {
+            skipped.push(id); continue;
+        }
+        let bytes;
+        try { bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0)); } catch { skipped.push(id); continue; }
+        if (bytes.length<57 || ![73,69,78,68,174,66,96,130].every((v,i)=>bytes[bytes.length-8+i]===v)) {
+            skipped.push(id); continue;
+        }
+        seen.add(id);
+        const old=rows.get(id), next={...old,...row};
+        if (["transport-effect","march-enigma","castle-enigma"].includes(category))
+            for(const field of ["ownBuff","equipBuff"]) if(old?.[field]) next[field]=old[field];
+        const path=base+row.image;
+        const current=paths.get(path) || null;
+        if(input.previous!==current || (old && Date.parse(times.get(id))>Date.parse(stamp))) {
+            skipped.push(id); continue;
+        }
+        delete next.surveyedAt;
+        const header=encode("blob "+bytes.length+"\0");
+        const blob=new Uint8Array(header.length+bytes.length);
+        blob.set(header); blob.set(bytes,header.length);
+        const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",blob)),b=>b.toString(16).padStart(2,"0")).join("");
+        if (paths.get(path)!==hash) {
+            const uploaded=await assetWrite(env,"blobs",{content:png,encoding:"base64"});
+            if(uploaded.sha!==hash) throw assetError(502,"Image verification failed");
+            changes.push({path,mode:"100644",type:"blob",sha:hash});
+        } else {
+            const prior={...old};
+            delete prior.surveyedAt;
+            if(JSON.stringify(canonical(prior))===JSON.stringify(canonical(next))) continue;
+        }
+        next.surveyedAt=stamp;
+        rows.set(id,next);
+        accepted++;
+    }
+    if (!accepted) return assetJSON({accepted,skipped,commit:null});
+    data.items=[...rows.values()].map(row=>row.surveyedAt || !data.generatedAt ? row : {...row,surveyedAt:data.generatedAt});
+    data.count=rows.size;
+    data.generatedAt=Date.parse(data.generatedAt)>Date.parse(stamp)?data.generatedAt:stamp;
+    index.categories[category]={name:data.name,data:category+"/data.json",count:data.count};
+    index.total=Object.values(index.categories).reduce((n,row)=>n+row.count,0);
+    index.generatedAt=Date.parse(index.generatedAt)>Date.parse(stamp)?index.generatedAt:stamp;
+    for(const [path,value] of [[base+"data.json",data],["apperance/index.json",index]])
+        changes.push({path,mode:"100644",type:"blob",content:JSON.stringify(value,null,2)});
+    const tree=await assetWrite(env,"trees",{base_tree:treeSha,tree:changes});
+    const commit=await assetWrite(env,"commits",{message:"Update "+category+" ("+accepted+")",tree:tree.sha,parents:[head.sha]});
+    await assetWrite(env,"refs/heads/main",{sha:commit.sha,force:false},"PATCH");
+    return assetJSON({accepted,skipped,commit:commit.sha});
+}
+
+const ASSET_HOST="assets.progamer.info";
+
+async function assetPost(request,url,env) {
+    const origin=request.headers.get("Origin");
+    if(url.hostname!==ASSET_HOST || !/^https:\/\/[a-z0-9-]+\.(topwargame\.com|topwarapp\.com)$/.test(origin || ""))
+        return reply(null,403);
+    const headers={"Access-Control-Allow-Origin":origin,"Vary":"Origin","Cache-Control":"no-store",
+        "Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type",
+        "Content-Type":"application/json","X-Content-Type-Options":"nosniff"};
+    const out=(status,value)=>new Response(value?JSON.stringify(value):null,{status,headers});
+    if(request.method==="OPTIONS") return out(204);
+    if(request.method!=="POST") return out(405);
+    const ips=String(env.ASSET_UPLOAD_IPS || "").split(",").map(ip=>ip.trim().toLowerCase()).filter(Boolean);
+    if(!ips.length || !env.GITHUB_TOKEN) return out(503,{error:"Upload not configured"});
+    const ip=request.headers.get("CF-Connecting-IP")?.toLowerCase();
+    if(!ip || !ips.includes(ip) || request.headers.has("CF-Worker")) return out(403,{error:"Address not allowed"});
+    try {
+        const response=await assetUpload(request,env,url.pathname==="/assets/inspect");
+        return new Response(response.body,{status:response.status,headers});
+    } catch(error) {
+        return out(error.assetStatus || 502,{error:error.assetStatus?error.message:"Asset request failed"});
+    }
+}
+
+async function assetRoute(request,url,env,ctx,allowed) {
+    try {
+        if(url.pathname==="/assets/upload" || url.pathname==="/assets/inspect")
+            return assetPost(request,url,env);
+        const origin=request.headers.get("Origin");
+        if(origin && !allowed.has(origin)) return reply(null,403);
+        const path=url.pathname.slice("/assets/".length);
+        const match=/^apperance\/([a-z-]+)\/(data\.json|images\/\d{1,15}\.png)$/.exec(path);
+        if(path!=="apperance/index.json" && !(match && ASSET_GROUPS.has(match[1]))) return reply(null,404,origin);
+        if(request.method==="OPTIONS") return reply(null,204,origin);
+        if(!["GET","HEAD"].includes(request.method)) return reply(null,405,origin);
+        if(!env.GITHUB_TOKEN) return reply(null,503,origin);
+        const png=path.endsWith(".png");
+        const type=png?"image/png":"application/json; charset=utf-8";
+        const key=new Request(url.origin+"/__tw_assets_v1/"+path);
+        const result=await cached(caches.default,key,png?300:60,ctx,async()=>{
+            const raw=await file(path,"main",env,ASSET_REPO);
+            return new Response(raw.body,{headers:{"Content-Type":type}});
+        });
+        return reply(request.method==="HEAD"?null:result.body,200,origin,{"Content-Type":type,"Cache-Control":"public, max-age=60"});
+    } catch(err) {
+        const status=err.assetStatus || (err.upstreamStatus===404?404:502);
+        return assetJSON({error:err.assetStatus?err.message:"Asset request failed"},status);
+    }
+}
+
 export default {
     async fetch(request, env, ctx) {
         const origin = request.headers.get("Origin");
         const allowed = new Set(String(env.ALLOWED_ORIGINS || "https://www.progamer.info,https://datahub.progamer.info,https://sysout.co.kr,https://topwar.sysout.co.kr,https://www.sysout.co.kr,http://localhost:5656").split(",").map(value => value.trim()));
         const url = new URL(request.url);
+        if (url.hostname===ASSET_HOST) {
+            if (url.pathname==="/my-ip" && request.method==="GET") return assetJSON({ip:request.headers.get("CF-Connecting-IP")});
+            if (!url.pathname.startsWith("/assets/") && url.pathname!=="/health") return reply(null,404);
+        }
+        if (url.pathname.startsWith("/assets/")) return assetRoute(request,url,env,ctx,allowed);
         if (url.pathname === "/health" && request.method === "GET") return reply(JSON.stringify({ ok: true, service: "topwar-api" }), 200, allowed.has(origin) ? origin : null, { "Content-Type": "application/json" });
         if (!origin || !allowed.has(origin)) return reply("Forbidden", 403);
         if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) return reply("Method not allowed", 405, origin, { Allow: "GET, HEAD, OPTIONS" });
