@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
 import { featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, maskServer, normalizeReport, serverSeasonLabel } from "./accountReportModel";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
-import cityEffects from "@src/assets/apperance/city-effect/data.json";
+import { appearanceImage, loadAppearanceImages } from "./appearanceAssets";
 import { buildAccountText } from "./accountReportText";
 import "./AccountReport.css";
 
@@ -13,10 +13,6 @@ const PUBLIC_URL = import.meta.env.VITE_PUBLIC_URL;
 const imageMap = modules => Object.fromEntries(Object.entries(modules).map(([path, url]) => [path.split("/").pop().replace(/\.\w+$/, ""), url]));
 const HERO_IMAGES = imageMap(import.meta.glob("/src/assets/images/heros/*.webp", { eager: true, import: "default" }));
 const UNIT_IMAGES = imageMap(import.meta.glob("/src/assets/images/units/*.webp", { eager: true, import: "default" }));
-const SKIN_IMAGES = { baseSkins: imageMap(import.meta.glob("/src/assets/apperance/castle/images/*.png", { eager: true, import: "default" })), formationSkins: imageMap(import.meta.glob("/src/assets/apperance/army-line/images/*.png", { eager: true, import: "default" })) };
-const EFFECT_IMAGES = imageMap(import.meta.glob("/src/assets/apperance/city-effect/images/*.png", { eager: true, import: "default" }));
-const EFFECT_IDS = Object.fromEntries(cityEffects.items.map(item => [item.name, item.id]));
-const skinImage = (categoryKey, item) => categoryKey === "baseEffects" ? EFFECT_IMAGES[EFFECT_IDS[item.name]] : SKIN_IMAGES[categoryKey]?.[item.id];
 const SLOT_ICONS = { 무기: "weapon-orange", 장갑: "armor-orange", 엔진: "engine-orange", 변속: "transmission-orange", 칩: "chip-orange" };
 const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
 const ARMY_ICONS = { 101: "🛡️", 201: "⚓", 301: "✈️" };
@@ -107,9 +103,21 @@ function useServerSeason(server) {
     return label;
 }
 
+function useAppearanceImages() {
+    const [images, setImages] = useState(null);
+    useEffect(() => {
+        let alive = true;
+        loadAppearanceImages().then(value => alive && setImages(value));
+        return () => { alive = false; };
+    }, []);
+    return images;
+}
+
 function ProfileScreen({ report }) {
     const { account, skins } = report;
     const season = useServerSeason(account.server);
+    const images = useAppearanceImages();
+    const skinImage = (categoryKey, item) => appearanceImage(images, categoryKey, item);
     const [tab, setTab] = useState(skins[0]?.key);
     const [showAll, setShowAll] = useState(false);
     const category = skins.find(item => item.key === tab) || skins[0];
@@ -130,7 +138,7 @@ function ProfileScreen({ report }) {
                 </dl>
             </div>
         </section>
-        {current && <section className="ar-current-skin">{SKIN_IMAGES.baseSkins[current.id] && <img src={SKIN_IMAGES.baseSkins[current.id]} alt="" />}<h2>{current.name}</h2><span>사용 중</span></section>}
+        {current && <section className="ar-current-skin">{skinImage("baseSkins", current) && <img src={skinImage("baseSkins", current)} alt="" />}<h2>{current.name}</h2><span>사용 중</span></section>}
         {featured.map(group => <section key={group.key} className="ar-featured"><h2>{group.title}</h2><div className="ar-featured-list">{group.items.map(item => <div key={item.name} className={`ar-featured-item ${item.owned ? "owned" : "locked"}`}>{skinImage(group.key, item) ? <img src={skinImage(group.key, item)} alt="" /> : <i className="ar-featured-blank" aria-hidden="true" />}<b>{item.name}</b><span>{item.owned ? "보유" : "미보유"}</span></div>)}</div></section>)}
         </div>
         <div>
