@@ -139,17 +139,26 @@ const assetJSON = (value, status=200) => reply(JSON.stringify(value),status,null
 async function assetWrite(env, path, payload, method="POST") {
     const stage=path.split("/")[0];
     for (let attempt=0; attempt<2; attempt++) {
-    const res = await fetch("https://api.github.com/repos/hiphop5782/topwar-assets/git/"+path,{
-        method, redirect:"error", signal:AbortSignal.timeout(20000),
-        headers:{"Authorization":"Bearer "+env.GITHUB_TOKEN, "Content-Type":"application/json","User-Agent":"topwar-assets"},
-        body:JSON.stringify(payload)
-    });
-    if (res.ok) return res.json();
-    await res.body?.cancel();
-    if (!attempt && res.status>=500 && (stage==="blobs" || stage==="trees")) continue;
-    const limited=res.status===429 || res.headers.get("x-ratelimit-remaining")==="0";
-    throw assetError(limited?429:[409,422].includes(res.status)?409:502,
-        "GitHub "+stage+" HTTP "+res.status+(limited?" rate limited":""));
+        let res;
+        try {
+            // Compatible with Workers predating fetch_redirect_error. Never follow a write redirect.
+            res = await fetch("https://api.github.com/repos/hiphop5782/topwar-assets/git/"+path,{
+                method, redirect:"manual", signal:AbortSignal.timeout(20000),
+                headers:{"Authorization":"Bearer "+env.GITHUB_TOKEN, "Content-Type":"application/json","User-Agent":"topwar-assets"},
+                body:JSON.stringify(payload)
+            });
+        } catch (error) {
+            throw assetError(502,"GitHub "+stage+" request "+(error.name==="TimeoutError"?"timeout":"failed"));
+        }
+        if (res.ok) {
+            try { return await res.json(); }
+            catch { throw assetError(502,"GitHub "+stage+" invalid JSON"); }
+        }
+        await res.body?.cancel();
+        if (!attempt && res.status>=500 && (stage==="blobs" || stage==="trees")) continue;
+        const limited=res.status===429 || res.headers.get("x-ratelimit-remaining")==="0";
+        throw assetError(limited?429:[409,422].includes(res.status)?409:502,
+            "GitHub "+stage+" HTTP "+res.status+(limited?" rate limited":""));
     }
 }
 
@@ -177,7 +186,7 @@ async function assetUpload(request,env,inspect) {
         if (error.upstreamStatus!==409) throw error;
         if (inspect) return assetJSON({items:[],hashes:{},revision:null});
         const init=await fetch("https://api.github.com/repos/hiphop5782/topwar-assets/contents/apperance/index.json",{
-            method:"PUT",redirect:"error",signal:AbortSignal.timeout(15000),
+            method:"PUT",redirect:"manual",signal:AbortSignal.timeout(15000),
             headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,"User-Agent":"topwar-assets","Content-Type":"application/json"},
             body:JSON.stringify({message:"Initialize appearance catalog",content:btoa('{"version":1,"categories":{},"total":0}')})
         });
