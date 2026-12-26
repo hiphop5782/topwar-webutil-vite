@@ -80,8 +80,20 @@ function normalizeAccount(raw) {
     };
 }
 
+// 효과 분류마다 들어 있는 "효과 없음"은 외관이 아니라 끄기 선택지라 목록과 개수에서 뺀다.
+const EMPTY_EFFECT = "효과 없음";
+function withoutEmptyEffect(category) {
+    const items = category.items || [];
+    const empty = items.filter(item => item.name === EMPTY_EFFECT);
+    if (!empty.length) return category;
+    return { ...category, count: Math.max(0, (category.count ?? items.length) - empty.length), ownedCount: Math.max(0, (category.ownedCount ?? 0) - empty.filter(item => item.owned).length), items: items.filter(item => item.name !== EMPTY_EFFECT) };
+}
+
+// 예전에 저장해 둔 리포트도 같은 기준으로 맞춘다.
+export const cleanSavedReport = report => report?.skins ? { ...report, skins: report.skins.map(withoutEmptyEffect) } : report;
+
 function normalizeSkins(raw) {
-    return Object.values(raw.profile?.categories || {}).map(category => ({
+    return Object.values(raw.profile?.categories || {}).map(category => withoutEmptyEffect({
         key: category.key,
         label: category.label,
         count: category.count,

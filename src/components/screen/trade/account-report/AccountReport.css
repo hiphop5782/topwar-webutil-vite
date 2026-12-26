@@ -87,7 +87,7 @@
 .ar-search input::placeholder { color: #67758d; }
 .ar-search button { border: 0; background: none; color: #4c5a72; font-weight: 700; }
 
-.ar-grid { display: grid; gap: 8px; }
+.ar-grid { display: grid; gap: 8px; align-content: start; }
 .ar-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ar-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ar-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }

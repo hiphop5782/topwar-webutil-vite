@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, maskServer, normalizeReport, serverSeasonLabel } from "./accountReportModel";
+import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, maskServer, normalizeReport, serverSeasonLabel } from "./accountReportModel";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
 import { appearanceImage, loadAppearanceImages } from "./appearanceAssets";
 import { buildAccountText } from "./accountReportText";
@@ -20,7 +20,7 @@ const ARMY_ICONS = { 101: "🛡️", 201: "⚓", 301: "✈️" };
 function loadSaved() {
     try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        return saved ? JSON.parse(saved) : null;
+        return saved ? cleanSavedReport(JSON.parse(saved)) : null;
     } catch {
         return null;
     }
