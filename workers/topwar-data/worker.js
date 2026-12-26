@@ -261,10 +261,7 @@ async function assetPost(request,url,env) {
     const out=(status,value)=>new Response(value?JSON.stringify(value):null,{status,headers});
     if(request.method==="OPTIONS") return out(204);
     if(request.method!=="POST") return out(405);
-    const ips=String(env.ASSET_UPLOAD_IPS || "").split(",").map(ip=>ip.trim().toLowerCase()).filter(Boolean);
-    if(!ips.length || !env.GITHUB_TOKEN) return out(503,{error:"Upload not configured"});
-    const ip=request.headers.get("CF-Connecting-IP")?.toLowerCase();
-    if(!ip || !ips.includes(ip) || request.headers.has("CF-Worker")) return out(403,{error:"Address not allowed"});
+    if(!env.GITHUB_TOKEN) return out(503,{error:"Upload not configured"});
     try {
         const response=await assetUpload(request,env,url.pathname==="/assets/inspect");
         return new Response(response.body,{status:response.status,headers});
