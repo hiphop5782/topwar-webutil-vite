@@ -137,13 +137,20 @@ const assetError = (status, message) => Object.assign(new Error(message), {asset
 const assetJSON = (value, status=200) => reply(JSON.stringify(value),status,null,{"Content-Type":"application/json"});
 
 async function assetWrite(env, path, payload, method="POST") {
+    const stage=path.split("/")[0];
+    for (let attempt=0; attempt<2; attempt++) {
     const res = await fetch("https://api.github.com/repos/hiphop5782/topwar-assets/git/"+path,{
         method, redirect:"error", signal:AbortSignal.timeout(20000),
         headers:{"Authorization":"Bearer "+env.GITHUB_TOKEN, "Content-Type":"application/json","User-Agent":"topwar-assets"},
         body:JSON.stringify(payload)
     });
-    if (!res.ok) throw assetError(res.status===409 || res.status===422 ? 409:502,"GitHub write failed");
-    return res.json();
+    if (res.ok) return res.json();
+    await res.body?.cancel();
+    if (!attempt && res.status>=500 && (stage==="blobs" || stage==="trees")) continue;
+    const limited=res.status===429 || res.headers.get("x-ratelimit-remaining")==="0";
+    throw assetError(limited?429:[409,422].includes(res.status)?409:502,
+        "GitHub "+stage+" HTTP "+res.status+(limited?" rate limited":""));
+    }
 }
 
 function canonical(value) {
@@ -203,7 +210,7 @@ async function assetUpload(request,env,inspect) {
             skipped.push(id); continue;
         }
         let bytes;
-        try { bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0)); } catch { skipped.push(id); continue; }
+        try { const raw=atob(png); bytes=new Uint8Array(raw.length); for(let j=0;j<raw.length;j++) bytes[j]=raw.charCodeAt(j); } catch { skipped.push(id); continue; }
         if (bytes.length<57 || ![73,69,78,68,174,66,96,130].every((v,i)=>bytes[bytes.length-8+i]===v)) {
             skipped.push(id); continue;
         }
@@ -266,7 +273,10 @@ async function assetPost(request,url,env) {
         const response=await assetUpload(request,env,url.pathname==="/assets/inspect");
         return new Response(response.body,{status:response.status,headers});
     } catch(error) {
-        return out(error.assetStatus || 502,{error:error.assetStatus?error.message:"Asset request failed"});
+        const reason=error.assetStatus?error.message:error.diagnosticCode?
+            [error.diagnosticCode,error.stage,error.upstreamStatus].filter(Boolean).join(" "):"Asset processing failed";
+        console.error("Asset sync:",reason);
+        return out(error.assetStatus || 502,{error:reason});
     }
 }
 
