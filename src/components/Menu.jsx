@@ -183,6 +183,7 @@ function Menu() {
                             <button type="button" className="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">{t(`menu:info.label`)}</button>
                             <div className="dropdown-menu">
                                 <LanguageRouterLink className="dropdown-item" to="/information/appearance">{t('menu:appearance.title')}</LanguageRouterLink>
+                                <LanguageRouterLink className="dropdown-item" to="/account/survey">{lang === 'en' ? 'Character survey' : lang === 'ja' ? 'キャラクター調査' : '캐릭터 조사 결과'}</LanguageRouterLink>
                                 {/* <LanguageRouterLink className="dropdown-item" to="/information/decor">장식 정보</LanguageRouterLink> */}
                                 {/* <LanguageRouterLink className="dropdown-item" to="/information/hero">영웅 정보</LanguageRouterLink> */}
                                 <div className="dropdown-divider"></div>

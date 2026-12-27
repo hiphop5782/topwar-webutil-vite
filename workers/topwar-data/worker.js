@@ -1,3 +1,5 @@
+import { handleCharacterFile } from './character-files.js';
+
 const API = "https://api.github.com/repos/hiphop5782/topwar-json";
 const ROOTS = new Set(["power", "realpower", "overall", "cross-pvp", "generated", "servers", "liondance", "kartz", "allianceDefense", "chunks"]);
 const HISTORY_PATH = "_history/servers-7d.json";
@@ -317,6 +319,7 @@ async function assetRoute(request,url,env,ctx,allowed) {
 
 export default {
     async fetch(request, env, ctx) {
+        if (new URL(request.url).pathname.startsWith('/character-files/')) return handleCharacterFile(request, env);
         const origin = request.headers.get("Origin");
         const allowed = new Set(String(env.ALLOWED_ORIGINS || "https://www.progamer.info,https://datahub.progamer.info,https://sysout.co.kr,https://topwar.sysout.co.kr,https://www.sysout.co.kr,http://localhost:5656").split(",").map(value => value.trim()));
         const url = new URL(request.url);
