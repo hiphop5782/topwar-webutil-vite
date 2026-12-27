@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, maskServer, normalizeReport, serverSeasonLabel } from "./accountReportModel";
+import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, maskServer, normalizeReport, serverSeasonLabel, summarizeBag } from "./accountReportModel";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
 import { appearanceImage, loadAppearanceImages } from "./appearanceAssets";
 import { buildAccountText } from "./accountReportText";
@@ -179,6 +179,15 @@ function ItemTile({ name, count, quality, selected, onClick }) {
     return <button type="button" className={`ar-item ${ITEM_TONES[quality] || "gray"} ${selected ? "selected" : ""}`} onClick={onClick} title={name}><span className="ar-item-name">{name}</span>{count != null && <b>{formatCount(count)}</b>}</button>;
 }
 
+function BagSummary({ tabs }) {
+    const { diamonds, diamondTotal, universalShards, heroShards, heroShardTotal } = useMemo(() => summarizeBag(tabs), [tabs]);
+    const number = value => value.toLocaleString("ko-KR");
+    return <div className="ar-bag-summary">
+        <details><summary><b>다이아</b><strong>{number(diamondTotal)}</strong></summary><ul>{diamonds.map(item => <li key={item.value}>{number(item.value)} <b>×{number(item.count)}</b></li>)}</ul></details>
+        <details><summary><b>전속 스킬 조각</b><small>만능 {number(universalShards)} · 영웅별 {number(heroShardTotal)}</small><strong>{number(universalShards + heroShardTotal)}</strong></summary><ul>{heroShards.map(item => <li key={item.name}>{item.name} <b>{number(item.count)}</b></li>)}</ul></details>
+    </div>;
+}
+
 function BagScreen({ tabs }) {
     const [tab, setTab] = useState(tabs[0]?.tab);
     const [sub, setSub] = useState(0);
@@ -193,6 +202,7 @@ function BagScreen({ tabs }) {
         setSelected(null);
     };
     return <>
+        <BagSummary tabs={tabs} />
         <Tabs items={tabs.map(item => [item.tab, item.label])} active={current?.tab} onChange={changeTab} className="ar-tabs-folder" />
         <div className="ar-panel ar-bag">
             <SearchBox value={query} onChange={setQuery} placeholder="아이템 명칭을 입력하여 검색" />
