@@ -41,7 +41,6 @@ const TitanRefineSimulator = lazyPage(() => import("@src/components/screen/simul
 const Developer = lazyPage(() => import("@src/components/screen/Developer"));
 const EmojiCreator = lazyPage(() => import("@src/components/screen/emoji/EmojiCreator"));
 const LegacyEmoji = lazyPage(() => import("@src/components/screen/emoji/LegacyEmoji"));
-const AccountViewer = lazyPage(() => import("@src/components/screen/trade/AccountViewer"));
 const AccountProfilePage = lazyPage(() => import("@src/components/screen/trade/account-profile/AccountProfilePage"));
 const AccountCreator = lazyPage(() => import("@src/components/screen/trade/AccountCreatorPage"));
 const AccountReportPage = lazyPage(() => import("@src/components/screen/trade/account-report/AccountReportPage"));
@@ -108,10 +107,9 @@ export const createAppRoutes = () => [
     { path: "developer", element: <Developer /> },
     { path: "emoji/create", element: <EmojiCreator /> },
     { path: "emoji/list", element: <LegacyEmoji /> },
-    { path: "account/viewer", element: <AccountViewer /> },
+    { path: "account/viewer", element: <AccountReportPage /> },
     { path: "account/profile", element: <AccountProfilePage /> },
     { path: "account/creator", element: <AccountCreator /> },
-    { path: "account/report", element: <AccountReportPage /> },
     { path: "vote/create", element: <AttendanceVoteCreator /> },
     { path: "vote/cast", element: <AttendanceVoteReader /> },
     { path: "vote/cast/:voteId", element: <AttendanceVoteHistory /> },

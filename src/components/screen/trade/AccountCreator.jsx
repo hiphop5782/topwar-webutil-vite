@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import LanguageRouterLink from "@src/components/template/LanguageRouterLink";
 import { DETAIL_SECTIONS, createEmptyAccount, createPublicAccount, parseTradeText, savePublicAccount } from "./accountTradeModel";
 import "./AccountTrade.css";
 
@@ -14,7 +13,6 @@ export default function AccountCreator() {
     const [account, setAccount] = useState(createEmptyAccount);
     const [message, setMessage] = useState("");
     const [transferText, setTransferText] = useState("");
-    const [publishedId, setPublishedId] = useState("");
     const publicAccount = useMemo(() => createPublicAccount(account), [account]);
     const updateBasic = (key, value) => setAccount((current) => ({ ...current, basic: { ...current.basic, [key]: value } }));
     const togglePublic = (key) => setAccount((current) => ({ ...current, visibility: { ...current.visibility, [key]: !current.visibility[key] } }));
@@ -26,8 +24,7 @@ export default function AccountCreator() {
     };
     const publish = () => {
         savePublicAccount(publicAccount);
-        setPublishedId(publicAccount.id);
-        setMessage("공개 데이터를 저장했습니다. 아래 버튼으로 뷰어를 확인할 수 있습니다.");
+        setMessage("공개 데이터를 이 브라우저에 저장했습니다.");
     };
     const exportDraft = () => {
         setTransferText(JSON.stringify(account, null, 2));
@@ -79,6 +76,6 @@ export default function AccountCreator() {
                 <textarea className="form-control" value={(account.details[key] || []).join("\n")} onChange={(event) => setAccount((current) => ({ ...current, details: { ...current.details, [key]: splitLines(event.target.value) } }))} placeholder="한 줄에 한 항목씩 입력" />
             </article>)}</div>
         </section>
-        <section className="trade-card trade-publish"><div><span>STEP 5</span><h2>공개 미리보기 생성</h2><p>체크한 항목만 공개 데이터에 포함되며 기존 계정들은 덮어쓰지 않습니다.</p></div><div className="trade-button-row"><button className="btn btn-danger btn-lg fw-bold" type="button" onClick={publish}>공개 데이터 저장</button>{publishedId && <LanguageRouterLink className="btn btn-dark btn-lg fw-bold" to={`/account/viewer?id=${encodeURIComponent(publishedId)}`}>공개 뷰어에서 확인</LanguageRouterLink>}</div></section>
+        <section className="trade-card trade-publish"><div><span>STEP 5</span><h2>공개 미리보기 생성</h2><p>체크한 항목만 공개 데이터에 포함되며 기존 계정들은 덮어쓰지 않습니다.</p></div><div className="trade-button-row"><button className="btn btn-danger btn-lg fw-bold" type="button" onClick={publish}>공개 데이터 저장</button></div></section>
     </main>;
 }
