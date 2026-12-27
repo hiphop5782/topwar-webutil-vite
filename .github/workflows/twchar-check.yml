@@ -45,7 +45,23 @@ jobs:
            assert.match(r.headers.get('cache-control'),/no-store/);
            const json=await r.json();
            assert.ok(json.ok && JSON.stringify(json.view).includes('TWCHAR-CHECK') && !JSON.stringify(json).includes('padding'));
+           const origin=size===1024?site:game;
+           const post=(route,body,Origin=site)=>fetch(base+route,{method:'POST',body,headers:{Origin,'Content-Type':'application/octet-stream'}});
+           const created=await post('share',body,origin);
+           console.log('create',size,created.status);
+           assert.equal(created.status,201);
+           assert.equal(created.headers.get('access-control-allow-origin'),origin);
+           const {id,revoke,expires}=await created.json();
+           assert.ok(id && revoke && expires>Date.now());
+           const read=await post('shared',id);
+           console.log('read',read.status);
+           assert.equal(read.status,200);
+           assert.deepEqual((await read.json()).view,json.view);
+           assert.equal((await post('revoke',id+':wrong')).status,403);
+           assert.equal((await post('revoke',id+':'+revoke,origin)).status,200);
+           assert.equal((await post('shared',id)).status,404);
            body[body.length-1]^=1;
+           assert.equal((await post('share',body,origin)).status,400);
            assert.equal((await upload()).status,400);
           }
           NODE
