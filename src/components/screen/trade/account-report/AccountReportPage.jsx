@@ -180,11 +180,11 @@ function ItemTile({ name, count, quality, selected, onClick }) {
 }
 
 function BagSummary({ tabs }) {
-    const { diamonds, diamondTotal, universalShards, heroShards, heroShardTotal } = useMemo(() => summarizeBag(tabs), [tabs]);
+    const { diamonds, diamondTotal, luckyBags, universalShards } = useMemo(() => summarizeBag(tabs), [tabs]);
     const number = value => value.toLocaleString("ko-KR");
     return <div className="ar-bag-summary">
-        <details><summary><b>다이아</b><strong>{number(diamondTotal)}</strong></summary><ul>{diamonds.map(item => <li key={item.value}>{number(item.value)} <b>×{number(item.count)}</b></li>)}</ul></details>
-        <details><summary><b>전속 스킬 조각</b><small>만능 {number(universalShards)} · 영웅별 {number(heroShardTotal)}</small><strong>{number(universalShards + heroShardTotal)}</strong></summary><ul>{heroShards.map(item => <li key={item.name}>{item.name} <b>{number(item.count)}</b></li>)}</ul></details>
+        <details><summary><b>다이아</b><strong>{number(diamondTotal)}</strong></summary><ul>{diamonds.map(item => <li key={item.value}>{number(item.value)} <b>×{number(item.count)}</b></li>)}{luckyBags.map(item => <li key={item.id} className="bag">{item.name} <b>×{number(item.count)}</b></li>)}</ul></details>
+        <div className="ar-bag-total"><b>전속 스킬 만능 조각</b><strong>{number(universalShards)}</strong></div>
     </div>;
 }
 

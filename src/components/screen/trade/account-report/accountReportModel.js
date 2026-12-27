@@ -260,14 +260,15 @@ export function normalizeReport(raw) {
     };
 }
 
-// 가방에 여러 묶음으로 흩어진 다이아와 전속 스킬 조각을 합산한다. 완성된 스킬("OO 전속 스킬")은 조각이 아니라 세지 않는다.
+// 가방에 여러 묶음으로 흩어진 다이아를 합산하고, 전속 스킬 조각은 아무 영웅에나 쓰는 만능 조각만 센다.
 export function summarizeBag(tabs) {
     const items = [...new Map(tabs.flatMap(tab => [...tab.items, ...tab.subtabs.flatMap(sub => sub.items)]).map(item => [item.id, item])).values()];
     const sum = (list, value) => list.reduce((total, item) => total + value(item), 0);
     const diamonds = items.map(item => ({ value: Number(item.name.match(/^(\d+) 다이아$/)?.[1]), count: item.count })).filter(item => item.value).sort((a, b) => b.value - a.value);
-    const heroShards = items.map(item => ({ name: item.name.match(/^(.+) 스킬 조각$/)?.[1], count: item.count })).filter(item => item.name).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ko"));
+    // 복주머니는 열어야 다이아 수가 정해지므로 합계에 넣지 않고 개수만 보여 준다.
+    const luckyBags = items.filter(item => item.name.includes("복주머니")).map(item => ({ id: item.id, name: item.name, count: item.count }));
     const universalShards = sum(items.filter(item => item.name === "전속 스킬 만능 조각"), item => item.count);
-    return { diamonds, diamondTotal: sum(diamonds, item => item.value * item.count), universalShards, heroShards, heroShardTotal: sum(heroShards, item => item.count) };
+    return { diamonds, diamondTotal: sum(diamonds, item => item.value * item.count), luckyBags, universalShards };
 }
 
 // Game style short counts: 791, 4.08K, 20.6K, 1.35M.
