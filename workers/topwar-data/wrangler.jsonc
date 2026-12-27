@@ -4,6 +4,7 @@
   "compatibility_date": "2026-11-18",
   "workers_dev": true,
   "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "ratelimits": [{ "name": "CHARACTER_RATE_LIMITER", "namespace_id": "2104", "simple": { "limit": 10, "period": 60 } }],
   "vars": {
     "ALLOWED_ORIGINS": "https://www.progamer.info,https://datahub.progamer.info,https://sysout.co.kr,https://topwar.sysout.co.kr,https://www.sysout.co.kr,http://localhost:5656"
   }

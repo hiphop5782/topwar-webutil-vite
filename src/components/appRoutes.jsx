@@ -43,6 +43,7 @@ const EmojiCreator = lazyPage(() => import("@src/components/screen/emoji/EmojiCr
 const LegacyEmoji = lazyPage(() => import("@src/components/screen/emoji/LegacyEmoji"));
 const AccountViewer = lazyPage(() => import("@src/components/screen/trade/AccountViewer"));
 const AccountProfilePage = lazyPage(() => import("@src/components/screen/trade/account-profile/AccountProfilePage"));
+const CharacterFileViewer = lazyPage(() => import("@src/components/screen/trade/CharacterFileViewer"));
 const AccountCreator = lazyPage(() => import("@src/components/screen/trade/AccountCreatorPage"));
 const AttendanceVoteCreator = lazyPage(() => import("@src/components/screen/vote/AttendanceVoteCreator"));
 const AttendanceVoteReader = lazyPage(() => import("@src/components/screen/vote/AttendanceVoteReader"));
@@ -109,6 +110,7 @@ export const createAppRoutes = () => [
     { path: "emoji/list", element: <LegacyEmoji /> },
     { path: "account/viewer", element: <AccountViewer /> },
     { path: "account/profile", element: <AccountProfilePage /> },
+    { path: "account/survey", element: <CharacterFileViewer /> },
     { path: "account/creator", element: <AccountCreator /> },
     { path: "vote/create", element: <AttendanceVoteCreator /> },
     { path: "vote/cast", element: <AttendanceVoteReader /> },
