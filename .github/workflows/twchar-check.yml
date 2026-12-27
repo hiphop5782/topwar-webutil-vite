@@ -1,0 +1,51 @@
+name: TWCHAR production smoke test
+on:
+  push:
+    branches: [codex/twchar-production-check]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base='https://api.progamer.info/character-files/', game='https://h5.topwargame.com', site='https://topwar.sysout.co.kr';
+          const response=await fetch(base+'public-key',{headers:{Origin:game}});
+          assert.equal(response.status,200);
+          assert.equal(response.headers.get('access-control-allow-origin'),game);
+          const entry=await response.json();
+          assert.deepEqual(Object.keys(entry).sort(),['format','kid','spki']);
+          const ring={active:entry.kid,keys:[entry]};
+          async function seal(data){
+              const key = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, true, ['encrypt']);
+              const pub = await crypto.subtle.importKey('spki', Buffer.from(ring.keys[0].spki, 'base64'), {name: 'RSA-OAEP', hash: 'SHA-256'}, false, ['wrapKey']);
+              const wrapped = Buffer.from(await crypto.subtle.wrapKey('raw', key, pub, 'RSA-OAEP'));
+              const prefix = crypto.getRandomValues(new Uint8Array(8));
+              const header = Buffer.from(JSON.stringify({v: 1, kid: ring.active, alg: 'RSA-OAEP-256', enc: 'A256GCM', wrappedKey: wrapped.toString('base64'), nonce: Buffer.from(prefix).toString('base64')}));
+              const u32 = n => {const b = Buffer.alloc(4); b.writeUInt32BE(n); return b;};
+              const parts = [Buffer.from('TWCHAR1\n'), u32(header.length), header], plain = Buffer.from(JSON.stringify(data));
+              let sequence = 0;
+              for (let at = 0; ; at += 16000) {
+                  const final = at >= plain.length, index = u32(sequence++), flag = Buffer.from([final ? 1 : 0]);
+                  const encrypted = Buffer.from(await crypto.subtle.encrypt({name: 'AES-GCM', iv: Buffer.concat([prefix, index]), additionalData: Buffer.concat([header, index, flag])}, key, final ? Buffer.alloc(0) : plain.subarray(at, at + 16000)));
+                  parts.push(u32(encrypted.length), flag, encrypted);
+                  if (final) return Buffer.concat(parts);
+              }
+          }
+          
+          for(const size of [1024,6*1024*1024]){
+           const body=await seal({schemaVersion:'test',ok:true,account:{nickname:'TWCHAR-CHECK',server:1},heroes:{items:[]},inventory:{items:[]},diagnostics:{padding:'x'.repeat(size)}});
+           const upload=()=>fetch(base+'view',{method:'POST',body,headers:{Origin:site,'Content-Type':'application/octet-stream'}});
+           const r=await upload();
+           console.log(size,r.status);
+           assert.equal(r.status,200);
+           assert.equal(r.headers.get('access-control-allow-origin'),site);
+           assert.match(r.headers.get('cache-control'),/no-store/);
+           const json=await r.json();
+           assert.ok(json.ok && JSON.stringify(json.view).includes('TWCHAR-CHECK') && !JSON.stringify(json).includes('padding'));
+           body[body.length-1]^=1;
+           assert.equal((await upload()).status,400);
+          }
+          NODE
