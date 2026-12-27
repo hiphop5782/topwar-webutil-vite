@@ -11,6 +11,7 @@ export const routePolicies = [
     { pattern: /^\/information\/kartz-statistics$/, key: "information.kartzStatistics", category: 'data', index: false, languages: supportedLngs },
     { pattern: /^\/information\/el$/, key: "information.el.home", category: 'tool', index: true, languages: supportedLngs },
     { pattern: /^\/information\/el\/darkforce$/, key: "information.el.darkforce", category: 'tool', index: true, languages: supportedLngs },
+    { pattern: /^\/information\/el\/planner$/, key: "information.el.planner", category: 'tool', index: false, languages: supportedLngs },
     { pattern: /^\/information\/el\/score$/, key: "information.el.score", category: 'tool', index: true, languages: supportedLngs },
     { pattern: /^\/information\/data$/, key: "information.data.player", category: 'search', index: false, languages: supportedLngs },
     { pattern: /^\/information\/data\/servers$/, key: "information.data.servers", category: 'search', index: false, languages: supportedLngs },

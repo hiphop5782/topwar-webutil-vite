@@ -1,4 +1,22 @@
 {
+    "elPlanner": {
+        "title": "Construction plan",
+        "fort": "Fort",
+        "ps": "Power station",
+        "move": "Move",
+        "erase": "Erase",
+        "undo": "Undo",
+        "clear": "Clear all",
+        "load": "Load JSON",
+        "json": "Save JSON",
+        "png": "Save PNG",
+        "help": "Choose a facility and tap the map. To move it, select Move, tap a facility, then tap its destination.",
+        "destination": "Tap the destination.",
+        "invalid": "Check your EL plan JSON file.",
+        "failed": "Map unavailable.",
+        "limit": "Placement limit reached.",
+        "zoom": "Zoom"
+    },
     "home": {
         "research": {
             "read": "Read research (Korean)",

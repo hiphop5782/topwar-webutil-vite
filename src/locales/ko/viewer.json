@@ -1,4 +1,22 @@
 {
+    "elPlanner": {
+        "title": "건설 계획",
+        "fort": "보루",
+        "ps": "발전소",
+        "move": "이동",
+        "erase": "삭제",
+        "undo": "실행 취소",
+        "clear": "전체 삭제",
+        "load": "JSON 불러오기",
+        "json": "JSON 저장",
+        "png": "PNG 저장",
+        "help": "시설을 선택하고 지도를 눌러 배치하세요. 이동할 때는 시설을 누른 뒤 새 위치를 누르세요.",
+        "destination": "새 위치를 누르세요.",
+        "invalid": "EL 건설 계획 JSON 파일을 확인하세요.",
+        "failed": "지도를 불러오지 못했습니다.",
+        "limit": "더 이상 배치할 수 없습니다.",
+        "zoom": "확대 비율"
+    },
     "home": {
         "research": {
             "read": "조사·분석 글 읽기",

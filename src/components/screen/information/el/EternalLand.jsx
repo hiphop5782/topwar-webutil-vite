@@ -48,6 +48,9 @@ export default function EternalLand() {
                         )}
                     </LanguageRouterLink>
                 </div>
+                <div className="col-sm-6 col-md-4 col-lg-3 mb-2">
+                    <LanguageRouterLink className="btn btn-primary w-100" to="/information/el/planner">{t("elPlanner.title")}</LanguageRouterLink>
+                </div>
             </nav>
 
             <hr />

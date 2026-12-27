@@ -12,6 +12,7 @@ const AppearanceGallery = lazyPage(() => import("@src/components/screen/informat
 const JobInformation = lazyPage(() => import("@src/components/screen/information/JobInformation"));
 const KartzStatistics = lazyPage(() => import("@src/components/screen/information/KartzStatistics"));
 const EternalLand = lazyPage(() => import("@src/components/screen/information/el/EternalLand"));
+const ELPlanner = lazyPage(() => import("@src/components/screen/information/el/ELPlanner"));
 const EternalLandScore = lazyPage(() => import("@src/components/screen/information/el/EternalLandScore"));
 const EternalLandDarkforce = lazyPage(() => import("@src/components/screen/information/el/EternalLandDarkforce"));
 const ELScoreCalculator = lazyPage(() => import("@src/components/screen/information/el/ELScoreCalculator"));
@@ -76,6 +77,7 @@ export const createAppRoutes = () => [
     { path: "information/kartz-statistics", element: <KartzStatistics /> },
     { path: "information/el", element: <EternalLand />, children: [
         { index: true, element: <EternalLandScore /> },
+        { path: "planner", element: <ELPlanner /> },
         { path: "darkforce", element: <EternalLandDarkforce /> },
         { path: "score", element: <ELScoreCalculator /> },
     ] },
