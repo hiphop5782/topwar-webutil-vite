@@ -23,6 +23,7 @@ const fixedRoutes = [
     "/information/el",
     "/information/el/darkforce",
     "/information/el/score",
+    "/information/el/planner",
     "/information/data",
     "/information/data/servers",
     "/information/data/server",
