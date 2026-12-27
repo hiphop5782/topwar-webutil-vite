@@ -88,3 +88,31 @@ test('real investigator saver interoperates with server on a large Unicode resul
     const encrypted = await seal(original, true);
     assert.deepEqual(await decryptCharacter(stream(encrypted), ring), original);
 });
+
+test('sharing stores only validated ciphertext and revocation requires the owner token', async () => {
+    const records = new Map();
+    const bindings = {...env, CHARACTER_RATE_LIMITER:{limit:async () => ({success:true})}, TWCHAR_SHARES:{
+        put:async (id, value, options) => records.set(id,{value,...options}),
+        getWithMetadata:async id => records.get(id) || {},
+        delete:async id => records.delete(id)
+    }};
+    const post = (path, body, from=origin) => request(path, {method:'POST', body, headers:{Origin:from, 'Content-Type':'application/octet-stream','Content-Length':String(body.byteLength ?? body.length)}}, bindings);
+    const bytes = await seal();
+    assert.equal((await post('share', 'plaintext')).status, 400);
+    assert.equal(records.size, 0);
+    const response = await post('share', bytes, gameOrigin);
+    assert.equal(response.status, 201);
+    const {id, revoke} = await response.json();
+    assert.deepEqual(Buffer.from(records.get(id).value), bytes);
+    assert.equal(records.get(id).expirationTtl, 86400);
+    assert.equal((await post('shared', id, gameOrigin)).status, 403);
+    const opened = await (await post('shared', id)).json();
+    assert.equal(opened.ok, true);
+    assert.ok(!JSON.stringify(opened).includes(revoke));
+    assert.equal((await post('revoke', id+':bad')).status, 403);
+    records.get(id).metadata.expires = 1;
+    assert.equal((await post('shared', id)).status, 404);
+    records.get(id).metadata.expires = Date.now()+5000;
+    assert.equal((await post('revoke', id+':'+revoke)).status, 200);
+    assert.equal((await post('shared', id)).status, 404);
+});

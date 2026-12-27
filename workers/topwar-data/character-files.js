@@ -62,7 +62,7 @@ export async function decryptCharacter(stream, ring) {
     } finally {await reader.cancel().catch(() => {}); reader.releaseLock();}
 }
 
-export async function handleCharacterFile(request, env) {
+async function originalFile(request, env) {
     const url = new URL(request.url), origin = request.headers.get('Origin');
     const siteOrigins = new Set(String(env.ALLOWED_ORIGINS || 'https://topwar.sysout.co.kr,https://www.progamer.info').split(',').map(s => s.trim()));
     const publicRequest = url.pathname === '/character-files/public-key';
@@ -95,4 +95,48 @@ export async function handleCharacterFile(request, env) {
     }
     try {return respond({ok: true, view: characterView(await decryptCharacter(request.body, ring))});}
     catch (e) {return respond({error: e.message === 'UNKNOWN_CHARACTER_KEY' ? e.message : 'INVALID_CHARACTER_FILE'}, 400);}
+}
+
+export async function handleCharacterFile(request, env) {
+    const url = new URL(request.url), action = url.pathname.slice('/character-files/'.length);
+    if (!['share', 'shared', 'revoke'].includes(action)) return originalFile(request, env);
+    const origin = request.headers.get('Origin') || '', site = 'https://topwar.sysout.co.kr';
+    const allowed = [site, 'https://www.progamer.info', 'https://sysout.co.kr', 'https://www.sysout.co.kr'].includes(origin) || (action !== 'shared' && /^https:\/\/([a-z0-9-]+\.)*(topwargame\.com|topwarapp\.com)$/.test(origin));
+    const headers = new Headers({'Cache-Control':'no-store', 'Vary':'Origin', 'Content-Type':'application/json', 'X-Content-Type-Options':'nosniff'});
+    if (allowed) {
+        headers.set('Access-Control-Allow-Origin', origin);
+        headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+        headers.set('Access-Control-Allow-Headers', 'Content-Type');
+    }
+    const reply = (body, status=200) => new Response(body ? JSON.stringify(body) : null, {status, headers});
+    if (!allowed) return reply({error:'FORBIDDEN'},403);
+    if (request.method === 'OPTIONS') return reply(null,204);
+    if (request.method !== 'POST') return reply({error:'METHOD'},405);
+    const size = Number(request.headers.get('Content-Length'));
+    if (!size || size > (action === 'share' ? 25165824 : 256)) return reply({error:'SIZE'},413);
+    const kv = env.TWCHAR_SHARES;
+    try {
+        const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+        if (!(await env.CHARACTER_RATE_LIMITER.limit({key:action+'-'+ip})).success) return reply({error:'LIMIT'},429);
+        const view = body => originalFile(new Request(url.origin+'/character-files/view', {method:'POST',headers:{Origin:site,'Content-Type':'application/octet-stream','CF-Connecting-IP':ip},body}),env);
+        if (action === 'share') {
+            if (request.headers.get('Content-Type') !== 'application/octet-stream') return reply({error:'TYPE'},415);
+            const bytes = await request.arrayBuffer(), checked = await view(bytes);
+            if (!checked.ok) return reply({error:'INVALID'},checked.status);
+            const id = crypto.randomUUID(), revoke = crypto.randomUUID(), expires = Date.now()+86400000;
+            await kv.put(id, bytes, {expirationTtl:86400,metadata:{expires,revoke}});
+            return reply({id,revoke,expires},201);
+        }
+        const [id, secret] = (await request.text()).split(':');
+        if (!/^[0-9a-f-]{36}$/.test(id)) return reply({error:'MISSING'},404);
+        const item = await kv.getWithMetadata(id,'arrayBuffer');
+        if (!item.value || !item.metadata || item.metadata.expires <= Date.now()) return reply({error:'MISSING'},404);
+        if (action === 'revoke') {
+            if (!secret || secret !== item.metadata.revoke) return reply({error:'FORBIDDEN'},403);
+            await kv.delete(id);
+            return reply({ok:true});
+        }
+        const result = await view(item.value);
+        return new Response(result.body,{status:result.status,headers});
+    } catch {return reply({error:'UNAVAILABLE'},503);}
 }
