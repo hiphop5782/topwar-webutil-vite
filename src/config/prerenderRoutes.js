@@ -50,6 +50,7 @@ const fixedRoutes = [
     "/emoji/create",
     "/emoji/list",
     "/account/viewer",
+    "/account/survey",
     "/account/profile",
     "/account/creator",
     "/vote/create",
