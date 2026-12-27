@@ -153,6 +153,7 @@
     },
 
     "account": {
+        "survey": { "title": "キャラクター調査結果" },
         "viewer": {
             "title": "Top War アカウント情報表示"
         },

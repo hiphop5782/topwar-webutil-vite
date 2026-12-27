@@ -153,6 +153,7 @@
     },
 
     "account": {
+        "survey": { "title": "Character survey" },
         "viewer": {
             "title": "Top War Account Viewer"
         },
