@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import mapUrl from "@src/assets/images/el-map.jpg";
 
@@ -78,11 +78,27 @@ export default function ELPlanner() {
         draw(ctx, points, selected);
     }, [points, selected]);
 
-    function resetSelection() {
+    const resetSelection = useCallback(() => {
         ghost.current.hidden = true;
         setSelected(-1);
         setError("");
-    }
+    }, []);
+
+    const undo = useCallback(() => {
+        resetSelection();
+        setHistory(previous => previous.length > 1 ? previous.slice(0, -1) : previous);
+    }, [resetSelection]);
+
+    useEffect(() => {
+        function handleUndo(event) {
+            if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.code !== "KeyZ") return;
+            if (event.defaultPrevented || event.isComposing || editor.current?.open || event.target.isContentEditable || event.target.closest?.("input, textarea, select")) return;
+            event.preventDefault();
+            undo();
+        }
+        window.addEventListener("keydown", handleUndo);
+        return () => window.removeEventListener("keydown", handleUndo);
+    }, [undo]);
 
     function commit(next) {
         setHistory(previous => [...previous.slice(-50), next]);
@@ -164,7 +180,7 @@ export default function ELPlanner() {
                         {t(tool)} {tool === "fort" ? forts : tool === "ps" ? points.length - forts : ""}
                     </button>
                 ))}
-                <button className="btn btn-outline-secondary" disabled={history.length === 1} onClick={() => { resetSelection(); setHistory(history.slice(0, -1)); }}>{t("undo")}</button>
+                <button className="btn btn-outline-secondary" disabled={history.length === 1} onClick={undo} aria-keyshortcuts="Control+Z">{t("undo")} (Ctrl+Z)</button>
                 <button className="btn btn-outline-danger" disabled={!points.length} onClick={() => commit([])}>{t("clear")}</button>
                 <select className="form-select w-auto" aria-label={t("zoom")} value={zoom} onChange={e => setZoom(Number(e.target.value))}>
                     {[1, 1.5, 2, 3, 4].map(n => <option key={n} value={n}>{n * 100}%</option>)}
