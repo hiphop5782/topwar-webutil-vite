@@ -4,12 +4,35 @@ import mapUrl from "@src/assets/images/el-map.jpg";
 
 const width = 1664, height = 2380, limit = 2000;
 const colors = { fort: "#1745ae", ps: "#ac3900" };
-// Expedition HQ spans about 176 × 128 px on the original map, rendered at 1/4 scale.
-// Estimated from the EL-4369 map: PS spans ~24 px across vs ~36 px for a fort.
-const areaScale = { fort: 1, ps: 2 / 3 };
+// 시설이 차지하는 칸 수. 한 변의 칸 수이며 둘 다 짝수라 중심은 항상 격자 교차점에 놓인다.
+const cells = { fort: 10, ps: 6 };
+// 지도에 인쇄된 10x10칸 건물 88개의 위치에서 구한 격자. 한 칸은 가로 tileX * 2, 세로 tileY * 2 px 마름모이고 originU/V는 교차점의 위상이다.
+const tileX = 8.706 / 4, tileY = 6.312 / 4, originU = 0.4041, originV = 0.0815;
+
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+function snap(x, y) {
+    // 반올림은 최대 반 칸 움직이므로 그만큼 안쪽으로 제한하면 중심이 지도를 벗어나지 않는다.
+    const px = clamp(x * width, tileX, width - tileX) / tileX, py = clamp(y * height, tileY, height - tileY) / tileY;
+    const u = Math.round((px + py) / 2 - originU) + originU, v = Math.round((px - py) / 2 - originV) + originV;
+    return { x: (u + v) * tileX / width, y: (u - v) * tileY / height };
+}
 
 function overlaps(a, b) {
-    return Math.abs(a.x - b.x) * width / 22 + Math.abs(a.y - b.y) * height / 16 < areaScale[a.type] + areaScale[b.type] - 1e-8;
+    const dx = Math.abs(a.x - b.x) * width / tileX, dy = Math.abs(a.y - b.y) * height / tileY;
+    return dx + dy < cells[a.type] + cells[b.type] - 1e-6;
+}
+
+const nudges = [-2, -1, 0, 1, 2].flatMap(u => [-2, -1, 0, 1, 2].map(v => [u, v])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+
+// 칸 단위가 아니던 예전 계획은 가장 가까운 칸에 맞추고, 그 때문에 겹치면 2칸 안의 빈자리로 옮긴다. 빈자리가 없으면 그대로 둔다.
+function alignPoints(points) {
+    return points.reduce((placed, point) => {
+        const base = snap(point.x, point.y);
+        const spots = nudges.map(([u, v]) => ({ ...point, ...snap(base.x + (u + v) * tileX / width, base.y + (u - v) * tileY / height) }));
+        placed.push(spots.find(spot => !placed.some(p => overlaps(p, spot))) ?? spots[0]);
+        return placed;
+    }, []);
 }
 
 function parsePlan(data) {
@@ -29,20 +52,19 @@ function download(blob, extension) {
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
-function draw(ctx, points, selected = -1, blocked = false) {
+function draw(ctx, points, selected = -1, blocked = false, grid = false) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     points.forEach(({ type, x, y, label }, index) => {
         const cx = x * width, cy = y * height;
-        const scale = areaScale[type];
+        const size = cells[type], w = size * tileX, h = size * tileY;
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.scale(scale, scale);
         ctx.beginPath();
-        ctx.moveTo(0, -16);
-        ctx.lineTo(22, 0);
-        ctx.lineTo(0, 16);
-        ctx.lineTo(-22, 0);
+        ctx.moveTo(0, -h);
+        ctx.lineTo(w, 0);
+        ctx.lineTo(0, h);
+        ctx.lineTo(-w, 0);
         ctx.closePath();
         ctx.fillStyle = blocked ? "#dc1010" : colors[type] + "dc";
         ctx.fill();
@@ -50,6 +72,20 @@ function draw(ctx, points, selected = -1, blocked = false) {
         ctx.lineWidth = selected === index ? 3 : 1.5;
         ctx.lineJoin = "round";
         ctx.stroke();
+        if (grid) {
+            ctx.beginPath();
+            for (let i = 1; i < size; i++) {
+                const shift = i / size;
+                ctx.moveTo(-w * shift, h * (shift - 1));
+                ctx.lineTo(w * (1 - shift), h * shift);
+                ctx.moveTo(w * shift, h * (shift - 1));
+                ctx.lineTo(w * (shift - 1), h * shift);
+            }
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.6)";
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+        }
+        ctx.scale(size / 10, size / 10);
         ctx.fillStyle = "white";
         ctx.font = type === "fort" ? "bold 18px sans-serif" : "bold 15px sans-serif";
         ctx.fillText(blocked ? "×" : label?.trim() || (type === "fort" ? "F" : "PS"), 0, 1, 27);
@@ -110,17 +146,23 @@ export default function ELPlanner() {
         canvas.hidden = true;
         if (status !== "ready" || (preview && event.pointerType === "touch")) return;
         const rect = event.currentTarget.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width, y = (event.clientY - rect.top) / rect.height;
+        // 이동 이벤트는 소수 좌표, 클릭 이벤트는 내림한 정수 좌표를 주므로 맞춰야 미리보기와 배치가 같은 칸이 된다.
+        const x = (Math.floor(event.clientX) - rect.left) / rect.width, y = (Math.floor(event.clientY) - rect.top) / rect.height;
         if (colors[mode] || (mode === "move" && selected >= 0)) {
-            const candidate = selected >= 0 ? { ...points[selected], x, y } : { type: mode, x, y, label, memo };
+            const spot = snap(x, y);
+            const candidate = selected >= 0 ? { ...points[selected], ...spot } : { type: mode, ...spot, label, memo };
             const full = selected < 0 && points.length >= limit;
             const blocked = full || points.some((p, i) => i !== selected && overlaps(p, candidate));
             if (preview) {
                 const ctx = canvas.getContext("2d");
-                ctx.clearRect(0, 0, 48, 36);
-                draw(ctx, [{ ...candidate, x: 24 / width, y: 18 / height }], -1, blocked);
-                canvas.style.left = x * 100 + "%";
-                canvas.style.top = y * 100 + "%";
+                // 칸 선이 뭉개지지 않도록 화면에 보이는 크기 그대로의 해상도로 그린다.
+                const ratio = Math.max(1, rect.width / width * window.devicePixelRatio);
+                canvas.width = Math.round(48 * ratio);
+                canvas.height = Math.round(36 * ratio);
+                ctx.scale(canvas.width / 48, canvas.height / 36);
+                draw(ctx, [{ ...candidate, x: 24 / width, y: 18 / height }], -1, blocked, true);
+                canvas.style.left = spot.x * 100 + "%";
+                canvas.style.top = spot.y * 100 + "%";
                 canvas.hidden = false;
                 return;
             }
@@ -146,7 +188,7 @@ export default function ELPlanner() {
         if (!file) return;
         try {
             if (file.size > 8000000) throw new Error();
-            commit(parsePlan(JSON.parse(await file.text())));
+            commit(alignPoints(parsePlan(JSON.parse(await file.text()))));
         } catch {
             setError("invalid");
         }
@@ -216,7 +258,7 @@ export default function ELPlanner() {
                 <div className="position-relative overflow-hidden" style={{ width: zoom * 100 + "%", aspectRatio: width / height }}>
                     <img ref={map} className="w-100 d-block" src={mapUrl} alt="EL" draggable={false} onLoad={() => setStatus("ready")} onError={() => setStatus("failed")} />
                     <canvas ref={overlay} className="position-absolute top-0 start-0 w-100" width={width} height={height} onClick={e => handleMap(e, false)} onPointerMove={e => handleMap(e, true)} onPointerLeave={() => { ghost.current.hidden = true; }} style={{ cursor: "crosshair" }} />
-                    <canvas hidden aria-hidden="true" ref={ghost} width={48} height={36} className="position-absolute" style={{ width: 4800 / width + "%", transform: "translate(-50%, -50%)", pointerEvents: "none", opacity: 0.8 }} />
+                    <canvas hidden aria-hidden="true" ref={ghost} width={48} height={36} className="position-absolute" style={{ width: 4800 / width + "%", aspectRatio: "4 / 3", transform: "translate(-50%, -50%)", pointerEvents: "none", opacity: 0.8 }} />
                 </div>
             </div>
         </section>
