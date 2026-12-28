@@ -163,8 +163,7 @@ export default function ELPlanner() {
     useEffect(() => {
         const box = viewport.current;
         function handleWheel(event) {
-            // 가로 스크롤(Shift+휠)과, 더 축소할 수 없을 때의 아래 방향 휠은 원래대로 스크롤되게 둔다.
-            if (event.shiftKey || !event.deltaY || (event.deltaY > 0 && zoomRef.current === 1 && !event.ctrlKey)) return;
+            // 휠은 확대·축소에만 쓴다. 더 확대·축소할 수 없을 때나 가로 휠에도 지도와 페이지가 움직이지 않게 막는다.
             event.preventDefault();
             if (drag.current?.active && !drag.current.connect) return;
             const delta = event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1);
