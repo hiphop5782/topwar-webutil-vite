@@ -379,7 +379,7 @@ export default function ELPlanner() {
                     <button className="btn btn-primary">{t("save")}</button>
                 </form>}
             </dialog>
-            <p className="small mb-2" role="status">{t(mode === "edit" ? "editHelp" : selected < 0 ? "help" : "destination")}</p>
+            <p className="small mb-2" role="status">{t(mode === "move" && selected >= 0 ? "destination" : { edit: "editHelp", move: "moveHelp", erase: "eraseHelp" }[mode] ?? "help")}</p>
             {(error || status === "failed") && <p role="alert" className="text-danger">{t(error || "failed")}</p>}
             <div className="position-relative">
                 <div ref={viewport} className="overflow-auto rounded" style={{ maxHeight: "70vh" }}>
