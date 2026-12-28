@@ -18,7 +18,7 @@ export default function EternalLand() {
             >
                 <div className="col-sm-6 col-md-4 col-lg-3 mb-2">
                     <LanguageRouterLink
-                        className="btn btn-secondary w-100"
+                        className="btn btn-secondary w-100 h-100 d-flex align-items-center justify-content-center"
                         to="/information/el"
                     >
                         {t(
@@ -29,7 +29,7 @@ export default function EternalLand() {
 
                 <div className="col-sm-6 col-md-4 col-lg-3 mb-2">
                     <LanguageRouterLink
-                        className="btn btn-warning w-100"
+                        className="btn btn-warning w-100 h-100 d-flex align-items-center justify-content-center"
                         to="/information/el/darkforce"
                     >
                         {t(
@@ -40,7 +40,7 @@ export default function EternalLand() {
 
                 <div className="col-sm-6 col-md-4 col-lg-3 mb-2">
                     <LanguageRouterLink
-                        className="btn btn-danger w-100"
+                        className="btn btn-danger w-100 h-100 d-flex align-items-center justify-content-center"
                         to="/information/el/score"
                     >
                         {t(
@@ -49,7 +49,7 @@ export default function EternalLand() {
                     </LanguageRouterLink>
                 </div>
                 <div className="col-sm-6 col-md-4 col-lg-3 mb-2">
-                    <LanguageRouterLink className="btn btn-primary w-100" to="/information/el/planner">{t("elPlanner.title")}</LanguageRouterLink>
+                    <LanguageRouterLink className="btn btn-primary w-100 h-100 d-flex align-items-center justify-content-center" to="/information/el/planner">{t("elPlanner.title")}</LanguageRouterLink>
                 </div>
             </nav>
 
