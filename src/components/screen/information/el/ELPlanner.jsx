@@ -6,6 +6,7 @@ import SEO from "@src/components/template/SEO";
 import { alignPoints, cells, clamp, createConnector, height, isBlocked, snap, tileX, tileY, width } from "./elGrid";
 
 const limit = 2000;
+const touchOnly = typeof window !== "undefined" && window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
 // 100배면 한 칸이 화면의 약 1/4을 차지한다. 그 이상은 브라우저가 요소를 정상적으로 그리지 못할 수 있어 막는다.
 const maxZoom = 100;
 const colors = { fort: "#1745ae", ps: "#ac3900" };
@@ -108,7 +109,7 @@ export default function ELPlanner() {
     const { t: seo } = useTranslation("seo", { keyPrefix: "information.el.planner" });
     const map = useRef(null), overlay = useRef(null), input = useRef(null);
     const ghost = useRef(null), editor = useRef(null), viewport = useRef(null);
-    const sheet = useRef(null), zoomRef = useRef(1), drag = useRef(null), plan = useRef(null), redraw = useRef(null);
+    const sheet = useRef(null), zoomRef = useRef(1), drag = useRef(null), plan = useRef(null), redraw = useRef(null), touches = useRef(new Map());
     const [label, setLabel] = useState("");
     const [memo, setMemo] = useState("");
     const [palette, setPalette] = useState(colors);
@@ -255,19 +256,59 @@ export default function ELPlanner() {
     }
 
     // 배치 도구에서 왼쪽 버튼으로 끌면 시설을 잇고, 그 밖의 끌기(오른쪽 버튼, 다른 도구의 왼쪽 버튼)는 지도를 움직인다.
-    // 터치는 브라우저의 기본 스크롤을 쓴다. 조금만 움직였으면 클릭으로 본다.
+    // 터치도 한 손가락은 왼쪽 버튼처럼 다루고, 두 손가락은 지도 이동과 확대·축소에 쓴다. 조금만 움직였으면 클릭으로 본다.
     function startDrag(event) {
-        const box = viewport.current, mouse = event.pointerType !== "touch", { x, y } = locate(event);
-        const connect = mouse && event.button === 0 && status === "ready" && colors[mode] && createConnector(points, mode, snap(x, y));
-        drag.current = { active: mouse && [0, 2].includes(event.button), moved: false, connect, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop };
+        const box = viewport.current, touch = event.pointerType === "touch", { x, y } = locate(event);
+        if (touch) {
+            if (event.isPrimary) touches.current.clear();
+            touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (touches.current.size > 1) {
+                clearPlan();
+                drag.current = { active: false, moved: true, touch, pinch: startPinch() };
+                return;
+            }
+        }
+        const connect = event.button === 0 && status === "ready" && colors[mode] && createConnector(points, mode, snap(x, y));
+        drag.current = { active: [0, 2].includes(event.button), moved: false, touch, connect, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop };
+    }
+
+    // 두 손가락의 가운데 위치와 간격.
+    function measurePinch() {
+        const [a, b] = [...touches.current.values()];
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+    }
+
+    // 손가락은 하나씩 따로 움직인 것으로 전달되므로 조금씩 더하면 어긋난다. 시작할 때 잡은 지도 지점과 배율을 기준으로 매번 다시 맞춘다.
+    function startPinch() {
+        const pinch = measurePinch(), rect = sheet.current.getBoundingClientRect();
+        return { gap: pinch.gap, zoom: zoomRef.current, x: (pinch.x - rect.left) / rect.width, y: (pinch.y - rect.top) / rect.height };
+    }
+
+    function movePinch() {
+        const start = drag.current.pinch, now = measurePinch(), box = viewport.current;
+        zoomBy(start.zoom * now.gap / start.gap / zoomRef.current, now.x, now.y);
+        const rect = sheet.current.getBoundingClientRect();
+        box.scrollLeft += rect.left + start.x * rect.width - now.x;
+        box.scrollTop += rect.top + start.y * rect.height - now.y;
+    }
+
+    function clearPlan() {
+        plan.current = null;
+        setPlanned(null);
+        redraw.current();
     }
 
     function moveMap(event) {
         const start = drag.current;
+        if (touches.current.has(event.pointerId)) touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (start?.pinch) {
+            if (touches.current.size > 1) movePinch();
+            return;
+        }
         if (!start?.active) return handleMap(event, true);
         const dx = event.clientX - start.x, dy = event.clientY - start.y;
         if (!start.moved) {
-            if (Math.hypot(dx, dy) < 5) return;
+            if (Math.hypot(dx, dy) < (start.touch ? 10 : 5)) return;
             start.moved = true;
             ghost.current.hidden = true;
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -294,12 +335,13 @@ export default function ELPlanner() {
     }
 
     function endDrag(event) {
+        touches.current.delete(event.pointerId);
         const start = drag.current, added = plan.current;
+        // 두 손가락 조작 뒤 남은 한 손가락으로는 아무것도 하지 않는다.
+        if (start?.pinch) return;
         if (start) start.active = false;
         event.currentTarget.style.cursor = "crosshair";
-        plan.current = null;
-        setPlanned(null);
-        redraw.current();
+        clearPlan();
         if (event.type !== "pointerup" || !start?.moved || !added?.length) return;
         if (points.length + added.length > limit) return setError("limit");
         commit([...points, ...added]);
@@ -382,11 +424,11 @@ export default function ELPlanner() {
                     <button className="btn btn-primary">{t("save")}</button>
                 </form>}
             </dialog>
-            <p className="small mb-2" role="status">{t(mode === "move" && selected >= 0 ? "destination" : { edit: "editHelp", move: "moveHelp", erase: "eraseHelp" }[mode] ?? "help")}</p>
+            <p className="small mb-2" role="status">{t(mode === "move" && selected >= 0 ? "destination" : { edit: "editHelp", move: "moveHelp", erase: "eraseHelp" }[mode] ?? (touchOnly ? "helpTouch" : "help"))}</p>
             {(error || status === "failed") && <p role="alert" className="text-danger">{t(error || "failed")}</p>}
             <div className="position-relative">
                 <div ref={viewport} className="overflow-auto rounded" style={{ maxHeight: "70vh" }}>
-                    <div ref={sheet} className="position-relative overflow-hidden user-select-none" style={{ width: zoom * 100 + "%", aspectRatio: width / height, cursor: "crosshair" }} onClick={e => { if (!drag.current?.moved) handleMap(e, false); }} onPointerDown={startDrag} onPointerMove={moveMap} onPointerUp={endDrag} onPointerCancel={endDrag} onContextMenu={e => { if (drag.current?.moved) e.preventDefault(); }} onPointerLeave={() => { ghost.current.hidden = true; if (!drag.current?.moved && drag.current) drag.current.active = false; }}>
+                    <div ref={sheet} className="position-relative overflow-hidden user-select-none" style={{ width: zoom * 100 + "%", aspectRatio: width / height, cursor: "crosshair", touchAction: "none", WebkitTouchCallout: "none" }} onClick={e => { if (!drag.current?.moved) handleMap(e, false); }} onPointerDown={startDrag} onPointerMove={moveMap} onPointerUp={endDrag} onPointerCancel={endDrag} onContextMenu={e => { if (drag.current?.moved || drag.current?.touch) e.preventDefault(); }} onPointerLeave={() => { ghost.current.hidden = true; if (!drag.current?.moved && drag.current) drag.current.active = false; }}>
                         <img ref={map} className="w-100 d-block" src={mapUrl} alt="EL" draggable={false} onLoad={() => setStatus("ready")} onError={() => setStatus("failed")} />
                         <canvas ref={overlay} className="position-absolute" style={{ pointerEvents: "none" }} />
                         <canvas hidden aria-hidden="true" ref={ghost} width={48} height={36} className="position-absolute" style={{ width: 4800 / width + "%", aspectRatio: "4 / 3", transform: "translate(-50%, -50%)", pointerEvents: "none", opacity: 0.8 }} />

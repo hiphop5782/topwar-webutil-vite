@@ -29,6 +29,7 @@
         "json": "Save JSON",
         "png": "Save PNG",
         "help": "Click: place · Drag: connect · Right-drag: pan · Wheel: zoom",
+        "helpTouch": "Tap: place · Drag: connect · Two fingers: pan and zoom",
         "connect": "{{name}}: {{amount}} to build",
         "connected": "Already connected",
         "labelLimit": "There are already two forts labeled {{name}}. Enter a different label.",
