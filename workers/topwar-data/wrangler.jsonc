@@ -1,7 +1,6 @@
 {
   "name": "topwar-api",
   "keep_vars": true,
-  "kv_namespaces": [{"binding":"TWCHAR_SHARES","id":"ac5f1a0bd4984ce3876ca3a9c8120444"}],
   "main": "worker.js",
   "compatibility_date": "2026-11-18",
   "workers_dev": true,
