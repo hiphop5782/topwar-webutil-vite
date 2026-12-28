@@ -6,6 +6,7 @@ import { loadHomeStatistics, loadInvestigatedHomeStatistics } from "@src/service
 
 import "./Home.css";
 import SEO from "../template/SEO";
+import { createSiteUrl } from "@src/utils/siteUrl";
 import LanguageRouterLink from "../template/LanguageRouterLink";
 import EggMoneyDiscountBanner from "@src/components/shopping/EggMoneyDiscountBanner";
 
@@ -285,7 +286,7 @@ function Home() {
     ];
 
     return (<>
-        <SEO title={t("seo:home.title")}/>
+        <SEO title={t("seo:home.title")} image={createSiteUrl("/images/og/home.jpg")}/>
 
         <main
             className={`home-dashboard ${
