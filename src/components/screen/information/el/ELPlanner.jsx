@@ -15,6 +15,28 @@ function textColor(color) {
     const [red, green, blue] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
     return red * 0.299 + green * 0.587 + blue * 0.114 > 150 ? "#111111" : "#ffffff";
 }
+// 게임에서 같은 글자의 보루는 2개까지만 지을 수 있다. 글자가 비어 있으면 지도에 보이는 대로 F로 센다.
+const sameFortLimit = 2;
+const fortLabel = label => label.trim() || "F";
+
+// 앞으로 지을 보루 amount개의 글자를 정한다. 입력한 글자가 다 찼으면 뒤의 번호를 올린다(A, A, A2, A2, A3 …). 입력이 없으면 F1부터 시작한다.
+function nextFortLabels(points, label, amount) {
+    const used = new Map();
+    const add = name => used.set(name, (used.get(name) ?? 0) + 1);
+    points.forEach(p => { if (p.type === "fort") add(fortLabel(p.label)); });
+    let name = label.trim() || "F1";
+    const [, base, digits] = name.match(/^(.*?)(\d*)$/);
+    let number = Number(digits || 1);
+    return Array.from({ length: amount }, () => {
+        while ((used.get(name) ?? 0) >= sameFortLimit) {
+            number = number % 99999999 + 1;
+            name = base.slice(0, 8 - String(number).length) + number;
+        }
+        add(name);
+        return name;
+    });
+}
+
 function parsePlan(data) {
     if (data.format !== "el-plan-v1" || !Array.isArray(data.points) || data.points.length > limit) throw new Error();
     return data.points.map(({ type, x, y, label = "", memo = "", color = colors[type] }) => {
@@ -97,6 +119,7 @@ export default function ELPlanner() {
     const [error, setError] = useState("");
     const points = history.at(-1);
     const forts = points.filter(p => p.type === "fort").length;
+    const nextLabels = amount => mode === "fort" ? nextFortLabels(points, label, amount) : Array(amount).fill(label);
 
     useEffect(() => {
         // 크게 확대해도 선명하도록 지도 전체가 아니라 화면에 보이는 부분만 화면 해상도로 그린다.
@@ -193,7 +216,7 @@ export default function ELPlanner() {
         const { x, y } = locate(event);
         if (colors[mode] || (mode === "move" && selected >= 0)) {
             const spot = snap(x, y);
-            const candidate = selected >= 0 ? { ...points[selected], ...spot } : { type: mode, ...spot, label, memo, color: palette[mode] };
+            const candidate = selected >= 0 ? { ...points[selected], ...spot } : { type: mode, ...spot, label: nextLabels(1)[0], memo, color: palette[mode] };
             const full = selected < 0 && points.length >= limit;
             const blocked = full || isBlocked(points.filter((_, i) => i !== selected), candidate);
             if (preview) {
@@ -263,7 +286,8 @@ export default function ELPlanner() {
         if (start.to?.x === to.x && start.to?.y === to.y) return;
         start.to = to;
         const spots = start.connect(to);
-        plan.current = spots?.map(spot => ({ type: mode, ...spot, label, memo, color: palette[mode] })) ?? [];
+        const labels = nextLabels(spots?.length ?? 0);
+        plan.current = spots?.map((spot, i) => ({ type: mode, ...spot, label: labels[i], memo, color: palette[mode] })) ?? [];
         setPlanned(spots ? spots.length : -1);
         redraw.current();
     }
@@ -332,18 +356,24 @@ export default function ELPlanner() {
             <datalist id="el-planner-colors">{presets.map(color => <option key={color} value={color} />)}</datalist>
             {colors[mode] && <div className="d-flex gap-2 mb-2">
                 <label>{t("color")}<input className="form-control form-control-color" type="color" list="el-planner-colors" value={palette[mode]} onChange={e => setPalette({ ...palette, [mode]: e.target.value })} /></label>
-                <label>{t("label")}<input className="form-control" maxLength={8} placeholder={mode === "fort" ? "F" : "PS"} value={label} onChange={e => setLabel(e.target.value)} /></label>
+                <label>{t("label")}<input className="form-control" maxLength={8} placeholder={mode === "fort" ? nextLabels(1)[0] : "PS"} value={label} onChange={e => setLabel(e.target.value)} /></label>
                 <label className="flex-grow-1">{t("memo")}<textarea className="form-control" rows={1} maxLength={500} value={memo} onChange={e => setMemo(e.target.value)} /></label>
             </div>}
             <dialog ref={editor} className="rounded border-0 shadow" onClose={resetSelection}>
                 {mode === "edit" && selected >= 0 && <form method="dialog" onSubmit={e => {
                     e.preventDefault();
-                    const data = new FormData(e.currentTarget);
+                    const data = new FormData(e.currentTarget), field = e.currentTarget.elements.label, name = fortLabel(data.get("label"));
+                    // 글자를 바꾸지 않았으면 예전 파일에서 이미 넘친 보루라도 색상과 메모는 고칠 수 있게 둔다.
+                    if (points[selected].type === "fort" && name !== fortLabel(points[selected].label) && points.filter(p => p.type === "fort" && fortLabel(p.label) === name).length >= sameFortLimit) {
+                        field.setCustomValidity(t("labelLimit", { name }));
+                        field.reportValidity();
+                        return;
+                    }
                     editor.current.close();
                     commit(points.map((p, i) => i === selected ? { ...p, label: data.get("label"), memo: data.get("memo"), color: data.get("color") } : p));
                 }}>
                     <h5>{t(points[selected].type)}</h5>
-                    <label className="d-block mb-2">{t("label")}<input className="form-control" name="label" maxLength={8} defaultValue={points[selected].label} /></label>
+                    <label className="d-block mb-2">{t("label")}<input className="form-control" name="label" maxLength={8} defaultValue={points[selected].label} onInput={e => e.currentTarget.setCustomValidity("")} /></label>
                     <label className="d-block mb-2">{t("color")}<input className="form-control form-control-color" type="color" list="el-planner-colors" name="color" defaultValue={points[selected].color} /></label>
                     <label className="d-block mb-3">{t("memo")}<textarea className="form-control" name="memo" rows={5} cols={36} maxLength={500} defaultValue={points[selected].memo} /></label>
                     <button type="button" className="btn btn-outline-secondary me-2" onClick={() => editor.current.close()}>{t("cancel")}</button>
