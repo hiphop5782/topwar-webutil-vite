@@ -22,7 +22,9 @@
         "invalid": "Check your EL plan JSON file.",
         "failed": "Map unavailable.",
         "limit": "Placement limit reached.",
-        "zoom": "Zoom"
+        "zoom": "Zoom",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out"
     },
     "home": {
         "research": {

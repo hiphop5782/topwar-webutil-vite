@@ -22,7 +22,9 @@
         "invalid": "EL建設計画のJSONを確認してください。",
         "failed": "地図を読み込めません。",
         "limit": "配置上限に達しました。",
-        "zoom": "倍率"
+        "zoom": "倍率",
+        "zoomIn": "拡大",
+        "zoomOut": "縮小"
     },
     "home": {
         "research": {

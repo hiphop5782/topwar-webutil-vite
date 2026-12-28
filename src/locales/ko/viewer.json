@@ -22,7 +22,9 @@
         "invalid": "EL 건설 계획 JSON 파일을 확인하세요.",
         "failed": "지도를 불러오지 못했습니다.",
         "limit": "더 이상 배치할 수 없습니다.",
-        "zoom": "확대 비율"
+        "zoom": "확대 비율",
+        "zoomIn": "확대",
+        "zoomOut": "축소"
     },
     "home": {
         "research": {

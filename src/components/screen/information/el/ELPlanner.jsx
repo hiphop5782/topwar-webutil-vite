@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import mapUrl from "@src/assets/images/el-map.jpg";
 
 const width = 1664, height = 2380, limit = 2000;
+const zooms = [1, 1.5, 2, 3, 4];
 const colors = { fort: "#1745ae", ps: "#ac3900" };
 const presets = [colors.fort, colors.ps, "#c2185b", "#7b1fa2", "#00838f", "#2e7d32", "#f9a825", "#eeeeee", "#212121"];
 
@@ -110,7 +112,7 @@ function draw(ctx, points, selected = -1, blocked = false, grid = false) {
 export default function ELPlanner() {
     const { t } = useTranslation("viewer", { keyPrefix: "elPlanner" });
     const map = useRef(null), overlay = useRef(null), input = useRef(null);
-    const ghost = useRef(null), editor = useRef(null);
+    const ghost = useRef(null), editor = useRef(null), viewport = useRef(null);
     const [label, setLabel] = useState("");
     const [memo, setMemo] = useState("");
     const [palette, setPalette] = useState(colors);
@@ -197,6 +199,16 @@ export default function ELPlanner() {
         if (mode === "edit" && nearest >= 0) editor.current.showModal();
     }
 
+    function changeZoom(step) {
+        // 보고 있던 화면 가운데가 확대·축소 뒤에도 가운데에 오도록 스크롤을 맞춘다.
+        const box = viewport.current;
+        const x = (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, y = (box.scrollTop + box.clientHeight / 2) / box.scrollHeight;
+        ghost.current.hidden = true;
+        flushSync(() => setZoom(zooms[zooms.indexOf(zoom) + step]));
+        box.scrollLeft = x * box.scrollWidth - box.clientWidth / 2;
+        box.scrollTop = y * box.scrollHeight - box.clientHeight / 2;
+    }
+
     async function load(event) {
         const file = event.target.files[0];
         event.target.value = "";
@@ -239,9 +251,6 @@ export default function ELPlanner() {
                 ))}
                 <button className="btn btn-outline-secondary" disabled={history.length === 1} onClick={undo} aria-keyshortcuts="Control+Z">{t("undo")} (Ctrl+Z)</button>
                 <button className="btn btn-outline-danger" disabled={!points.length} onClick={() => commit([])}>{t("clear")}</button>
-                <select className="form-select w-auto" aria-label={t("zoom")} value={zoom} onChange={e => setZoom(Number(e.target.value))}>
-                    {[1, 1.5, 2, 3, 4].map(n => <option key={n} value={n}>{n * 100}%</option>)}
-                </select>
             </div>
             <div className="d-flex flex-wrap gap-2 mb-2">
                 <input hidden ref={input} type="file" accept=".json,application/json" onChange={load} />
@@ -272,11 +281,18 @@ export default function ELPlanner() {
             </dialog>
             <p className="small mb-2" role="status">{t(mode === "edit" ? "editHelp" : selected < 0 ? "help" : "destination")}</p>
             {(error || status === "failed") && <p role="alert" className="text-danger">{t(error || "failed")}</p>}
-            <div className="overflow-auto rounded" style={{ maxHeight: "70vh" }}>
-                <div className="position-relative overflow-hidden" style={{ width: zoom * 100 + "%", aspectRatio: width / height }}>
-                    <img ref={map} className="w-100 d-block" src={mapUrl} alt="EL" draggable={false} onLoad={() => setStatus("ready")} onError={() => setStatus("failed")} />
-                    <canvas ref={overlay} className="position-absolute top-0 start-0 w-100" width={width} height={height} onClick={e => handleMap(e, false)} onPointerMove={e => handleMap(e, true)} onPointerLeave={() => { ghost.current.hidden = true; }} style={{ cursor: "crosshair" }} />
-                    <canvas hidden aria-hidden="true" ref={ghost} width={48} height={36} className="position-absolute" style={{ width: 4800 / width + "%", aspectRatio: "4 / 3", transform: "translate(-50%, -50%)", pointerEvents: "none", opacity: 0.8 }} />
+            <div className="position-relative">
+                <div ref={viewport} className="overflow-auto rounded" style={{ maxHeight: "70vh" }}>
+                    <div className="position-relative overflow-hidden" style={{ width: zoom * 100 + "%", aspectRatio: width / height }}>
+                        <img ref={map} className="w-100 d-block" src={mapUrl} alt="EL" draggable={false} onLoad={() => setStatus("ready")} onError={() => setStatus("failed")} />
+                        <canvas ref={overlay} className="position-absolute top-0 start-0 w-100" width={width} height={height} onClick={e => handleMap(e, false)} onPointerMove={e => handleMap(e, true)} onPointerLeave={() => { ghost.current.hidden = true; }} style={{ cursor: "crosshair" }} />
+                        <canvas hidden aria-hidden="true" ref={ghost} width={48} height={36} className="position-absolute" style={{ width: 4800 / width + "%", aspectRatio: "4 / 3", transform: "translate(-50%, -50%)", pointerEvents: "none", opacity: 0.8 }} />
+                    </div>
+                </div>
+                <div className="btn-group-vertical position-absolute top-0 end-0 mt-2 me-4 shadow" role="group" aria-label={t("zoom")}>
+                    <button type="button" className="btn btn-light border fs-5 fw-bold lh-1 py-2" aria-label={t("zoomIn")} title={t("zoomIn")} disabled={zoom === zooms.at(-1)} onClick={() => changeZoom(1)}>+</button>
+                    <span className="bg-light border-start border-end small text-center py-1 px-2" aria-live="polite">{zoom * 100}%</span>
+                    <button type="button" className="btn btn-light border fs-5 fw-bold lh-1 py-2" aria-label={t("zoomOut")} title={t("zoomOut")} disabled={zoom === zooms[0]} onClick={() => changeZoom(-1)}>−</button>
                 </div>
             </div>
         </section>
