@@ -30,6 +30,10 @@
         },
 
         "el": {
+            "planner": {
+                "title": "Top War Eternal Land Construction Planner",
+                "description": "Place and connect forts and power stations on the Eternal Land map, then save your construction plan as JSON or PNG."
+            },
             "home": {
                 "title": "Top War Eternal Land Scores & Data"
             },

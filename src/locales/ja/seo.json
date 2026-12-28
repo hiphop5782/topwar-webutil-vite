@@ -30,6 +30,10 @@
         },
 
         "el": {
+            "planner": {
+                "title": "Top War Eternal Land 建設計画ツール",
+                "description": "Eternal Landの地図に要塞と発電所を配置してつなぎ、建設計画をJSONまたはPNGで保存できます。"
+            },
             "home": {
                 "title": "Top War Eternal Land スコア・データ"
             },

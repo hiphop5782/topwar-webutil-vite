@@ -1,4 +1,13 @@
 {
+    "elFacilities": {
+        "headquarters": "원정 본부",
+        "commandTower": "원정 사령탑",
+        "research": "연구시설",
+        "arsenal": "무기고",
+        "base": "군사기지",
+        "fortress": "군사요새",
+        "city": "영원의 도시"
+    },
     "elPlanner": {
         "edit": "글자·메모 편집",
         "label": "표시 글자 (최대 8자)",

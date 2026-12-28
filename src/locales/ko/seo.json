@@ -30,6 +30,10 @@
         },
 
         "el": {
+            "planner": {
+                "title": "Top War 영원의 땅 건설 계획",
+                "description": "영원의 땅 지도에 보루와 발전소를 배치하고 이어서 건설 계획을 만든 뒤 JSON이나 PNG로 저장합니다."
+            },
             "home": {
                 "title": "Top War 영원의 땅 점수 및 정보"
             },

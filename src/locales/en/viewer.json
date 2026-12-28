@@ -1,4 +1,13 @@
 {
+    "elFacilities": {
+        "headquarters": "Expedition HQ",
+        "commandTower": "Expedition Command Tower",
+        "research": "Research Facility",
+        "arsenal": "Arsenal",
+        "base": "Military Base",
+        "fortress": "Military Fortress",
+        "city": "Eternal City"
+    },
     "elPlanner": {
         "edit": "Edit label & notes",
         "label": "Label (up to 8 characters)",

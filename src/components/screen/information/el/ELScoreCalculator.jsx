@@ -1,4 +1,5 @@
 import BuildingList from "@src/assets/json/el/buildings.json";
+import { facilityName } from "./elFacilityName";
 import ColorList from "@src/assets/json/colors.json";
 import { useListParamState } from "@src/hooks/useListParamState";
 import { useParamState } from "@src/hooks/useParamState";
@@ -962,13 +963,7 @@ export default function ELScoreCalculator() {
     );
 
     const getFacilityName = useCallback(
-        (building) =>
-            t(
-                `elScoreCalculator.facilities.${building.i18nKey}`,
-                {
-                    defaultValue: building.name
-                }
-            ),
+        (building) => facilityName(t, building.name),
         [t]
     );
 

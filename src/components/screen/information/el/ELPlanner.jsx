@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import mapUrl from "@src/assets/images/el-map.jpg";
+import SEO from "@src/components/template/SEO";
 import { alignPoints, cells, clamp, createConnector, height, isBlocked, snap, tileX, tileY, width } from "./elGrid";
 
 const limit = 2000;
@@ -104,6 +105,7 @@ function draw(ctx, points, selected = -1, blocked = false, grid = false) {
 
 export default function ELPlanner() {
     const { t } = useTranslation("viewer", { keyPrefix: "elPlanner" });
+    const { t: seo } = useTranslation("seo", { keyPrefix: "information.el.planner" });
     const map = useRef(null), overlay = useRef(null), input = useRef(null);
     const ghost = useRef(null), editor = useRef(null), viewport = useRef(null);
     const sheet = useRef(null), zoomRef = useRef(1), drag = useRef(null), plan = useRef(null), redraw = useRef(null);
@@ -336,6 +338,7 @@ export default function ELPlanner() {
 
     return (
         <section aria-label={t("title")}>
+            <SEO title={seo("title")} description={seo("description")} />
             <div className="d-flex flex-wrap gap-2 mb-2">
                 {["fort", "ps", "edit", "move", "erase"].map(tool => (
                     <button key={tool} className={mode === tool ? "btn btn-dark" : "btn btn-outline-secondary"} aria-pressed={mode === tool} onClick={() => { resetSelection(); setMode(tool); }}>

@@ -1,4 +1,13 @@
 {
+    "elFacilities": {
+        "headquarters": "遠征本部",
+        "commandTower": "遠征司令塔",
+        "research": "研究施設",
+        "arsenal": "武器庫",
+        "base": "軍事基地",
+        "fortress": "軍事要塞",
+        "city": "永遠の都市"
+    },
     "elPlanner": {
         "edit": "文字・メモ編集",
         "label": "表示文字（最大8文字）",

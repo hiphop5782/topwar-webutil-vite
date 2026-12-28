@@ -19,6 +19,7 @@ import {
 } from "react";
 
 import "./EternalLandScore.css";
+import { facilityName } from "./elFacilityName";
 import { useCanonicalUrl } from "@src/hooks/useCanonicalUrl";
 
 const createFacilities = () =>
@@ -61,13 +62,7 @@ export default function EternalLandScore() {
     );
 
     const getFacilityName = useCallback(
-        (facility) =>
-            t(
-                `eternalLandScore.facilities.${facility.i18nKey}`,
-                {
-                    defaultValue: facility.name
-                }
-            ),
+        (facility) => facilityName(t, facility.name),
         [t]
     );
 
