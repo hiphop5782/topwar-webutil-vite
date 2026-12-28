@@ -17,7 +17,7 @@
         "load": "Load JSON",
         "json": "Save JSON",
         "png": "Save PNG",
-        "help": "Choose a facility and tap the map to place it on the tile grid. A fort covers 10×10 tiles and a power station 6×6. Areas may overlap, but centers may not. To move it, select Move, tap a facility, then tap its destination.",
+        "help": "Choose a facility and tap the map to place it on the tile grid. A fort covers 10×10 tiles and a power station 6×6. Areas may overlap, but a facility's center cannot be inside another facility's area. Drag to pan the map and use the mouse wheel to zoom. To move it, select Move, tap a facility, then tap its destination.",
         "destination": "Tap the destination.",
         "invalid": "Check your EL plan JSON file.",
         "failed": "Map unavailable.",

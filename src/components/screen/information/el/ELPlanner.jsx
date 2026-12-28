@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import mapUrl from "@src/assets/images/el-map.jpg";
 
 const width = 1664, height = 2380, limit = 2000;
-const zooms = [1, 1.5, 2, 3, 4];
+// 100배면 한 칸이 화면의 약 1/4을 차지한다. 그 이상은 브라우저가 요소를 정상적으로 그리지 못할 수 있어 막는다.
+const maxZoom = 100;
 const colors = { fort: "#1745ae", ps: "#ac3900" };
 const presets = [colors.fort, colors.ps, "#c2185b", "#7b1fa2", "#00838f", "#2e7d32", "#f9a825", "#eeeeee", "#212121"];
 
@@ -27,19 +28,20 @@ function snap(x, y) {
     return { x: (u + v) * tileX / width, y: (u - v) * tileY / height };
 }
 
-// 영역은 서로 겹쳐도 되고 중심이 같은 칸 위치인 경우만 막는다. 한 칸 떨어지면 이 거리는 2 이상이다.
-function sameCenter(a, b) {
-    return Math.abs(a.x - b.x) * width / tileX + Math.abs(a.y - b.y) * height / tileY < 1;
+// 영역끼리는 겹쳐도 되지만 한 시설의 중심이 다른 시설의 영역 안에 들어가면 안 된다. 중심이 영역 경계선에 놓이는 것은 허용한다.
+// 아래 거리는 칸 거리의 2배라 큰 쪽의 한 변 칸 수보다 작으면 중심이 영역 안이다. 1을 빼는 것은 소수 오차 여유다.
+function centerBlocked(a, b) {
+    return Math.abs(a.x - b.x) * width / tileX + Math.abs(a.y - b.y) * height / tileY < Math.max(cells[a.type], cells[b.type]) - 1;
 }
 
 const nudges = [-2, -1, 0, 1, 2].flatMap(u => [-2, -1, 0, 1, 2].map(v => [u, v])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
-// 칸 단위가 아니던 예전 계획은 가장 가까운 칸에 맞추고, 그 때문에 중심이 겹치면 2칸 안의 빈자리로 옮긴다. 빈자리가 없으면 그대로 둔다.
+// 칸 단위가 아니던 예전 계획은 가장 가까운 칸에 맞추고, 중심이 다른 영역 안에 있으면 2칸 안의 빈자리로 옮긴다. 빈자리가 없으면 그대로 둔다.
 function alignPoints(points) {
     return points.reduce((placed, point) => {
         const base = snap(point.x, point.y);
         const spots = nudges.map(([u, v]) => ({ ...point, ...snap(base.x + (u + v) * tileX / width, base.y + (u - v) * tileY / height) }));
-        placed.push(spots.find(spot => !placed.some(p => sameCenter(p, spot))) ?? spots[0]);
+        placed.push(spots.find(spot => !placed.some(p => centerBlocked(p, spot))) ?? spots[0]);
         return placed;
     }, []);
 }
@@ -113,6 +115,7 @@ export default function ELPlanner() {
     const { t } = useTranslation("viewer", { keyPrefix: "elPlanner" });
     const map = useRef(null), overlay = useRef(null), input = useRef(null);
     const ghost = useRef(null), editor = useRef(null), viewport = useRef(null);
+    const sheet = useRef(null), zoomRef = useRef(1), drag = useRef(null);
     const [label, setLabel] = useState("");
     const [memo, setMemo] = useState("");
     const [palette, setPalette] = useState(colors);
@@ -126,10 +129,56 @@ export default function ELPlanner() {
     const forts = points.filter(p => p.type === "fort").length;
 
     useEffect(() => {
-        const ctx = overlay.current.getContext("2d");
-        ctx.clearRect(0, 0, width, height);
-        draw(ctx, points, selected);
+        // 크게 확대해도 선명하도록 지도 전체가 아니라 화면에 보이는 부분만 화면 해상도로 그린다.
+        const box = viewport.current, canvas = overlay.current;
+        function render() {
+            const ratio = window.devicePixelRatio, scale = sheet.current.getBoundingClientRect().width / width * ratio;
+            const w = Math.round(box.clientWidth * ratio), h = Math.round(box.clientHeight * ratio);
+            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+            Object.assign(canvas.style, { left: box.scrollLeft + "px", top: box.scrollTop + "px", width: w / ratio + "px", height: h / ratio + "px" });
+            const ctx = canvas.getContext("2d");
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            ctx.setTransform(scale, 0, 0, scale, -box.scrollLeft * ratio, -box.scrollTop * ratio);
+            draw(ctx, points, selected);
+        }
+        render();
+        const observer = new ResizeObserver(render);
+        observer.observe(box);
+        observer.observe(sheet.current);
+        box.addEventListener("scroll", render);
+        return () => {
+            observer.disconnect();
+            box.removeEventListener("scroll", render);
+        };
     }, [points, selected]);
+
+    const zoomBy = useCallback((factor, clientX, clientY) => {
+        // 기준점(휠은 마우스 위치, 버튼은 화면 가운데)에 있던 지도 위치가 배율이 바뀐 뒤에도 그 자리에 있게 스크롤을 맞춘다.
+        const box = viewport.current, before = sheet.current.getBoundingClientRect();
+        const x = (clientX - before.left) / before.width, y = (clientY - before.top) / before.height;
+        zoomRef.current = clamp(zoomRef.current * factor, 1, maxZoom);
+        ghost.current.hidden = true;
+        flushSync(() => setZoom(zoomRef.current));
+        const after = sheet.current.getBoundingClientRect();
+        box.scrollLeft += after.left + x * after.width - clientX;
+        box.scrollTop += after.top + y * after.height - clientY;
+    }, []);
+
+    useEffect(() => {
+        const box = viewport.current;
+        function handleWheel(event) {
+            // 가로 스크롤(Shift+휠)과, 더 축소할 수 없을 때의 아래 방향 휠은 원래대로 스크롤되게 둔다.
+            if (event.shiftKey || !event.deltaY || (event.deltaY > 0 && zoomRef.current === 1 && !event.ctrlKey)) return;
+            event.preventDefault();
+            if (drag.current?.active) return;
+            const delta = event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1);
+            zoomBy(Math.exp(-clamp(delta, -300, 300) * 0.002), event.clientX, event.clientY);
+        }
+        // React의 onWheel은 passive라 기본 스크롤을 막을 수 없다.
+        box.addEventListener("wheel", handleWheel, { passive: false });
+        return () => box.removeEventListener("wheel", handleWheel);
+    }, [zoomBy]);
 
     const resetSelection = useCallback(() => {
         ghost.current.hidden = true;
@@ -169,11 +218,11 @@ export default function ELPlanner() {
             const spot = snap(x, y);
             const candidate = selected >= 0 ? { ...points[selected], ...spot } : { type: mode, ...spot, label, memo, color: palette[mode] };
             const full = selected < 0 && points.length >= limit;
-            const blocked = full || points.some((p, i) => i !== selected && sameCenter(p, candidate));
+            const blocked = full || points.some((p, i) => i !== selected && centerBlocked(p, candidate));
             if (preview) {
                 const ctx = canvas.getContext("2d");
                 // 칸 선이 뭉개지지 않도록 화면에 보이는 크기 그대로의 해상도로 그린다.
-                const ratio = Math.max(1, rect.width / width * window.devicePixelRatio);
+                const ratio = clamp(rect.width / width * window.devicePixelRatio, 1, 40);
                 canvas.width = Math.round(48 * ratio);
                 canvas.height = Math.round(36 * ratio);
                 ctx.scale(canvas.width / 48, canvas.height / 36);
@@ -199,14 +248,35 @@ export default function ELPlanner() {
         if (mode === "edit" && nearest >= 0) editor.current.showModal();
     }
 
-    function changeZoom(step) {
-        // 보고 있던 화면 가운데가 확대·축소 뒤에도 가운데에 오도록 스크롤을 맞춘다.
+    function zoomCenter(factor) {
+        const rect = viewport.current.getBoundingClientRect();
+        zoomBy(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    }
+
+    // 터치는 브라우저의 기본 스크롤을 쓰고, 마우스와 펜은 누른 채 끌면 지도를 움직인다. 조금만 움직였으면 클릭으로 본다.
+    function startDrag(event) {
         const box = viewport.current;
-        const x = (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, y = (box.scrollTop + box.clientHeight / 2) / box.scrollHeight;
-        ghost.current.hidden = true;
-        flushSync(() => setZoom(zooms[zooms.indexOf(zoom) + step]));
-        box.scrollLeft = x * box.scrollWidth - box.clientWidth / 2;
-        box.scrollTop = y * box.scrollHeight - box.clientHeight / 2;
+        drag.current = { active: event.pointerType !== "touch" && event.button === 0, moved: false, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop };
+    }
+
+    function moveMap(event) {
+        const start = drag.current;
+        if (!start?.active) return handleMap(event, true);
+        const dx = event.clientX - start.x, dy = event.clientY - start.y;
+        if (!start.moved) {
+            if (Math.hypot(dx, dy) < 5) return;
+            start.moved = true;
+            ghost.current.hidden = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.style.cursor = "grabbing";
+        }
+        viewport.current.scrollLeft = start.left - dx;
+        viewport.current.scrollTop = start.top - dy;
+    }
+
+    function endDrag(event) {
+        if (drag.current) drag.current.active = false;
+        event.currentTarget.style.cursor = "crosshair";
     }
 
     async function load(event) {
@@ -283,16 +353,16 @@ export default function ELPlanner() {
             {(error || status === "failed") && <p role="alert" className="text-danger">{t(error || "failed")}</p>}
             <div className="position-relative">
                 <div ref={viewport} className="overflow-auto rounded" style={{ maxHeight: "70vh" }}>
-                    <div className="position-relative overflow-hidden" style={{ width: zoom * 100 + "%", aspectRatio: width / height }}>
+                    <div ref={sheet} className="position-relative overflow-hidden user-select-none" style={{ width: zoom * 100 + "%", aspectRatio: width / height, cursor: "crosshair" }} onClick={e => { if (!drag.current?.moved) handleMap(e, false); }} onPointerDown={startDrag} onPointerMove={moveMap} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={() => { ghost.current.hidden = true; if (!drag.current?.moved && drag.current) drag.current.active = false; }}>
                         <img ref={map} className="w-100 d-block" src={mapUrl} alt="EL" draggable={false} onLoad={() => setStatus("ready")} onError={() => setStatus("failed")} />
-                        <canvas ref={overlay} className="position-absolute top-0 start-0 w-100" width={width} height={height} onClick={e => handleMap(e, false)} onPointerMove={e => handleMap(e, true)} onPointerLeave={() => { ghost.current.hidden = true; }} style={{ cursor: "crosshair" }} />
+                        <canvas ref={overlay} className="position-absolute" style={{ pointerEvents: "none" }} />
                         <canvas hidden aria-hidden="true" ref={ghost} width={48} height={36} className="position-absolute" style={{ width: 4800 / width + "%", aspectRatio: "4 / 3", transform: "translate(-50%, -50%)", pointerEvents: "none", opacity: 0.8 }} />
                     </div>
                 </div>
                 <div className="btn-group-vertical position-absolute top-0 end-0 mt-2 me-4 shadow" role="group" aria-label={t("zoom")}>
-                    <button type="button" className="btn btn-light border fs-5 fw-bold lh-1 py-2" aria-label={t("zoomIn")} title={t("zoomIn")} disabled={zoom === zooms.at(-1)} onClick={() => changeZoom(1)}>+</button>
-                    <span className="bg-light border-start border-end small text-center py-1 px-2" aria-live="polite">{zoom * 100}%</span>
-                    <button type="button" className="btn btn-light border fs-5 fw-bold lh-1 py-2" aria-label={t("zoomOut")} title={t("zoomOut")} disabled={zoom === zooms[0]} onClick={() => changeZoom(-1)}>−</button>
+                    <button type="button" className="btn btn-light border fs-5 fw-bold lh-1 py-2" aria-label={t("zoomIn")} title={t("zoomIn")} disabled={zoom >= maxZoom} onClick={() => zoomCenter(1.5)}>+</button>
+                    <span className="bg-light border-start border-end small text-center py-1 px-2" aria-live="polite">{Math.round(zoom * 100)}%</span>
+                    <button type="button" className="btn btn-light border fs-5 fw-bold lh-1 py-2" aria-label={t("zoomOut")} title={t("zoomOut")} disabled={zoom <= 1} onClick={() => zoomCenter(1 / 1.5)}>−</button>
                 </div>
             </div>
         </section>
