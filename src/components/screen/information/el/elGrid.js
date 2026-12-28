@@ -60,8 +60,12 @@ export function alignPoints(points) {
 }
 
 const minU = -2, maxU = 1140, minV = -760, maxV = 390, rowSize = maxV - minV + 1;
+const indexOf = (u, v) => (u - minU) * rowSize + v - minV;
+const tileAt = index => ({ u: Math.floor(index / rowSize) + minU, v: index % rowSize + minV });
 const distance = (a, b) => Math.max(Math.abs(a.u - b.u), Math.abs(a.v - b.v));
 const reach = (a, b) => (a.size + b.size) / 2;
+// 끌어서 이을 때 새 시설의 영역이 다른 영역과 겹쳐도 되는 칸 수.
+const overlapLimit = 1;
 
 // 두 영역이 겹치거나 변을 1칸 이상 맞대면 이어진 것으로 본다. 꼭짓점만 닿은 것은 이어진 것이 아니다.
 function linked(a, b) {
@@ -69,7 +73,20 @@ function linked(a, b) {
     return Math.max(du, dv) <= reach(a, b) && Math.min(du, dv) < reach(a, b);
 }
 
-// 끌기 시작점과 끝점을 가장 적은 시설로 잇는 함수를 만든다. 끄는 동안 바뀌지 않는 시작점은 미리 받아 계산을 재사용한다. 이미 놓은 시설은 새로 짓지 않고 거쳐 갈 수 있다. 기존 시설이나 유적에서 시작하거나 끝나면 거기에 붙이고, 빈 곳이면 그 자리에도 시설을 놓는다.
+// 중심이 지도 밖인 칸은 1. 지도가 바뀌지 않으므로 한 번만 만든다.
+let outside;
+function getOutside() {
+    if (outside) return outside;
+    outside = new Uint8Array((maxU - minU + 1) * rowSize);
+    for (let u = minU; u <= maxU; u++) for (let v = minV; v <= maxV; v++) {
+        const px = (u + originU + v + originV) * tileX, py = (u + originU - v - originV) * tileY;
+        if (px < 0 || px > width || py < 0 || py > height) outside[indexOf(u, v)] = 1;
+    }
+    return outside;
+}
+
+// 끌기 시작점에서 끝점까지 영역이 맞닿도록 가장 적은 시설로 잇는 함수를 만든다. 끄는 동안 바뀌지 않는 시작점은 미리 받아 계산을 재사용한다.
+// 기존 시설이나 유적에서 시작하거나 끝나면 거기에 붙이고, 이미 놓은 시설은 새로 짓지 않고 거쳐 갈 수 있다. 빈 곳에서 끝나면 마지막 시설이 그 지점을 덮는다.
 // 결과는 새로 지을 시설의 위치 목록이고, 이을 수 없으면 null이다.
 export function createConnector(points, type, from) {
     const size = cells[type];
@@ -78,122 +95,151 @@ export function createConnector(points, type, from) {
         return { u, v, size: cells[p.type] };
     };
     const owned = points.map(toArea), obstacles = [...ruins.map(toArea), ...owned];
-    const closed = new Uint8Array((maxU - minU + 1) * rowSize);
-    const inMap = (u, v) => {
-        const { x, y } = toPoint(u, v);
-        return x >= 0 && x <= 1 && y >= 0 && y <= 1;
-    };
-    obstacles.forEach(p => {
-        const radius = Math.max(p.size, size) / 2 - 1;
-        for (let u = Math.max(minU, p.u - radius); u <= Math.min(maxU, p.u + radius); u++) for (let v = Math.max(minV, p.v - radius); v <= Math.min(maxV, p.v + radius); v++) closed[(u - minU) * rowSize + v - minV] = 1;
+    const start = findEnd(from);
+
+    // counts는 칸마다 그 자리에 시설을 지어 시작점과 이으려면 필요한 새 시설 수(그 시설 포함, 0은 아직 모름), roots는 그 줄이 뻗어 나온 기존 영역이다.
+    const closed = getOutside().slice(), counts = new Uint16Array(closed.length), roots = new Int16Array(closed.length);
+    (start.fresh ? [...obstacles, start] : obstacles).forEach(p => {
+        const radius = reach(p, { size }) - overlapLimit - 1;
+        for (let u = Math.max(minU, p.u - radius); u <= Math.min(maxU, p.u + radius); u++) for (let v = Math.max(minV, p.v - radius); v <= Math.min(maxV, p.v + radius); v++) closed[indexOf(u, v)] = 1;
     });
 
-    function findEnd(point) {
-        const [u, v] = toTile(point);
-        const near = obstacles.filter(p => distance(p, { u, v }) < Math.max(p.size, size) / 2).sort((a, b) => distance(a, { u, v }) - distance(b, { u, v }))[0];
-        return near ?? { u, v, size, fresh: true };
-    }
-
-    // 시설을 count번 건너뛰어 잇는 배치를 찾는다. 직선 위의 이상적인 위치마다 주변 radius칸을 후보로 두고, 직선에서 가장 덜 벗어나는 조합을 고른다.
-    function search(start, end, count, radius) {
-        const first = reach(start, { size }), last = reach(end, { size }), total = first + last + size * (count - 2);
-        let layer = [{ ...start, cost: 0 }];
-        for (let i = 1; i < count; i++) {
-            const done = first + size * (i - 1), left = total - done;
-            const idealU = start.u + (end.u - start.u) * done / total, idealV = start.v + (end.v - start.v) * done / total;
-            const next = [];
-            for (let u = Math.max(minU, Math.round(idealU) - radius); u <= Math.min(maxU, Math.round(idealU) + radius); u++) for (let v = Math.max(minV, Math.round(idealV) - radius); v <= Math.min(maxV, Math.round(idealV) + radius); v++) {
-                if (closed[(u - minU) * rowSize + v - minV] || Math.max(Math.abs(u - end.u), Math.abs(v - end.v)) > left || !inMap(u, v)) continue;
-                const node = { u, v, size, cost: Infinity };
-                for (const previous of layer) if (previous.cost < node.cost && linked(previous, node) && distance(previous, node) >= Math.max(previous.size, size) / 2) Object.assign(node, { cost: previous.cost, previous });
-                if (!node.previous) continue;
-                node.cost += (u - idealU) ** 2 + (v - idealV) ** 2;
-                next.push(node);
-            }
-            if (!next.length) return null;
-            layer = next;
+    // 한 영역에 맞닿게 새 시설을 놓을 수 있는 상대 위치.
+    const rings = new Map();
+    function ringOf(area) {
+        if (rings.has(area.size)) return rings.get(area.size);
+        const far = reach(area, { size }), ring = [];
+        for (let u = -far; u <= far; u++) for (let v = -far; v <= far; v++) {
+            const long = Math.max(Math.abs(u), Math.abs(v)), short = Math.min(Math.abs(u), Math.abs(v));
+            if (long >= far - overlapLimit && short < far) ring.push([u, v]);
         }
-        const tail = layer.filter(node => linked(node, end) && distance(node, end) >= Math.max(end.size, size) / 2).sort((a, b) => a.cost - b.cost)[0];
-        if (!tail) return null;
+        rings.set(area.size, ring);
+        return ring;
+    }
+
+    function around(area) {
+        const spots = [];
+        for (const [du, dv] of ringOf(area)) {
+            const u = area.u + du, v = area.v + dv;
+            if (u >= minU && u <= maxU && v >= minV && v <= maxV && !closed[indexOf(u, v)]) spots.push(indexOf(u, v));
+        }
+        return spots;
+    }
+
+    // 시작점에서 이어진 기존 영역들. cost는 거기까지 새로 지은 수, via는 바로 앞의 새 시설 칸이다(기존 영역에서 곧장 이어졌으면 그 영역의 via를 물려받는다).
+    const anchors = [{ area: start, cost: 0, via: null }];
+    let pending = owned.filter(p => p !== start), frontier = [], depth = 0;
+    function absorb(first) {
+        for (let i = first; i < anchors.length; i++) {
+            const { area, via } = anchors[i];
+            pending = pending.filter(p => !linked(area, p) || !anchors.push({ area: p, cost: depth, via }));
+        }
+    }
+    absorb(0);
+
+    // 새 시설을 하나 더 지어 닿을 수 있는 칸들로 넓힌다. 더 넓힐 곳이 없으면 false를 돌려준다.
+    let expanded = 0;
+    function expand() {
+        const next = [], first = anchors.length;
+        depth++;
+        for (; expanded < first; expanded++) for (const spot of around(anchors[expanded].area)) if (!counts[spot]) {
+            counts[spot] = depth;
+            roots[spot] = expanded;
+            next.push(spot);
+        }
+        const ring = ringOf({ size }), shifts = Int32Array.from(ring, ([u, v]) => u * rowSize + v);
+        for (const index of frontier) {
+            const { u, v } = tileAt(index), inside = u - size >= minU && u + size <= maxU && v - size >= minV && v + size <= maxV;
+            const root = roots[index];
+            for (const spot of inside ? shifts : around({ u, v, size })) {
+                const target = inside ? index + spot : spot;
+                if (counts[target] || closed[target]) continue;
+                counts[target] = depth;
+                roots[target] = root;
+                next.push(target);
+            }
+        }
+        frontier = next;
+        pending = pending.filter(p => {
+            const spots = around(p).filter(spot => counts[spot] === depth);
+            if (!spots.length) return true;
+            const gap = spot => Math.hypot(tileAt(spot).u - start.u, tileAt(spot).v - start.v);
+            anchors.push({ area: p, cost: depth, via: spots.reduce((best, spot) => gap(spot) < gap(best) ? spot : best) });
+            return false;
+        });
+        absorb(first);
+        return next.length > 0 || anchors.length > first;
+    }
+
+    function findEnd(point) {
+        const [u, v] = toTile(point), spot = { u, v, size, fresh: true };
+        return obstacles.filter(p => distance(p, spot) < reach(p, spot) - overlapLimit).sort((a, b) => distance(a, spot) - distance(b, spot))[0] ?? spot;
+    }
+
+    // 마지막 시설부터 거꾸로 짚어 가며 곧은 줄에 가장 가까운 배치를 고른다. 새 시설끼리도 1칸 넘게 겹치면 다른 후보로 바꾼다.
+    function trace(last, budget, tries) {
         const path = [];
-        for (let node = tail; node.previous; node = node.previous) path.unshift(node);
-        return isApart([start, ...path, end].filter(p => p.fresh || path.includes(p))) ? path : null;
+        const fits = tile => path.every(p => distance(p, tile) >= size - overlapLimit);
+        function visit(index, left, line) {
+            if (tries.left-- <= 0) return false;
+            const tile = { ...tileAt(index), size };
+            if (!fits(tile)) return false;
+            path.push(tile);
+            for (const anchor of anchors) {
+                if (anchor.cost >= left || !linked(anchor.area, tile)) continue;
+                if (anchor.via === null || visit(anchor.via, anchor.cost, lineTo(anchor.via, anchor.cost))) return true;
+            }
+            if (left > 1) {
+                const share = (line.first + size * (left - 1 - line.cost - 1)) / line.length;
+                const idealU = line.u + line.du * share, idealV = line.v + line.dv * share;
+                const spots = around(tile).filter(spot => counts[spot] && counts[spot] < left).map(spot => {
+                    const { u, v } = tileAt(spot);
+                    return [spot, (u - idealU) ** 2 + (v - idealV) ** 2];
+                }).sort((a, b) => a[1] - b[1]);
+                for (const [spot] of spots) if (visit(spot, left - 1, line)) return true;
+            }
+            path.pop();
+            return false;
+        }
+        function lineTo(index, count) {
+            const { area, cost } = anchors[roots[index]], { u, v } = tileAt(index), first = reach(area, { size });
+            return { u: area.u, v: area.v, du: u - area.u, dv: v - area.v, cost, first, length: Math.max(1, first + size * (count - cost - 1)) };
+        }
+        return visit(last, budget, lineTo(last, budget)) ? path.reverse() : null;
     }
 
-    // 새로 지을 시설끼리 중심이 서로의 영역 안에 들어가지 않는지 확인한다.
-    function isApart(path) {
-        return path.every((a, i) => path.every((b, j) => j <= i || distance(a, b) >= size / 2));
-    }
-
-    // 두 지점 사이에 새로 지어야 하는 이론상 최소 개수. 막힌 곳이 있으면 실제로는 더 필요할 수 있다.
-    function countGap(a, b) {
-        if (linked(a, b)) return 0;
-        const ends = reach(a, { size }) + reach(b, { size }), sum = Math.abs(a.u - b.u) + Math.abs(a.v - b.v);
-        return Math.max(1, 1 + Math.ceil((distance(a, b) - ends) / size), 1 + Math.ceil((sum - (2 * ends - 2)) / (2 * size - 1)));
-    }
-
-    // 두 지점을 직접 잇는 새 시설 목록. 최소 개수부터 시도하되 막혀 있으면 후보 범위를 넓히고, 그래도 안 되면 하나씩 늘린다.
-    const bridges = new Map();
-    function bridge(a, b) {
-        if (!bridges.has(a)) bridges.set(a, new Map());
-        const known = bridges.get(a);
-        if (!known.has(b)) known.set(b, findBridge(a, b));
-        return known.get(b);
-    }
-
-    function findBridge(a, b) {
-        const least = countGap(a, b);
-        if (!least) return [];
-        for (let count = least; count < least + 4; count++) for (const radius of [1, 3, 6, 12]) {
-            const path = search(a, b, count + 1, radius);
-            if (path) return path;
+    function connect(to) {
+        const end = findEnd(to), added = start.fresh ? [start] : [];
+        if (start === end || (end.fresh && start.fresh && distance(start, end) < size / 2)) return added;
+        const goals = [];
+        if (end.fresh) for (let u = Math.max(minU, end.u - size / 2 + 1); u < Math.min(maxU, end.u + size / 2); u++) for (let v = Math.max(minV, end.v - size / 2 + 1); v < Math.min(maxV, end.v + size / 2); v++) {
+            if (!closed[indexOf(u, v)]) goals.push(indexOf(u, v));
+        }
+        else if (linked(start, end)) return added;
+        else goals.push(...around(end));
+        if (!goals.length && !owned.includes(end)) return null;
+        const joined = () => anchors.some(anchor => anchor.area === end && anchor.cost <= depth);
+        while (!joined() && !goals.some(goal => counts[goal])) if (!expand()) return null;
+        const anchor = anchors.find(item => item.area === end);
+        if (anchor && anchor.via === null) return added;
+        const least = anchor?.cost ?? goals.reduce((min, goal) => counts[goal] ? Math.min(min, counts[goal]) : min, Infinity);
+        // 끝이 기존 영역이면 시작점 쪽을 바라보는 자리, 빈 곳이면 마우스에 가장 가까운 자리를 먼저 쓴다.
+        const base = goals.find(goal => counts[goal] === least) ?? anchor.via, root = anchors[roots[base]].area;
+        const ratio = end.fresh ? 0 : reach(end, { size }) / Math.max(1, distance(root, end));
+        const aimU = end.u + (root.u - end.u) * ratio, aimV = end.v + (root.v - end.v) * ratio;
+        const gap = goal => Math.hypot(tileAt(goal).u - aimU, tileAt(goal).v - aimV);
+        for (let budget = least; budget < least + 3; budget++) {
+            while (depth < budget && expand());
+            const candidates = goals.filter(goal => counts[goal] && counts[goal] <= budget).sort((a, b) => gap(a) - gap(b));
+            if (anchor) candidates.push(anchor.via);
+            const tries = { left: 3000 };
+            for (const goal of candidates) {
+                const path = trace(goal, budget, tries);
+                if (path) return [...added, ...path];
+            }
         }
         return null;
     }
 
-    // 새로 지을 개수가 가장 적은 경유 순서를 구한다. 이미 이어 본 구간은 실제 개수, 나머지는 이론상 최소 개수로 계산한다.
-    function findRoute(start, end) {
-        const waiting = [end, ...owned.filter(p => p !== start && p !== end)].map(place => ({ place, cost: Infinity, previous: null }));
-        let current = { place: start, cost: 0, previous: null };
-        while (current.place !== end) {
-            const known = bridges.get(current.place);
-            let nearest = 0;
-            for (let i = 0; i < waiting.length; i++) {
-                const route = waiting[i], tried = known?.get(route.place);
-                const cost = current.cost + (tried === undefined ? countGap(current.place, route.place) : tried?.length ?? Infinity);
-                if (cost < route.cost) Object.assign(route, { cost, previous: current });
-                if (route.cost < waiting[nearest].cost) nearest = i;
-            }
-            current = waiting[nearest];
-            if (current.cost === Infinity) return null;
-            waiting[nearest] = waiting.at(-1);
-            waiting.pop();
-        }
-        const stops = [];
-        for (let route = current; route; route = route.previous) stops.unshift(route.place);
-        return { stops, cost: current.cost };
-    }
-
-    function connect(start, to) {
-        const end = findEnd(to);
-        if (start === end) return [];
-        if (start.fresh && end.fresh && distance(start, end) < size / 2) return [start];
-        const close = path => path && [start, ...path, end].filter(p => p.fresh || path.includes(p));
-        const fresh = [start, end].filter(p => p.fresh).length;
-        let best = close(bridge(start, end));
-        // 막힌 구간이 드러나면 실제 개수를 반영해 경로를 다시 구한다. 예상과 실제가 같아지면 그것이 최소다.
-        for (let i = 0; i < 40; i++) {
-            const route = findRoute(start, end);
-            if (!route || (best && fresh + route.cost >= best.length)) break;
-            const parts = route.stops.slice(1).map((stop, k) => bridge(route.stops[k], stop));
-            if (parts.includes(null)) continue;
-            const path = close(parts.flat());
-            if (isApart(path) && (!best || path.length < best.length)) best = path;
-            if (path.length === fresh + route.cost) break;
-        }
-        return best;
-    }
-
-    const start = findEnd(from);
-    return to => connect(start, to)?.map(({ u, v }) => toPoint(u, v)) ?? null;
+    return to => connect(to)?.map(({ u, v }) => toPoint(u, v)) ?? null;
 }
