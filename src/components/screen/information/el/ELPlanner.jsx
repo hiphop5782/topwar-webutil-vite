@@ -18,19 +18,19 @@ function snap(x, y) {
     return { x: (u + v) * tileX / width, y: (u - v) * tileY / height };
 }
 
-function overlaps(a, b) {
-    const dx = Math.abs(a.x - b.x) * width / tileX, dy = Math.abs(a.y - b.y) * height / tileY;
-    return dx + dy < cells[a.type] + cells[b.type] - 1e-6;
+// 영역은 서로 겹쳐도 되고 중심이 같은 칸 위치인 경우만 막는다. 한 칸 떨어지면 이 거리는 2 이상이다.
+function sameCenter(a, b) {
+    return Math.abs(a.x - b.x) * width / tileX + Math.abs(a.y - b.y) * height / tileY < 1;
 }
 
 const nudges = [-2, -1, 0, 1, 2].flatMap(u => [-2, -1, 0, 1, 2].map(v => [u, v])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
-// 칸 단위가 아니던 예전 계획은 가장 가까운 칸에 맞추고, 그 때문에 겹치면 2칸 안의 빈자리로 옮긴다. 빈자리가 없으면 그대로 둔다.
+// 칸 단위가 아니던 예전 계획은 가장 가까운 칸에 맞추고, 그 때문에 중심이 겹치면 2칸 안의 빈자리로 옮긴다. 빈자리가 없으면 그대로 둔다.
 function alignPoints(points) {
     return points.reduce((placed, point) => {
         const base = snap(point.x, point.y);
         const spots = nudges.map(([u, v]) => ({ ...point, ...snap(base.x + (u + v) * tileX / width, base.y + (u - v) * tileY / height) }));
-        placed.push(spots.find(spot => !placed.some(p => overlaps(p, spot))) ?? spots[0]);
+        placed.push(spots.find(spot => !placed.some(p => sameCenter(p, spot))) ?? spots[0]);
         return placed;
     }, []);
 }
@@ -55,7 +55,7 @@ function download(blob, extension) {
 function draw(ctx, points, selected = -1, blocked = false, grid = false) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    points.forEach(({ type, x, y, label }, index) => {
+    points.forEach(({ type, x, y }, index) => {
         const cx = x * width, cy = y * height;
         const size = cells[type], w = size * tileX, h = size * tileY;
         ctx.save();
@@ -66,7 +66,7 @@ function draw(ctx, points, selected = -1, blocked = false, grid = false) {
         ctx.lineTo(0, h);
         ctx.lineTo(-w, 0);
         ctx.closePath();
-        ctx.fillStyle = blocked ? "#dc1010" : colors[type] + "dc";
+        ctx.fillStyle = blocked ? "#dc1010" : colors[type] + "a6";
         ctx.fill();
         ctx.strokeStyle = selected === index ? "#ffed00" : "white";
         ctx.lineWidth = selected === index ? 3 : 1.5;
@@ -85,7 +85,13 @@ function draw(ctx, points, selected = -1, blocked = false, grid = false) {
             ctx.lineWidth = 0.5;
             ctx.stroke();
         }
-        ctx.scale(size / 10, size / 10);
+        ctx.restore();
+    });
+    // 영역이 겹쳐도 글자가 가려지지 않도록 모든 영역을 그린 뒤에 쓴다.
+    points.forEach(({ type, x, y, label }) => {
+        ctx.save();
+        ctx.translate(x * width, y * height);
+        ctx.scale(cells[type] / 10, cells[type] / 10);
         ctx.fillStyle = "white";
         ctx.font = type === "fort" ? "bold 18px sans-serif" : "bold 15px sans-serif";
         ctx.fillText(blocked ? "×" : label?.trim() || (type === "fort" ? "F" : "PS"), 0, 1, 27);
@@ -152,7 +158,7 @@ export default function ELPlanner() {
             const spot = snap(x, y);
             const candidate = selected >= 0 ? { ...points[selected], ...spot } : { type: mode, ...spot, label, memo };
             const full = selected < 0 && points.length >= limit;
-            const blocked = full || points.some((p, i) => i !== selected && overlaps(p, candidate));
+            const blocked = full || points.some((p, i) => i !== selected && sameCenter(p, candidate));
             if (preview) {
                 const ctx = canvas.getContext("2d");
                 // 칸 선이 뭉개지지 않도록 화면에 보이는 크기 그대로의 해상도로 그린다.
