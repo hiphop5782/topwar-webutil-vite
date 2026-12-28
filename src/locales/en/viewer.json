@@ -2,10 +2,11 @@
     "elPlanner": {
         "edit": "Edit label & notes",
         "label": "Label (up to 8 characters)",
+        "color": "Color",
         "memo": "Notes (included in JSON)",
         "cancel": "Cancel",
         "save": "Save",
-        "editHelp": "Tap a facility to view or edit its label and notes.",
+        "editHelp": "Tap a facility to view or edit its label, color and notes.",
         "title": "Construction plan",
         "fort": "Fort",
         "ps": "Power station",

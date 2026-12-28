@@ -4,6 +4,13 @@ import mapUrl from "@src/assets/images/el-map.jpg";
 
 const width = 1664, height = 2380, limit = 2000;
 const colors = { fort: "#1745ae", ps: "#ac3900" };
+const presets = [colors.fort, colors.ps, "#c2185b", "#7b1fa2", "#00838f", "#2e7d32", "#f9a825", "#eeeeee", "#212121"];
+
+// 밝은 색을 고르면 흰 글자가 안 보이므로 어두운 글자로 바꾼다.
+function textColor(color) {
+    const [red, green, blue] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+    return red * 0.299 + green * 0.587 + blue * 0.114 > 150 ? "#111111" : "#ffffff";
+}
 // 시설이 차지하는 칸 수. 한 변의 칸 수이며 둘 다 짝수라 중심은 항상 격자 교차점에 놓인다.
 const cells = { fort: 10, ps: 6 };
 // 지도에 인쇄된 10x10칸 건물 88개의 위치에서 구한 격자. 한 칸은 가로 tileX * 2, 세로 tileY * 2 px 마름모이고 originU/V는 교차점의 위상이다.
@@ -37,10 +44,11 @@ function alignPoints(points) {
 
 function parsePlan(data) {
     if (data.format !== "el-plan-v1" || !Array.isArray(data.points) || data.points.length > limit) throw new Error();
-    return data.points.map(({ type, x, y, label = "", memo = "" }) => {
+    return data.points.map(({ type, x, y, label = "", memo = "", color = colors[type] }) => {
         if (!["fort", "ps"].includes(type) || ![x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) throw new Error();
         if (typeof label !== "string" || label.length > 8 || typeof memo !== "string" || memo.length > 500) throw new Error();
-        return { type, x, y, label, memo };
+        if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) throw new Error();
+        return { type, x, y, label, memo, color };
     });
 }
 
@@ -55,7 +63,7 @@ function download(blob, extension) {
 function draw(ctx, points, selected = -1, blocked = false, grid = false) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    points.forEach(({ type, x, y }, index) => {
+    points.forEach(({ type, x, y, color }, index) => {
         const cx = x * width, cy = y * height;
         const size = cells[type], w = size * tileX, h = size * tileY;
         ctx.save();
@@ -66,7 +74,7 @@ function draw(ctx, points, selected = -1, blocked = false, grid = false) {
         ctx.lineTo(0, h);
         ctx.lineTo(-w, 0);
         ctx.closePath();
-        ctx.fillStyle = blocked ? "#dc1010" : colors[type] + "a6";
+        ctx.fillStyle = blocked ? "#dc1010" : color + "a6";
         ctx.fill();
         ctx.strokeStyle = selected === index ? "#ffed00" : "white";
         ctx.lineWidth = selected === index ? 3 : 1.5;
@@ -81,18 +89,18 @@ function draw(ctx, points, selected = -1, blocked = false, grid = false) {
                 ctx.moveTo(w * shift, h * (shift - 1));
                 ctx.lineTo(w * (shift - 1), h * shift);
             }
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.6)";
+            ctx.strokeStyle = (blocked ? "#ffffff" : textColor(color)) + "99";
             ctx.lineWidth = 0.5;
             ctx.stroke();
         }
         ctx.restore();
     });
     // 영역이 겹쳐도 글자가 가려지지 않도록 모든 영역을 그린 뒤에 쓴다.
-    points.forEach(({ type, x, y, label }) => {
+    points.forEach(({ type, x, y, label, color }) => {
         ctx.save();
         ctx.translate(x * width, y * height);
         ctx.scale(cells[type] / 10, cells[type] / 10);
-        ctx.fillStyle = "white";
+        ctx.fillStyle = blocked ? "white" : textColor(color);
         ctx.font = type === "fort" ? "bold 18px sans-serif" : "bold 15px sans-serif";
         ctx.fillText(blocked ? "×" : label?.trim() || (type === "fort" ? "F" : "PS"), 0, 1, 27);
         ctx.restore();
@@ -105,6 +113,7 @@ export default function ELPlanner() {
     const ghost = useRef(null), editor = useRef(null);
     const [label, setLabel] = useState("");
     const [memo, setMemo] = useState("");
+    const [palette, setPalette] = useState(colors);
     const [status, setStatus] = useState("loading");
     const [history, setHistory] = useState([[]]);
     const [mode, setMode] = useState("fort");
@@ -156,7 +165,7 @@ export default function ELPlanner() {
         const x = (Math.floor(event.clientX) - rect.left) / rect.width, y = (Math.floor(event.clientY) - rect.top) / rect.height;
         if (colors[mode] || (mode === "move" && selected >= 0)) {
             const spot = snap(x, y);
-            const candidate = selected >= 0 ? { ...points[selected], ...spot } : { type: mode, ...spot, label, memo };
+            const candidate = selected >= 0 ? { ...points[selected], ...spot } : { type: mode, ...spot, label, memo, color: palette[mode] };
             const full = selected < 0 && points.length >= limit;
             const blocked = full || points.some((p, i) => i !== selected && sameCenter(p, candidate));
             if (preview) {
@@ -224,7 +233,7 @@ export default function ELPlanner() {
             <div className="d-flex flex-wrap gap-2 mb-2">
                 {["fort", "ps", "edit", "move", "erase"].map(tool => (
                     <button key={tool} className={mode === tool ? "btn btn-dark" : "btn btn-outline-secondary"} aria-pressed={mode === tool} onClick={() => { resetSelection(); setMode(tool); }}>
-                        {colors[tool] && <span className="badge me-1" style={{ background: colors[tool] }}>{tool === "fort" ? "F" : "PS"}</span>}
+                        {colors[tool] && <span className="badge me-1" style={{ background: palette[tool], color: textColor(palette[tool]) }}>{tool === "fort" ? "F" : "PS"}</span>}
                         {t(tool)} {tool === "fort" ? forts : tool === "ps" ? points.length - forts : ""}
                     </button>
                 ))}
@@ -240,7 +249,9 @@ export default function ELPlanner() {
                 <button className="btn btn-outline-primary" onClick={() => download(new Blob([JSON.stringify({ format: "el-plan-v1", points })], { type: "application/json" }), "json")}>{t("json")}</button>
                 <button className="btn btn-primary" disabled={status !== "ready"} onClick={exportPng}>{t("png")}</button>
             </div>
+            <datalist id="el-planner-colors">{presets.map(color => <option key={color} value={color} />)}</datalist>
             {colors[mode] && <div className="d-flex gap-2 mb-2">
+                <label>{t("color")}<input className="form-control form-control-color" type="color" list="el-planner-colors" value={palette[mode]} onChange={e => setPalette({ ...palette, [mode]: e.target.value })} /></label>
                 <label>{t("label")}<input className="form-control" maxLength={8} placeholder={mode === "fort" ? "F" : "PS"} value={label} onChange={e => setLabel(e.target.value)} /></label>
                 <label className="flex-grow-1">{t("memo")}<textarea className="form-control" rows={1} maxLength={500} value={memo} onChange={e => setMemo(e.target.value)} /></label>
             </div>}
@@ -249,10 +260,11 @@ export default function ELPlanner() {
                     e.preventDefault();
                     const data = new FormData(e.currentTarget);
                     editor.current.close();
-                    commit(points.map((p, i) => i === selected ? { ...p, label: data.get("label"), memo: data.get("memo") } : p));
+                    commit(points.map((p, i) => i === selected ? { ...p, label: data.get("label"), memo: data.get("memo"), color: data.get("color") } : p));
                 }}>
                     <h5>{t(points[selected].type)}</h5>
                     <label className="d-block mb-2">{t("label")}<input className="form-control" name="label" maxLength={8} defaultValue={points[selected].label} /></label>
+                    <label className="d-block mb-2">{t("color")}<input className="form-control form-control-color" type="color" list="el-planner-colors" name="color" defaultValue={points[selected].color} /></label>
                     <label className="d-block mb-3">{t("memo")}<textarea className="form-control" name="memo" rows={5} cols={36} maxLength={500} defaultValue={points[selected].memo} /></label>
                     <button type="button" className="btn btn-outline-secondary me-2" onClick={() => editor.current.close()}>{t("cancel")}</button>
                     <button className="btn btn-primary">{t("save")}</button>
