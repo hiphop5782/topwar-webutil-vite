@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import mapUrl from "@src/assets/images/el-map.jpg";
+import { alignPoints, cells, clamp, createConnector, height, isBlocked, snap, tileX, tileY, width } from "./elGrid";
 
-const width = 1664, height = 2380, limit = 2000;
+const limit = 2000;
 // 100배면 한 칸이 화면의 약 1/4을 차지한다. 그 이상은 브라우저가 요소를 정상적으로 그리지 못할 수 있어 막는다.
 const maxZoom = 100;
 const colors = { fort: "#1745ae", ps: "#ac3900" };
@@ -14,38 +15,6 @@ function textColor(color) {
     const [red, green, blue] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
     return red * 0.299 + green * 0.587 + blue * 0.114 > 150 ? "#111111" : "#ffffff";
 }
-// 시설이 차지하는 칸 수. 한 변의 칸 수이며 둘 다 짝수라 중심은 항상 격자 교차점에 놓인다.
-const cells = { fort: 10, ps: 6 };
-// 지도에 인쇄된 10x10칸 건물 88개의 위치에서 구한 격자. 한 칸은 가로 tileX * 2, 세로 tileY * 2 px 마름모이고 originU/V는 교차점의 위상이다.
-const tileX = 8.706 / 4, tileY = 6.312 / 4, originU = 0.4041, originV = 0.0815;
-
-const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-
-function snap(x, y) {
-    // 반올림은 최대 반 칸 움직이므로 그만큼 안쪽으로 제한하면 중심이 지도를 벗어나지 않는다.
-    const px = clamp(x * width, tileX, width - tileX) / tileX, py = clamp(y * height, tileY, height - tileY) / tileY;
-    const u = Math.round((px + py) / 2 - originU) + originU, v = Math.round((px - py) / 2 - originV) + originV;
-    return { x: (u + v) * tileX / width, y: (u - v) * tileY / height };
-}
-
-// 영역끼리는 겹쳐도 되지만 한 시설의 중심이 다른 시설의 영역 안에 들어가면 안 된다. 중심이 영역 경계선에 놓이는 것은 허용한다.
-// 아래 거리는 칸 거리의 2배라 큰 쪽의 한 변 칸 수보다 작으면 중심이 영역 안이다. 1을 빼는 것은 소수 오차 여유다.
-function centerBlocked(a, b) {
-    return Math.abs(a.x - b.x) * width / tileX + Math.abs(a.y - b.y) * height / tileY < Math.max(cells[a.type], cells[b.type]) - 1;
-}
-
-const nudges = [-2, -1, 0, 1, 2].flatMap(u => [-2, -1, 0, 1, 2].map(v => [u, v])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-
-// 칸 단위가 아니던 예전 계획은 가장 가까운 칸에 맞추고, 중심이 다른 영역 안에 있으면 2칸 안의 빈자리로 옮긴다. 빈자리가 없으면 그대로 둔다.
-function alignPoints(points) {
-    return points.reduce((placed, point) => {
-        const base = snap(point.x, point.y);
-        const spots = nudges.map(([u, v]) => ({ ...point, ...snap(base.x + (u + v) * tileX / width, base.y + (u - v) * tileY / height) }));
-        placed.push(spots.find(spot => !placed.some(p => centerBlocked(p, spot))) ?? spots[0]);
-        return placed;
-    }, []);
-}
-
 function parsePlan(data) {
     if (data.format !== "el-plan-v1" || !Array.isArray(data.points) || data.points.length > limit) throw new Error();
     return data.points.map(({ type, x, y, label = "", memo = "", color = colors[type] }) => {
@@ -115,7 +84,7 @@ export default function ELPlanner() {
     const { t } = useTranslation("viewer", { keyPrefix: "elPlanner" });
     const map = useRef(null), overlay = useRef(null), input = useRef(null);
     const ghost = useRef(null), editor = useRef(null), viewport = useRef(null);
-    const sheet = useRef(null), zoomRef = useRef(1), drag = useRef(null);
+    const sheet = useRef(null), zoomRef = useRef(1), drag = useRef(null), plan = useRef(null), redraw = useRef(null);
     const [label, setLabel] = useState("");
     const [memo, setMemo] = useState("");
     const [palette, setPalette] = useState(colors);
@@ -124,6 +93,7 @@ export default function ELPlanner() {
     const [mode, setMode] = useState("fort");
     const [selected, setSelected] = useState(-1);
     const [zoom, setZoom] = useState(1);
+    const [planned, setPlanned] = useState(null);
     const [error, setError] = useState("");
     const points = history.at(-1);
     const forts = points.filter(p => p.type === "fort").length;
@@ -141,7 +111,9 @@ export default function ELPlanner() {
             ctx.clearRect(0, 0, w, h);
             ctx.setTransform(scale, 0, 0, scale, -box.scrollLeft * ratio, -box.scrollTop * ratio);
             draw(ctx, points, selected);
+            if (plan.current?.length) draw(ctx, plan.current, -1, false, true);
         }
+        redraw.current = render;
         render();
         const observer = new ResizeObserver(render);
         observer.observe(box);
@@ -171,7 +143,7 @@ export default function ELPlanner() {
             // 가로 스크롤(Shift+휠)과, 더 축소할 수 없을 때의 아래 방향 휠은 원래대로 스크롤되게 둔다.
             if (event.shiftKey || !event.deltaY || (event.deltaY > 0 && zoomRef.current === 1 && !event.ctrlKey)) return;
             event.preventDefault();
-            if (drag.current?.active) return;
+            if (drag.current?.active && !drag.current.connect) return;
             const delta = event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1);
             zoomBy(Math.exp(-clamp(delta, -300, 300) * 0.002), event.clientX, event.clientY);
         }
@@ -207,18 +179,23 @@ export default function ELPlanner() {
         resetSelection();
     }
 
+    function locate(event) {
+        // 이동 이벤트는 소수 좌표, 클릭 이벤트는 내림한 정수 좌표를 주므로 맞춰야 미리보기와 배치가 같은 칸이 된다.
+        const rect = sheet.current.getBoundingClientRect();
+        return { x: (Math.floor(event.clientX) - rect.left) / rect.width, y: (Math.floor(event.clientY) - rect.top) / rect.height };
+    }
+
     function handleMap(event, preview) {
         const canvas = ghost.current;
         canvas.hidden = true;
         if (status !== "ready" || (preview && event.pointerType === "touch")) return;
         const rect = event.currentTarget.getBoundingClientRect();
-        // 이동 이벤트는 소수 좌표, 클릭 이벤트는 내림한 정수 좌표를 주므로 맞춰야 미리보기와 배치가 같은 칸이 된다.
-        const x = (Math.floor(event.clientX) - rect.left) / rect.width, y = (Math.floor(event.clientY) - rect.top) / rect.height;
+        const { x, y } = locate(event);
         if (colors[mode] || (mode === "move" && selected >= 0)) {
             const spot = snap(x, y);
             const candidate = selected >= 0 ? { ...points[selected], ...spot } : { type: mode, ...spot, label, memo, color: palette[mode] };
             const full = selected < 0 && points.length >= limit;
-            const blocked = full || points.some((p, i) => i !== selected && centerBlocked(p, candidate));
+            const blocked = full || isBlocked(points.filter((_, i) => i !== selected), candidate);
             if (preview) {
                 const ctx = canvas.getContext("2d");
                 // 칸 선이 뭉개지지 않도록 화면에 보이는 크기 그대로의 해상도로 그린다.
@@ -253,10 +230,12 @@ export default function ELPlanner() {
         zoomBy(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
     }
 
-    // 터치는 브라우저의 기본 스크롤을 쓰고, 마우스와 펜은 누른 채 끌면 지도를 움직인다. 조금만 움직였으면 클릭으로 본다.
+    // 배치 도구에서 왼쪽 버튼으로 끌면 시설을 잇고, 그 밖의 끌기(오른쪽 버튼, 다른 도구의 왼쪽 버튼)는 지도를 움직인다.
+    // 터치는 브라우저의 기본 스크롤을 쓴다. 조금만 움직였으면 클릭으로 본다.
     function startDrag(event) {
-        const box = viewport.current;
-        drag.current = { active: event.pointerType !== "touch" && event.button === 0, moved: false, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop };
+        const box = viewport.current, mouse = event.pointerType !== "touch", { x, y } = locate(event);
+        const connect = mouse && event.button === 0 && status === "ready" && colors[mode] && createConnector(points, mode, snap(x, y));
+        drag.current = { active: mouse && [0, 2].includes(event.button), moved: false, connect, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop };
     }
 
     function moveMap(event) {
@@ -268,15 +247,37 @@ export default function ELPlanner() {
             start.moved = true;
             ghost.current.hidden = true;
             event.currentTarget.setPointerCapture(event.pointerId);
-            event.currentTarget.style.cursor = "grabbing";
+            if (!start.connect) event.currentTarget.style.cursor = "grabbing";
         }
-        viewport.current.scrollLeft = start.left - dx;
-        viewport.current.scrollTop = start.top - dy;
+        const box = viewport.current;
+        if (!start.connect) {
+            box.scrollLeft = start.left - dx;
+            box.scrollTop = start.top - dy;
+            return;
+        }
+        // 화면 가장자리로 끌면 지도를 넘겨 먼 곳까지 이을 수 있게 한다.
+        const rect = box.getBoundingClientRect(), edge = 30;
+        box.scrollLeft += Math.min(0, event.clientX - rect.left - edge) + Math.max(0, event.clientX - rect.right + edge);
+        box.scrollTop += Math.min(0, event.clientY - rect.top - edge) + Math.max(0, event.clientY - rect.bottom + edge);
+        const { x, y } = locate(event), to = snap(x, y);
+        if (start.to?.x === to.x && start.to?.y === to.y) return;
+        start.to = to;
+        const spots = start.connect(to);
+        plan.current = spots?.map(spot => ({ type: mode, ...spot, label, memo, color: palette[mode] })) ?? [];
+        setPlanned(spots ? spots.length : -1);
+        redraw.current();
     }
 
     function endDrag(event) {
-        if (drag.current) drag.current.active = false;
+        const start = drag.current, added = plan.current;
+        if (start) start.active = false;
         event.currentTarget.style.cursor = "crosshair";
+        plan.current = null;
+        setPlanned(null);
+        redraw.current();
+        if (event.type !== "pointerup" || !start?.moved || !added?.length) return;
+        if (points.length + added.length > limit) return setError("limit");
+        commit([...points, ...added]);
     }
 
     async function load(event) {
@@ -353,12 +354,13 @@ export default function ELPlanner() {
             {(error || status === "failed") && <p role="alert" className="text-danger">{t(error || "failed")}</p>}
             <div className="position-relative">
                 <div ref={viewport} className="overflow-auto rounded" style={{ maxHeight: "70vh" }}>
-                    <div ref={sheet} className="position-relative overflow-hidden user-select-none" style={{ width: zoom * 100 + "%", aspectRatio: width / height, cursor: "crosshair" }} onClick={e => { if (!drag.current?.moved) handleMap(e, false); }} onPointerDown={startDrag} onPointerMove={moveMap} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={() => { ghost.current.hidden = true; if (!drag.current?.moved && drag.current) drag.current.active = false; }}>
+                    <div ref={sheet} className="position-relative overflow-hidden user-select-none" style={{ width: zoom * 100 + "%", aspectRatio: width / height, cursor: "crosshair" }} onClick={e => { if (!drag.current?.moved) handleMap(e, false); }} onPointerDown={startDrag} onPointerMove={moveMap} onPointerUp={endDrag} onPointerCancel={endDrag} onContextMenu={e => { if (drag.current?.moved) e.preventDefault(); }} onPointerLeave={() => { ghost.current.hidden = true; if (!drag.current?.moved && drag.current) drag.current.active = false; }}>
                         <img ref={map} className="w-100 d-block" src={mapUrl} alt="EL" draggable={false} onLoad={() => setStatus("ready")} onError={() => setStatus("failed")} />
                         <canvas ref={overlay} className="position-absolute" style={{ pointerEvents: "none" }} />
                         <canvas hidden aria-hidden="true" ref={ghost} width={48} height={36} className="position-absolute" style={{ width: 4800 / width + "%", aspectRatio: "4 / 3", transform: "translate(-50%, -50%)", pointerEvents: "none", opacity: 0.8 }} />
                     </div>
                 </div>
+                {planned !== null && <div className="position-absolute top-0 start-0 m-2 badge text-bg-dark fs-6" role="status" style={{ pointerEvents: "none" }}>{t(planned < 0 ? "noRoute" : planned ? "connect" : "connected", { name: t(mode), amount: planned })}</div>}
                 <div className="btn-group-vertical position-absolute top-0 end-0 mt-2 me-4 shadow" role="group" aria-label={t("zoom")}>
                     <button type="button" className="btn btn-light border fs-5 fw-bold lh-1 py-2" aria-label={t("zoomIn")} title={t("zoomIn")} disabled={zoom >= maxZoom} onClick={() => zoomCenter(1.5)}>+</button>
                     <span className="bg-light border-start border-end small text-center py-1 px-2" aria-live="polite">{Math.round(zoom * 100)}%</span>
