@@ -203,6 +203,13 @@ const mergeBranchRecords = (rawBranches, mappedBranches) => {
     }));
 };
 
+// 초기 수집분은 군종별 power에 TP(대열전투력)가 아닌 편성 전투력이 들어 있어 TP로 표시하지 않는다.
+const getBranchTP = (record, formations) => {
+    const power = finiteNumber(record.power);
+    if (power == null || power <= 0) return null;
+    return formations.some((formation) => finiteNumber(formation?.power) === power) ? null : power;
+};
+
 const normalizeBranchRecord = (record, fallbackCollectedAt) => {
     if (!record || typeof record !== "object" || Array.isArray(record)) return null;
     const formations = Array.isArray(record.formations) ? record.formations : [];
@@ -212,7 +219,7 @@ const normalizeBranchRecord = (record, fallbackCollectedAt) => {
     );
     const collectedAt = record.collectedAt || fallbackCollectedAt || null;
     if (totalArmy == null && formations.length === 0 && !record.collectedAt) return null;
-    return { ...record, totalArmy, collectedAt, formations };
+    return { ...record, tp: getBranchTP(record, formations), totalArmy, collectedAt, formations };
 };
 
 const buildBranchSnapshots = (player) => {
@@ -222,10 +229,12 @@ const buildBranchSnapshots = (player) => {
     const fallbackCollectedAt = player?.collectedAt || player?.receivedAt || null;
 
     if (hasBranchSchema) {
-        return Object.fromEntries(BRANCH_ORDER.map((branch) => [
-            branch,
-            normalizeBranchRecord(player.branches[branch], fallbackCollectedAt),
-        ]));
+        return Object.fromEntries(BRANCH_ORDER.map((branch) => {
+            const snapshot = normalizeBranchRecord(player.branches[branch], fallbackCollectedAt);
+            // 대표 TP와 같은 시각에 조사된 군종이면 대표 TP가 곧 그 군종의 TP이다.
+            if (snapshot && snapshot.tp == null && player.branches[branch].collectedAt && player.branches[branch].collectedAt === player.collectedAt) snapshot.tp = finiteNumber(player.rankingPower);
+            return [branch, snapshot];
+        }));
     }
 
     const grouped = Object.fromEntries(BRANCH_ORDER.map((branch) => [branch, []]));
@@ -437,7 +446,7 @@ function Formation({ formation, t, locale, branchOverride }) {
     );
 }
 
-function BranchRecord({ branch, snapshot, rankingPower, t, locale, now }) {
+function BranchRecord({ branch, snapshot, t, locale, now }) {
     const [expanded, setExpanded] = useState(false);
     const branchMeta = BRANCH_META[branch];
     const relativeCollectedAt = relativeDate(snapshot?.collectedAt, locale, now);
@@ -464,7 +473,7 @@ function BranchRecord({ branch, snapshot, rankingPower, t, locale, now }) {
                 {snapshot ? <>
                     <span className="tp-viewer__branch-stat">
                         <small>{t("combatPower")}</small>
-                        <strong>{formatMillions(rankingPower, locale)}</strong>
+                        <strong>{snapshot.tp == null ? "-" : formatMillions(snapshot.tp, locale)}</strong>
                     </span>
                     <span className="tp-viewer__branch-stat">
                         <small>{t("totalArmy")}</small>
@@ -666,7 +675,6 @@ export default function TopwarTPViewer() {
                                     key={branch}
                                     branch={branch}
                                     snapshot={player.branchSnapshots[branch]}
-                                    rankingPower={player.rankingPower}
                                     t={t}
                                     locale={locale}
                                     now={relativeNow}
