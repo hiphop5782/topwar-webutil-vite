@@ -80,6 +80,15 @@ const relativeDate = (value, locale, now) => {
     );
 };
 
+const DAY_MS = 24 * 60 * 60 * 1_000;
+const STALE_DAYS = 30;
+
+// 조사한 지 STALE_DAYS일 이상 지난 기록이면 경과 일수를, 아니면 null을 반환한다.
+const getStaleDays = (value, now) => {
+    const days = Math.floor((now - Date.parse(value ?? "")) / DAY_MS);
+    return days >= STALE_DAYS ? days : null;
+};
+
 const formatCompactStat = (value, locale) => {
     const parsed = Number(value);
     if (!Number.isFinite(parsed)) return "-";
@@ -428,6 +437,7 @@ function BranchRecord({ branch, snapshot, t, locale, now }) {
     const [expanded, setExpanded] = useState(false);
     const branchMeta = BRANCH_META[branch];
     const relativeCollectedAt = relativeDate(snapshot?.collectedAt, locale, now);
+    const staleDays = getStaleDays(snapshot?.collectedAt, now);
     const heroes = snapshot?.formations
         ?.flatMap((formation) => Array.isArray(formation?.heroes) ? formation.heroes : [])
         .filter((hero, index, all) => all.findIndex((candidate) => (
@@ -436,7 +446,7 @@ function BranchRecord({ branch, snapshot, t, locale, now }) {
         .slice(0, 3) ?? [];
 
     return (
-        <section className={`tp-viewer__branch-record tp-viewer__branch-record--${branch}`}>
+        <section className={`tp-viewer__branch-record tp-viewer__branch-record--${branch}${staleDays == null ? "" : " is-stale"}`}>
             <button
                 type="button"
                 className="tp-viewer__branch-record-head"
@@ -447,6 +457,7 @@ function BranchRecord({ branch, snapshot, t, locale, now }) {
                 <span className="tp-viewer__branch-record-name">
                     <span aria-hidden="true">{branchMeta.icon}</span>
                     <strong>{t(branchMeta.translationKey)}</strong>
+                    {staleDays != null && <span className="tp-viewer__stale-badge" title={`${t("collectedAt")}: ${date(snapshot.collectedAt, locale)}`}>{t("staleRecord", { days: staleDays })}</span>}
                 </span>
                 {snapshot ? <>
                     <span className="tp-viewer__branch-stat">
@@ -634,15 +645,16 @@ export default function TopwarTPViewer() {
                     const isOpen = expanded.has(uid);
                     const playerBranch = player.displayBranch;
                     const playerObservedAt = player.displayCollectedAt || observedAt;
-                    return <article className={`tp-viewer__player tp-viewer__player--${playerBranch}`} key={uid || player.rank}>
+                    const staleDays = getStaleDays(playerObservedAt, relativeNow);
+                    return <article className={`tp-viewer__player tp-viewer__player--${playerBranch}${staleDays == null ? "" : " is-stale"}`} key={uid || player.rank}>
                         <button type="button" className="tp-viewer__player-head" onClick={() => toggle(uid)} aria-expanded={isOpen}>
                             <span className="tp-viewer__identity" data-branch-label={t(BRANCH_META[playerBranch]?.translationKey ?? "branchUnknown")}><strong>{player.username || uid}</strong></span>
                             <span className="tp-viewer__head-server"><small>{t("serverShort")}</small><strong>{player.serverId}</strong></span>
                             <span className="tp-viewer__head-stat tp-viewer__head-power"><small>{t("combatPower")}</small><strong>{player.displayTP == null ? "-" : formatMillions(player.displayTP, locale)}</strong></span>
                             <span className="tp-viewer__head-stat tp-viewer__head-army"><small>{t("totalArmy")}</small><strong>{number(player.displayTotalArmy, locale)}</strong></span>
                             <span className="tp-viewer__head-time" title={`${t("collectedAt")}: ${date(playerObservedAt, locale)}`}>
-                                <small>{t("collectedAtShort")}</small>
-                                <time dateTime={playerObservedAt || undefined}>{compactDate(playerObservedAt, locale)}</time>
+                                {staleDays == null && <small>{t("collectedAtShort")}</small>}
+                                <time className={staleDays == null ? undefined : "tp-viewer__stale-badge"} dateTime={playerObservedAt || undefined}>{staleDays == null ? compactDate(playerObservedAt, locale) : t("staleRecord", { days: staleDays })}</time>
                             </span>
                             <FaChevronDown className={isOpen ? "is-open" : ""} />
                         </button>
