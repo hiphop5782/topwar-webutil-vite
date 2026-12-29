@@ -1,5 +1,5 @@
 // Plain text version of the report, for pasting into a sale post or a chat.
-import { featuredItems, formatPowerM, maskServer } from "./accountReportModel";
+import { featuredItems, formatPowerM, serverText } from "./accountReportModel";
 
 const HERO_GRADES = [[5, "금색"], [4, "보라"], [3, "파랑"]];
 
@@ -12,7 +12,7 @@ export function buildAccountText(report, { season = "" } = {}) {
     const section = title => lines.push("", `■ ${title}`);
 
     lines.push(`[Top War 계정 정보]${report.collectedAt ? ` 수집일 ${report.collectedAt.slice(0, 10)}` : ""}`);
-    lines.push(`서버 ${maskServer(account.server)}${season ? `(${season})` : ""} · 레벨 ${account.level} · VIP ${account.vip}`);
+    lines.push(`서버 ${serverText(account)}${season ? `(${season})` : ""} · 레벨 ${account.level} · VIP ${account.vip}`);
     lines.push(`전투력 ${formatPowerM(account.power)}${account.unitPower ? ` · 유닛 전투력 ${account.unitPower}` : ""}`);
 
     const featured = featuredItems(skins);

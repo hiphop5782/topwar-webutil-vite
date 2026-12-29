@@ -163,6 +163,15 @@
 .ar-hero .ar-stars { padding: 3px 0 1px; }
 .ar-hero h3 { margin: 0; padding: 1px 2px 4px; color: #fff; text-align: center; font-size: .72rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Shared listing */
+.ar-app:has(.ar-listing) .ar-titlebar { justify-content: flex-start; padding: 0 100px 0 14px; }
+.ar-app:has(.ar-listing) .ar-titlebar h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-listing { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--ar-paper); }
+.ar-listing p { margin: 0; min-width: 0; font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ar-listing-status { flex: 0 0 auto; padding: 2px 10px; border-radius: 999px; background: #1f7a3a; color: #fff; font-size: .78rem; font-weight: 800; }
+.ar-listing-status.reserved { background: #9a5b00; }
+.ar-listing-status.sold { background: #6b7280; }
+
 /* Titan gear */
 .ar-titan { padding: 10px; border-radius: 12px; background: linear-gradient(#25345c, #1b2643); color: #fff; }
 .ar-titan header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }

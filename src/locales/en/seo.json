@@ -158,6 +158,7 @@
 
     "account": {
         "survey": { "title": "Character survey" },
+        "upload": { "title": "Account upload" },
         "viewer": {
             "title": "Top War Account Viewer"
         },

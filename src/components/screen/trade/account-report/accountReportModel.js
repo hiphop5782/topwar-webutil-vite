@@ -25,6 +25,8 @@ export function maskNickname(name = "") {
     if (chars.length === 2) return `${chars[0]}*`;
     return `${chars[0]}${"*".repeat(chars.length - 2)}${chars[chars.length - 1]}`;
 }
+// 공유용으로 저장한 리포트에는 원래 서버 번호가 없고 가린 표시만 있다.
+export const serverText = account => account.serverLabel || maskServer(account.server);
 export const formatPowerM = power => `${(Number(power || 0) / 1e6).toFixed(1)}M`;
 
 // Season groups from servers/servers-object.json; only these two matter to buyers.
@@ -281,6 +283,12 @@ export function normalizeReport(raw) {
         tactics: normalizeTactics(raw),
         decorations: normalizeDecorations(raw),
     };
+}
+
+// 링크로 공개할 리포트. 화면에서 가리는 값은 저장 단계에서 지워야 받은 데이터에서도 찾을 수 없다.
+export function toPublicReport(report, season = "") {
+    const { nickname, server, level, vip, power, unitPower, likes } = report.account;
+    return { ...report, account: { nickname: maskNickname(nickname), serverLabel: maskServer(server), season, level, vip, power: Math.round((Number(power) || 0) / 1e5) * 1e5, unitPower, likes } };
 }
 
 // 가방에 여러 묶음으로 흩어진 다이아를 합산하고, 전속 스킬 조각은 아무 영웅에나 쓰는 만능 조각만 센다.

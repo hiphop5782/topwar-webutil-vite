@@ -158,6 +158,7 @@
 
     "account": {
         "survey": { "title": "キャラクター調査結果" },
+        "upload": { "title": "アカウント登録" },
         "viewer": {
             "title": "Top War アカウント情報表示"
         },

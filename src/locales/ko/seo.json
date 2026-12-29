@@ -158,6 +158,7 @@
 
     "account": {
         "survey": { "title": "캐릭터 조사 결과" },
+        "upload": { "title": "계정 업로드" },
         "viewer": {
             "title": "Top War 계정 정보 조회"
         },

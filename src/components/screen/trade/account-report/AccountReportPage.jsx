@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, maskServer, normalizeReport, serverSeasonLabel, summarizeBag } from "./accountReportModel";
+import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, normalizeReport, serverSeasonLabel, serverText, summarizeBag } from "./accountReportModel";
+import { LISTING_STATUS, loadListing } from "@src/services/accountListingRepository";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
 import { appearanceImage, loadAppearanceImages } from "./appearanceAssets";
 import { buildAccountText } from "./accountReportText";
@@ -27,8 +28,31 @@ function loadSaved() {
 }
 
 export default function AccountReportPage() {
+    const [params] = useSearchParams();
+    const listingId = params.get("id");
+    return <>
+        <SEO title="계정 리포트" noindex />
+        <div className="ar-page">{listingId ? <SharedReport key={listingId} id={listingId} /> : <LocalReport />}</div>
+    </>;
+}
+
+// 관리자가 올린 계정을 링크로 여는 화면. 내 브라우저에 저장된 리포트는 건드리지 않는다.
+function SharedReport({ id }) {
+    const [listing, setListing] = useState(undefined);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        let alive = true;
+        loadListing(id).then(value => { if (alive) setListing(value); }).catch(() => { if (alive) setFailed(true); });
+        return () => { alive = false; };
+    }, [id]);
+    if (failed) return <p className="ar-empty" role="alert">계정 정보를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>;
+    if (listing === undefined) return <p className="ar-empty" role="status">불러오는 중…</p>;
+    if (!listing) return <p className="ar-empty">없는 링크이거나 삭제된 계정입니다.</p>;
+    return <ReportView report={listing.report} title={listing.title} notice={<section className="ar-listing"><span className={`ar-listing-status ${listing.status}`}>{LISTING_STATUS[listing.status]}</span>{listing.description && <p>{listing.description}</p>}</section>} />;
+}
+
+function LocalReport() {
     const [report, setReport] = useState(loadSaved);
-    const [screen, setScreen] = useState("profile");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
@@ -39,7 +63,6 @@ export default function AccountReportPage() {
         try {
             const next = normalizeReport(JSON.parse(await file.text()));
             setReport(next);
-            setScreen("profile");
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
         } catch (cause) {
             setError(cause instanceof SyntaxError ? "JSON 파일을 읽지 못했습니다." : cause.message);
@@ -48,27 +71,28 @@ export default function AccountReportPage() {
         }
     };
 
-    return <>
-        <SEO title="계정 리포트" noindex />
-        <div className="ar-page">
-            {!report ? <Uploader onFile={openFile} error={error} loading={loading} /> : <div className="ar-app">
-                <header className="ar-titlebar"><h1>{maskNickname(report.account.nickname) || "계정 리포트"}</h1><div className="ar-titlebar-side"><span className="ar-collected">{report.collectedAt?.slice(0, 10)}</span><label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept=".json,application/json" onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label></div></header>
-                {error && <p className="ar-file-error" role="alert">{error} 기존 정보는 그대로입니다.</p>}
-                <nav className="ar-screen-nav" aria-label="리포트 화면">{SCREENS.map(([key, label, icon]) => <button type="button" key={key} className={screen === key ? "active" : ""} aria-current={screen === key ? "page" : undefined} onClick={() => setScreen(key)}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav>
-                <main className="ar-body">
-                    {screen === "profile" && <ProfileScreen report={report} />}
-                    {screen === "heroes" && <HeroScreen heroes={report.heroes} />}
-                    {screen === "titan" && <TitanScreen titans={report.titans} />}
-                    {screen === "bag" && <BagScreen tabs={report.inventory} />}
-                    {screen === "equipment" && <EquipmentScreen armies={report.armies} />}
-                    {screen === "arsenal" && <ArsenalScreen armies={report.armies} />}
-                    {screen === "formation" && <FormationScreen formations={report.formations} tactics={report.tactics} />}
-                    {screen === "decor" && <DecorScreen decorations={report.decorations} />}
-                    {screen === "text" && <TextScreen report={report} />}
-                </main>
-            </div>}
-        </div>
-    </>;
+    if (!report) return <Uploader onFile={openFile} error={error} loading={loading} />;
+    return <ReportView key={report.collectedAt} report={report} title={maskNickname(report.account.nickname) || "계정 리포트"} notice={error && <p className="ar-file-error" role="alert">{error} 기존 정보는 그대로입니다.</p>} action={<label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept=".json,application/json" onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label>} />;
+}
+
+function ReportView({ report, title, notice, action }) {
+    const [screen, setScreen] = useState("profile");
+    return <div className="ar-app">
+        <header className="ar-titlebar"><h1>{title}</h1><div className="ar-titlebar-side"><span className="ar-collected">{report.collectedAt?.slice(0, 10)}</span>{action}</div></header>
+        {notice}
+        <nav className="ar-screen-nav" aria-label="리포트 화면">{SCREENS.map(([key, label, icon]) => <button type="button" key={key} className={screen === key ? "active" : ""} aria-current={screen === key ? "page" : undefined} onClick={() => setScreen(key)}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav>
+        <main className="ar-body">
+            {screen === "profile" && <ProfileScreen report={report} />}
+            {screen === "heroes" && <HeroScreen heroes={report.heroes} />}
+            {screen === "titan" && <TitanScreen titans={report.titans} />}
+            {screen === "bag" && <BagScreen tabs={report.inventory} />}
+            {screen === "equipment" && <EquipmentScreen armies={report.armies} />}
+            {screen === "arsenal" && <ArsenalScreen armies={report.armies} />}
+            {screen === "formation" && <FormationScreen formations={report.formations} tactics={report.tactics} />}
+            {screen === "decor" && <DecorScreen decorations={report.decorations} />}
+            {screen === "text" && <TextScreen report={report} />}
+        </main>
+    </div>;
 }
 
 function Uploader({ onFile, error, loading }) {
@@ -94,9 +118,10 @@ function SearchBox({ value, onChange, placeholder }) {
     return <div className="ar-search"><span aria-hidden="true">🔍</span><input value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} />{value && <button type="button" onClick={() => onChange("")} aria-label="검색어 지우기">✕</button>}</div>;
 }
 
-function useServerSeason(server) {
-    const [label, setLabel] = useState("");
+function useServerSeason({ server, season = "" }) {
+    const [label, setLabel] = useState(season);
     useEffect(() => {
+        if (!server) return;
         let alive = true;
         loadServerDirectory().then(directory => { if (alive) setLabel(serverSeasonLabel(directory, server)); }).catch(() => {});
         return () => { alive = false; };
@@ -116,7 +141,7 @@ function useAppearanceImages() {
 
 function ProfileScreen({ report }) {
     const { account, skins } = report;
-    const season = useServerSeason(account.server);
+    const season = useServerSeason(account);
     const images = useAppearanceImages();
     const skinImage = (categoryKey, item) => appearanceImage(images, categoryKey, item);
     const [tab, setTab] = useState(skins[0]?.key);
@@ -134,7 +159,7 @@ function ProfileScreen({ report }) {
             <div className="ar-paper-grid">
                 <div className="ar-avatar"><span>{[...nickname][0] || "?"}</span><small>❤ {account.likes}</small></div>
                 <dl>
-                    <dt>서버:</dt><dd>{maskServer(account.server)}{season && <span className="ar-season">{season}</span>}</dd><dt>레벨:</dt><dd>{account.level}</dd>
+                    <dt>서버:</dt><dd>{serverText(account)}{season && <span className="ar-season">{season}</span>}</dd><dt>레벨:</dt><dd>{account.level}</dd>
                     <dt>전투력:</dt><dd>{formatPowerM(account.power)}</dd><dt>유닛 전투력</dt><dd>{account.unitPower || "-"}</dd>
                 </dl>
             </div>
@@ -374,7 +399,7 @@ function DecorScreen({ decorations }) {
 
 function TextScreen({ report }) {
     const [copied, setCopied] = useState(false);
-    const season = useServerSeason(report.account.server);
+    const season = useServerSeason(report.account);
     const text = useMemo(() => buildAccountText(report, { season }), [report, season]);
     const copy = async () => {
         try {

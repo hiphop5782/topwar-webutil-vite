@@ -39,6 +39,7 @@ export const routePolicies = [
     { pattern: /^\/emoji\/create$/, key: "emoji.create", category: 'system', index: false, languages: supportedLngs },
     { pattern: /^\/emoji\/list$/, key: "emoji.list", category: 'system', index: false, languages: supportedLngs },
     { pattern: /^\/account\/viewer$/, key: "account.viewer", category: 'system', index: false, languages: supportedLngs },
+    { pattern: /^\/account\/upload$/, key: "account.upload", category: 'system', index: false, ads: false, languages: supportedLngs },
     { pattern: /^\/account\/profile$/, key: "account.profile", category: 'system', index: false, languages: supportedLngs },
     { pattern: /^\/account\/creator$/, key: "account.creator", category: 'system', index: false, languages: supportedLngs },
     { pattern: /^\/vote\/create$/, key: "vote.create", category: 'system', index: false, languages: supportedLngs },
