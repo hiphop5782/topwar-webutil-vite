@@ -124,7 +124,6 @@ const BRANCH_META = {
     army: { icon: "◆", translationKey: "branchArmy" },
     navy: { icon: "⚓", translationKey: "branchNavy" },
     air: { icon: "✈", translationKey: "branchAir" },
-    balanced: { icon: "★", translationKey: "branchBalanced" },
     mixed: { icon: "◈", translationKey: "branchMixed" },
     unknown: { icon: "?", translationKey: "branchUnknown" },
 };
@@ -250,31 +249,10 @@ const buildBranchSnapshots = (player) => {
     }));
 };
 
-const getDominantBranch = (snapshots) => {
-    const powers = BRANCH_ORDER
-        .map((branch) => ({ branch, power: finiteNumber(snapshots?.[branch]?.totalArmy) }))
-        .filter(({ power }) => power != null && power > 0);
-    if (powers.length === 0) return "unknown";
-
-    if (powers.length === BRANCH_ORDER.length) {
-        const values = powers.map(({ power }) => power);
-        const maximum = Math.max(...values);
-        const minimum = Math.min(...values);
-        if (maximum > 0 && (maximum - minimum) / maximum <= 0.1) return "balanced";
-    }
-
-    return powers.sort((left, right) => right.power - left.power)[0].branch;
-};
-
-const getStrongestSnapshot = (snapshots) => BRANCH_ORDER
-    .map((branch) => snapshots?.[branch])
-    .filter(Boolean)
-    .sort((left, right) => (finiteNumber(right.totalArmy) ?? -1) - (finiteNumber(left.totalArmy) ?? -1))[0] ?? null;
-
-const getLatestSnapshotTime = (snapshots, fallback) => BRANCH_ORDER
-    .map((branch) => snapshots?.[branch]?.collectedAt)
-    .filter(Boolean)
-    .sort((left, right) => (Date.parse(right) || 0) - (Date.parse(left) || 0))[0] ?? fallback;
+// TP가 가장 큰 군종을 메인으로 삼고, TP를 모르는 군종은 뒤로 미루어 총 병력으로 비교한다.
+const getStrongestBranch = (snapshots) => BRANCH_ORDER
+    .filter((branch) => snapshots?.[branch])
+    .sort((left, right) => (snapshots[right].tp ?? -1) - (snapshots[left].tp ?? -1) || (snapshots[right].totalArmy ?? -1) - (snapshots[left].totalArmy ?? -1))[0] ?? null;
 
 const isMechaArmyUnit = (unit) => /^5\d{4,}$/u.test(
     String(unit?.armyId ?? "").trim(),
@@ -581,23 +559,22 @@ export default function TopwarTPViewer() {
             : document?.results ?? [];
         return source.map((player) => {
             const branchSnapshots = buildBranchSnapshots(player);
-            const strongestSnapshot = getStrongestSnapshot(branchSnapshots);
+            const strongestBranch = getStrongestBranch(branchSnapshots);
+            const strongestSnapshot = branchSnapshots[strongestBranch];
             return {
                 ...player,
                 branchSnapshots,
-                displayBranch: getDominantBranch(branchSnapshots),
+                displayBranch: strongestBranch ?? "unknown",
+                displayTP: strongestSnapshot?.tp ?? finiteNumber(player.rankingPower),
                 displayTotalArmy: strongestSnapshot?.totalArmy ?? player.totalArmy,
-                displayCollectedAt: getLatestSnapshotTime(
-                    branchSnapshots,
-                    player.collectedAt || player.receivedAt,
-                ),
+                displayCollectedAt: strongestSnapshot?.collectedAt ?? (player.collectedAt || player.receivedAt),
                 nicknameSearchText: [
                     player.username,
                     ...(nicknameHistory.get(identity(player)) ?? []),
                 ].map(normalize).join("\u0000"),
             };
         }).sort((left, right) =>
-            Number(right.rankingPower ?? 0) - Number(left.rankingPower ?? 0)
+            (right.displayTP ?? 0) - (left.displayTP ?? 0)
             || identity(left).localeCompare(identity(right)),
         );
     }, [document, nicknameHistory]);
@@ -661,7 +638,7 @@ export default function TopwarTPViewer() {
                         <button type="button" className="tp-viewer__player-head" onClick={() => toggle(uid)} aria-expanded={isOpen}>
                             <span className="tp-viewer__identity" data-branch-label={t(BRANCH_META[playerBranch]?.translationKey ?? "branchUnknown")}><strong>{player.username || uid}</strong></span>
                             <span className="tp-viewer__head-server"><small>{t("serverShort")}</small><strong>{player.serverId}</strong></span>
-                            <span className="tp-viewer__head-stat tp-viewer__head-power"><small>{t("combatPower")}</small><strong>{player.TP || formatMillions(player.rankingPower, locale)}</strong></span>
+                            <span className="tp-viewer__head-stat tp-viewer__head-power"><small>{t("combatPower")}</small><strong>{player.displayTP == null ? "-" : formatMillions(player.displayTP, locale)}</strong></span>
                             <span className="tp-viewer__head-stat tp-viewer__head-army"><small>{t("totalArmy")}</small><strong>{number(player.displayTotalArmy, locale)}</strong></span>
                             <span className="tp-viewer__head-time" title={`${t("collectedAt")}: ${date(playerObservedAt, locale)}`}>
                                 <small>{t("collectedAtShort")}</small>
