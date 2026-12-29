@@ -120,6 +120,28 @@ function normalizeHeroes(raw) {
         .sort((a, b) => Number(b.promotable) - Number(a.promotable) || b.quality - a.quality || b.level - a.level || b.star - a.star);
 }
 
+// 타이탄 기어: 화면을 넘기며 모은 titanScan이 전체 목록이고, 상세를 연 영웅만 heroes.items에도 들어 있다.
+const TITAN_GRADES = { 1: "green", 2: "blue", 3: "purple", 4: "gold" };
+const titanOptions = options => (options?.items || []).map(item => ({ name: item.name, value: (item.values || []).map(value => value.text).join(" ") }));
+
+function normalizeTitanSlot(slot) {
+    if (!slot.equipped) return { slot: slot.slot, equipped: false };
+    const equipId = (slot.componentData || []).map(item => item.fields?.["_equipData.equipId"]).find(Boolean);
+    const effect = slot.specialEffect;
+    // 효과 설명 조각은 화면 뒤쪽부터 담겨 있어 뒤집어야 문장이 된다.
+    return { slot: slot.slot, equipped: true, name: slot.name, level: slot.level, grade: TITAN_GRADES[equipId % 100] || "gold", base: titanOptions(slot.baseOptions), random: titanOptions(slot.randomOptions), effect: effect?.name ? { name: effect.name, text: [...(effect.texts || [])].reverse().join(" ") } : null };
+}
+
+function normalizeTitans(raw) {
+    const scan = raw.heroes?.titanScan;
+    const byHero = new Map([...(raw.heroes?.items || []).map(item => item.titan), ...(scan?.items || [])].filter(titan => titan?.equippedCount > 0).map(titan => [titan.heroId, titan]));
+    const order = new Map(normalizeHeroes(raw).map((hero, index) => [hero.id, index]));
+    return {
+        complete: Boolean(scan?.complete),
+        heroes: [...byHero.values()].map(titan => ({ id: titan.heroId, name: titan.name, equippedCount: titan.equippedCount, slots: (titan.slots || []).map(normalizeTitanSlot) })).sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity)),
+    };
+}
+
 function normalizeInventory(raw) {
     const inventory = raw.inventory || {};
     const byId = new Map((inventory.items || []).map(item => [item.itemId, item]));
@@ -252,6 +274,7 @@ export function normalizeReport(raw) {
         account: normalizeAccount(raw),
         skins: normalizeSkins(raw),
         heroes: normalizeHeroes(raw),
+        titans: normalizeTitans(raw),
         inventory: normalizeInventory(raw),
         armies: normalizeArmies(raw),
         formations: normalizeFormations(raw),

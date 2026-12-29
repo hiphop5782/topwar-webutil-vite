@@ -14,7 +14,7 @@ const imageMap = modules => Object.fromEntries(Object.entries(modules).map(([pat
 const HERO_IMAGES = imageMap(import.meta.glob("/src/assets/images/heros/*.webp", { eager: true, import: "default" }));
 const UNIT_IMAGES = imageMap(import.meta.glob("/src/assets/images/units/*.webp", { eager: true, import: "default" }));
 const SLOT_ICONS = { 무기: "weapon-orange", 장갑: "armor-orange", 엔진: "engine-orange", 변속: "transmission-orange", 칩: "chip-orange" };
-const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
+const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["titan", "타이탄", "🤖"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
 const ARMY_ICONS = { 101: "🛡️", 201: "⚓", 301: "✈️" };
 
 function loadSaved() {
@@ -58,6 +58,7 @@ export default function AccountReportPage() {
                 <main className="ar-body">
                     {screen === "profile" && <ProfileScreen report={report} />}
                     {screen === "heroes" && <HeroScreen heroes={report.heroes} />}
+                    {screen === "titan" && <TitanScreen titans={report.titans} />}
                     {screen === "bag" && <BagScreen tabs={report.inventory} />}
                     {screen === "equipment" && <EquipmentScreen armies={report.armies} />}
                     {screen === "arsenal" && <ArsenalScreen armies={report.armies} />}
@@ -171,6 +172,30 @@ function HeroScreen({ heroes }) {
             <h3>{hero.name}</h3>
         </article>)}</div>
     </div>;
+}
+
+const TITAN_PARTS = { 1: "pistol", 2: "backarmor", 3: "addon", 4: "headset", 5: "gps", 6: "boots" };
+const TITAN_EFFECTS = { "폭발의 허리케인": "storm", "전군 돌격": "surge", "강철의 흐름": "steel", 불굴: "unbreakable", "전장 통찰": "awareness", 점화: "searing", 취약: "breaking", 쇠약: "impact", 자기장: "magnetic", "스텔스 홀로그램": "hologram", 인화: "flammable", "헤비 스매시": "heavyblow", "해비 스매시": "heavyblow", 진동: "debilitate", 자석화: "magnetize" };
+
+function TitanGear({ gear }) {
+    if (!gear.equipped) return <div className="ar-titan-gear empty">미장착</div>;
+    return <div className="ar-titan-gear">
+        <div className="ar-titan-gear-head"><img src={`${PUBLIC_URL}/images/titan/${TITAN_PARTS[gear.slot]}-${gear.grade}.png`} alt="" loading="lazy" /><div><b>{gear.name}</b><small>Lv.{gear.level}</small></div></div>
+        <ul>{gear.base.map((option, index) => <li key={`base-${index}`} className="base">{option.name}<em>{option.value}</em></li>)}{gear.random.map((option, index) => <li key={index}>{option.name}<em>{option.value}</em></li>)}</ul>
+        {gear.effect && <div className="ar-titan-effect"><b>{TITAN_EFFECTS[gear.effect.name] && <img src={`${PUBLIC_URL}/images/titan/${TITAN_EFFECTS[gear.effect.name]}.png`} alt="" loading="lazy" />}{gear.effect.name}</b><p>{gear.effect.text}</p></div>}
+    </div>;
+}
+
+function TitanScreen({ titans }) {
+    if (!titans) return <p className="ar-empty">저장된 리포트에 타이탄 정보가 없습니다. 위의 &lsquo;다른 파일 열기&rsquo;로 수집기 파일을 다시 열어 주세요.</p>;
+    return <>
+        {!titans.complete && <p className="ar-file-error">수집이 끝까지 되지 않아 일부 영웅의 타이탄 장비가 빠졌을 수 있습니다.</p>}
+        {titans.heroes.length === 0 && <p className="ar-empty">타이탄 장비를 장착한 영웅이 없습니다.</p>}
+        {titans.heroes.map(hero => <section key={hero.id} className="ar-titan">
+            <header>{HERO_IMAGES[hero.id] && <img src={HERO_IMAGES[hero.id]} alt="" loading="lazy" />}<h2>{hero.name}</h2><span>장착 {hero.equippedCount}/6</span><span>특수 효과 {hero.slots.filter(gear => gear.effect).length}개</span></header>
+            <div className="ar-titan-gears">{hero.slots.map(gear => <TitanGear key={gear.slot} gear={gear} />)}</div>
+        </section>)}
+    </>;
 }
 
 const ITEM_TONES = { 1: "gray", 2: "green", 3: "blue", 4: "purple", 5: "gold", 6: "red" };

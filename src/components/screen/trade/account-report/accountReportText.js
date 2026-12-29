@@ -7,7 +7,7 @@ const ownedNames = category => (category?.items || []).filter(item => item.owned
 
 // Nothing that identifies the account goes in: no UID, guild or nickname, and the server is masked.
 export function buildAccountText(report, { season = "" } = {}) {
-    const { account, skins, heroes, armies, formations, tactics, decorations } = report;
+    const { account, skins, heroes, titans, armies, formations, tactics, decorations } = report;
     const lines = [];
     const section = title => lines.push("", `■ ${title}`);
 
@@ -48,6 +48,11 @@ export function buildAccountText(report, { season = "" } = {}) {
     if (promotable.length) lines.push(`승격 가능: ${promotable.map(hero => `${hero.name}(${hero.promotion})`).join(", ")}`);
     const top = heroes.filter(hero => !hero.promotable).slice(0, 12);
     if (top.length) lines.push(`상위 영웅: ${top.map(hero => `${hero.name} Lv.${hero.level} ★${hero.star}`).join(", ")}`);
+
+    if (titans?.heroes.length) {
+        section(`타이탄 장착 ${titans.heroes.length}명`);
+        for (const hero of titans.heroes) lines.push(`${hero.name} ${hero.equippedCount}/6: ${hero.slots.filter(gear => gear.equipped).map(gear => `${gear.name} Lv.${gear.level}${gear.effect ? `(${gear.effect.name})` : ""}`).join(", ")}`);
+    }
 
     if (armies.length) {
         section("장비 · 전문 강화");
