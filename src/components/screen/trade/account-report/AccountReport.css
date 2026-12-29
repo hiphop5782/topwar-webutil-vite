@@ -193,6 +193,7 @@
 .ar-titan-effect { margin-top: auto; padding: 5px 6px; border-radius: 6px; background: rgb(255 210 90 / 16%); box-shadow: inset 0 0 0 1px rgb(255 210 90 / 45%); }
 .ar-titan-effect b { display: flex; align-items: center; gap: 4px; color: #ffd25a; font-size: .78rem; font-weight: 800; }
 .ar-titan-effect b img { width: 20px; height: 20px; object-fit: contain; }
+.ar-titan-stars { margin-left: auto; font-size: .8rem; letter-spacing: 1px; white-space: nowrap; }
 .ar-titan-effect p { margin: 2px 0 0; font-size: .7rem; line-height: 1.35; word-break: keep-all; }
 
 /* Bag */

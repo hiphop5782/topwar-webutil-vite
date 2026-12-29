@@ -126,12 +126,25 @@ function normalizeHeroes(raw) {
 const TITAN_GRADES = { 1: "green", 2: "blue", 3: "purple", 4: "gold" };
 const titanOptions = options => (options?.items || []).map(item => ({ name: item.name, value: (item.values || []).map(value => value.text).join(" ") }));
 
+// 수집기는 특수 효과의 성급을 숫자로 주지 않는다. 20레벨 장비 점수는 1성 20000에서 시작해 1성마다 7000씩 오르고,
+// 랜덤 능력치 점수는 해당 병종에만 더해지므로 세 병종 중 가장 낮은 점수가 기본값이다.
+const TITAN_STAR_SCORE = { first: 20000, step: 7000 };
+// 점수로 알 수 없을 때는 수치와 성급의 관계가 확인된 효과만 수치로 구한다.
+const TITAN_STAR_RATES = { "전장 통찰": ["10%", "15%", "20%", "25%"], "스텔스 홀로그램": ["10%", "15%", "20%", "25%"], "헤비 스매시": ["15%", "22%", "30%"], "해비 스매시": ["15%", "22%", "30%"], 진동: ["15%", "22%", "30%"], 자석화: ["15%", "22%", "30%"] };
+
+function titanStar({ level, score, specialEffect }) {
+    const above = Math.min(...["land", "navy", "air"].map(type => score?.[type] ?? NaN)) - TITAN_STAR_SCORE.first;
+    if (level === 20 && above >= 0 && above % TITAN_STAR_SCORE.step === 0) return above / TITAN_STAR_SCORE.step + 1;
+    const rate = (specialEffect.texts || []).find(text => /^\d+(\.\d+)?%$/.test(text));
+    return (TITAN_STAR_RATES[specialEffect.name] || []).indexOf(rate) + 1 || null;
+}
+
 function normalizeTitanSlot(slot) {
     if (!slot.equipped) return { slot: slot.slot, equipped: false };
     const equipId = (slot.componentData || []).map(item => item.fields?.["_equipData.equipId"]).find(Boolean);
     const effect = slot.specialEffect;
     // 효과 설명 조각은 화면 뒤쪽부터 담겨 있어 뒤집어야 문장이 된다.
-    return { slot: slot.slot, equipped: true, name: slot.name, level: slot.level, grade: TITAN_GRADES[equipId % 100] || "gold", base: titanOptions(slot.baseOptions), random: titanOptions(slot.randomOptions), effect: effect?.name ? { name: effect.name, text: [...(effect.texts || [])].reverse().join(" ") } : null };
+    return { slot: slot.slot, equipped: true, name: slot.name, level: slot.level, grade: TITAN_GRADES[equipId % 100] || "gold", base: titanOptions(slot.baseOptions), random: titanOptions(slot.randomOptions), effect: effect?.name ? { name: effect.name, star: titanStar(slot), text: [...(effect.texts || [])].reverse().join(" ") } : null };
 }
 
 function normalizeTitans(raw) {

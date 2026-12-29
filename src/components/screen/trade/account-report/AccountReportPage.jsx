@@ -207,7 +207,7 @@ function TitanGear({ gear }) {
     return <div className="ar-titan-gear">
         <div className="ar-titan-gear-head"><img src={`${PUBLIC_URL}/images/titan/${TITAN_PARTS[gear.slot]}-${gear.grade}.png`} alt="" loading="lazy" /><div><b>{gear.name}</b><small>Lv.{gear.level}</small></div></div>
         <ul>{gear.base.map((option, index) => <li key={`base-${index}`} className="base">{option.name}<em>{option.value}</em></li>)}{gear.random.map((option, index) => <li key={index}>{option.name}<em>{option.value}</em></li>)}</ul>
-        {gear.effect && <div className="ar-titan-effect"><b>{TITAN_EFFECTS[gear.effect.name] && <img src={`${PUBLIC_URL}/images/titan/${TITAN_EFFECTS[gear.effect.name]}.png`} alt="" loading="lazy" />}{gear.effect.name}</b><p>{gear.effect.text}</p></div>}
+        {gear.effect && <div className="ar-titan-effect"><b>{TITAN_EFFECTS[gear.effect.name] && <img src={`${PUBLIC_URL}/images/titan/${TITAN_EFFECTS[gear.effect.name]}.png`} alt="" loading="lazy" />}{gear.effect.name}{gear.effect.star && <span className="ar-titan-stars" role="img" aria-label={`${gear.effect.star}성`}>{"★".repeat(gear.effect.star)}</span>}</b><p>{gear.effect.text}</p></div>}
     </div>;
 }
 

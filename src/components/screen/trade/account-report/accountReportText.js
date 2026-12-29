@@ -51,7 +51,7 @@ export function buildAccountText(report, { season = "" } = {}) {
 
     if (titans?.heroes.length) {
         section(`타이탄 장착 ${titans.heroes.length}명`);
-        for (const hero of titans.heroes) lines.push(`${hero.name} ${hero.equippedCount}/6: ${hero.slots.filter(gear => gear.equipped).map(gear => `${gear.name} Lv.${gear.level}${gear.effect ? `(${gear.effect.name})` : ""}`).join(", ")}`);
+        for (const hero of titans.heroes) lines.push(`${hero.name} ${hero.equippedCount}/6: ${hero.slots.filter(gear => gear.equipped).map(gear => `${gear.name} Lv.${gear.level}${gear.effect ? `(${gear.effect.name}${gear.effect.star ? ` ${gear.effect.star}성` : ""})` : ""}`).join(", ")}`);
     }
 
     if (armies.length) {
