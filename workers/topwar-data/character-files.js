@@ -1,4 +1,5 @@
 import { characterView } from './character-view.js';
+import { normalizeReport } from '../../src/components/screen/trade/account-report/accountReportModel.js';
 
 const MAX_FILE = 24 * 1024 * 1024, MAX_PLAIN = 16 * 1024 * 1024;
 const MAGIC = new TextEncoder().encode('TWCHAR1\n');
@@ -62,6 +63,12 @@ export async function decryptCharacter(stream, ring) {
     } finally {await reader.cancel().catch(() => {}); reader.releaseLock();}
 }
 
+// UID, guild and birthday are never shown on the report, so they stay here.
+export function characterReport(data) {
+    const report = normalizeReport(data), {uid, guild, birthday, ...account} = report.account;
+    return {...report, account};
+}
+
 export async function handleCharacterFile(request, env) {
     const url = new URL(request.url), origin = request.headers.get('Origin');
     const siteOrigins = new Set(String(env.ALLOWED_ORIGINS || 'https://topwar.sysout.co.kr,https://www.progamer.info').split(',').map(s => s.trim()));
@@ -79,7 +86,7 @@ export async function handleCharacterFile(request, env) {
         return respond(null, 204);
     }
     if (request.method !== (publicRequest ? 'GET' : 'POST')) return respond({error: 'METHOD_NOT_ALLOWED'}, 405);
-    if (!publicRequest && url.pathname !== '/character-files/view') return respond({error: 'NOT_FOUND'}, 404);
+    if (!publicRequest && !['/character-files/view', '/character-files/report'].includes(url.pathname)) return respond({error: 'NOT_FOUND'}, 404);
     let ring;
     try {ring = keyring(env);} catch {return respond({error: 'CHARACTER_KEYS_NOT_CONFIGURED'}, 503);}
     if (publicRequest) {
@@ -93,6 +100,9 @@ export async function handleCharacterFile(request, env) {
         const {success} = await env.CHARACTER_RATE_LIMITER.limit({key: request.headers.get('CF-Connecting-IP') || 'unknown'});
         if (!success) return respond({error: 'RATE_LIMITED'}, 429);
     }
-    try {return respond({ok: true, view: characterView(await decryptCharacter(request.body, ring))});}
+    try {
+        const data = await decryptCharacter(request.body, ring);
+        return respond(url.pathname.endsWith('/report') ? {ok: true, report: characterReport(data)} : {ok: true, view: characterView(data)});
+    }
     catch (e) {return respond({error: e.message === 'UNKNOWN_CHARACTER_KEY' ? e.message : 'INVALID_CHARACTER_FILE'}, 400);}
 }

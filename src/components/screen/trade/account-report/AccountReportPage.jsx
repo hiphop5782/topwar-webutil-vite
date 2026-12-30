@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, normalizeReport, serverSeasonLabel, serverText, summarizeBag } from "./accountReportModel";
+import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, serverSeasonLabel, serverText, summarizeBag } from "./accountReportModel";
 import { LISTING_STATUS, loadListing } from "@src/services/accountListingRepository";
+import { REPORT_FILE_ACCEPT, readCharacterReport } from "@src/services/characterFileReader";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
 import { appearanceImage, loadAppearanceImages } from "./appearanceAssets";
 import { buildAccountText } from "./accountReportText";
@@ -63,18 +64,18 @@ function LocalReport() {
         setLoading(true);
         setError("");
         try {
-            const next = normalizeReport(JSON.parse(await file.text()));
+            const next = await readCharacterReport(file);
             setReport(next);
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
         } catch (cause) {
-            setError(cause instanceof SyntaxError ? "JSON 파일을 읽지 못했습니다." : cause.message);
+            setError(cause.message);
         } finally {
             setLoading(false);
         }
     };
 
     if (!report) return <Uploader onFile={openFile} error={error} loading={loading} />;
-    return <ReportView key={report.collectedAt} report={report} title={maskNickname(report.account.nickname) || "계정 리포트"} notice={error && <p className="ar-file-error" role="alert">{error} 기존 정보는 그대로입니다.</p>} action={<label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept=".json,application/json" onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label>} />;
+    return <ReportView key={report.collectedAt} report={report} title={maskNickname(report.account.nickname) || "계정 리포트"} notice={error && <p className="ar-file-error" role="alert">{error} 기존 정보는 그대로입니다.</p>} action={<label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept={REPORT_FILE_ACCEPT} onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label>} />;
 }
 
 function ReportView({ report, title, notice, action }) {
@@ -106,9 +107,9 @@ function Uploader({ onFile, error, loading }) {
         onFile(event.dataTransfer.files?.[0]);
     };
     return <label className={`ar-uploader ${dragging ? "dragging" : ""}`} onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
-        <input type="file" accept=".json,application/json" onChange={event => onFile(event.target.files?.[0])} hidden />
-        <strong>{loading ? "읽는 중…" : "수집기 JSON 파일을 끌어다 놓거나 눌러서 선택"}</strong>
-        <span>파일은 이 브라우저 안에서만 읽고 서버로 보내지 않습니다.</span>
+        <input type="file" accept={REPORT_FILE_ACCEPT} onChange={event => onFile(event.target.files?.[0])} hidden />
+        <strong>{loading ? "읽는 중…" : "조사기 파일(.twchar, .json)을 끌어다 놓거나 눌러서 선택"}</strong>
+        <span>.twchar 파일은 서버에서 암호를 풀어 바로 돌려주며 보관하지 않습니다. JSON 파일은 이 브라우저 안에서만 읽습니다.</span>
         {error && <em>{error}</em>}
     </label>;
 }

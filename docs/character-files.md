@@ -2,6 +2,8 @@
 
 조사기 `전체 파일 저장` → `.twchar` → 사이트 `/ko/account/survey` 업로드 → Worker에서 복호화 → 표시용 데이터 반환.
 
+계정 리포트(`/ko/account/viewer`)와 계정 업로드(`/ko/account/upload`)도 `.twchar`를 연다. 이 두 화면은 `POST /character-files/report`를 쓰며, Worker가 `accountReportModel.js`의 `normalizeReport`로 만든 리포트만 돌려준다. **그 파일을 고치면 사이트뿐 아니라 Worker도 다시 배포해야** `.twchar`에 반영된다.
+
 - 압축하지 않는다. RSA-OAEP(SHA-256)로 파일마다 새로 만든 AES-256 키를 감싸고 AES-GCM으로 작은 조각마다 암호화한다. Web Crypto의 표준 구현을 사용한다.
 - 파일 머리글과 조각 순서·종료 표식을 인증하므로 내용 변경, 조각 삭제·교환, 중간 잘림과 뒤쪽 데이터 추가를 거부한다.
 - 공개키만 조사기에 전송한다. 비밀키는 `CHARACTER_FILE_KEYS` Worker Secret에 둔다. FE의 `VITE_*`, `vars`, 조사기와 Git에 넣지 않는다.

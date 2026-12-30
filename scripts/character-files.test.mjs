@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { decryptCharacter, handleCharacterFile } from '../workers/topwar-data/character-files.js';
 import worker from '../workers/topwar-data/worker.js';
+import { normalizeReport } from '../src/components/screen/trade/account-report/accountReportModel.js';
 
 globalThis.crypto ||= webcrypto;
 let ring, env;
@@ -87,4 +88,17 @@ test('real investigator saver interoperates with server on a large Unicode resul
     const original = {...sample, payload: '😀한글\n"'.repeat(50000)};
     const encrypted = await seal(original, true);
     assert.deepEqual(await decryptCharacter(stream(encrypted), ring), original);
+});
+test('report endpoint returns the same report as opening the JSON, without raw records', async () => {
+    const data = process.env.CHARACTER_JSON ? JSON.parse(await readFile(process.env.CHARACTER_JSON, 'utf8')) : sample;
+    const response = await request('report', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: await seal(data)});
+    const result = await response.json();
+    assert.equal(response.status, 200); assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    const expected = JSON.parse(JSON.stringify(normalizeReport(data)));
+    for (const hidden of ['uid', 'guild', 'birthday']) {assert.ok(!(hidden in result.report.account)); delete expected.account[hidden];}
+    assert.deepEqual(result.report, expected);
+    assert.ok(!JSON.stringify(result).includes('must not leave')); assert.equal(result.view, undefined);
+    assert.equal((await request('report', {method: 'POST', headers: {Origin: 'https://evil.example'}})).status, 403);
+    assert.equal((await request('report', {method: 'GET'})).status, 405);
+    assert.equal((await request('report', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: '{}'})).status, 400);
 });

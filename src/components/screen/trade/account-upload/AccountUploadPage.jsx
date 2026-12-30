@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { useParams } from "react-router-dom";
 import { db } from "@src/db/firebase";
+import { REPORT_FILE_ACCEPT, readCharacterReport } from "@src/services/characterFileReader";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
 import { createSiteUrl } from "@src/utils/siteUrl";
 import { DESCRIPTION_LIMIT, LISTING_STATUS, TITLE_LIMIT, deleteListing, isAccountAdmin, listListings, saveListing } from "@src/services/accountListingRepository";
-import { formatPowerM, normalizeReport, serverSeasonLabel, toPublicReport } from "../account-report/accountReportModel";
+import { formatPowerM, serverSeasonLabel, toPublicReport } from "../account-report/accountReportModel";
 
 const EMPTY_FORM = { id: "", title: "", status: "selling", description: "" };
 const auth = () => getAuth(db.app);
@@ -82,11 +83,11 @@ function ListingManager() {
         setError("");
         setReport(null);
         try {
-            const next = normalizeReport(JSON.parse(await file.text()));
+            const next = await readCharacterReport(file);
             const season = await loadServerDirectory().then(directory => serverSeasonLabel(directory, next.account.server)).catch(() => "");
             setReport(toPublicReport(next, season));
         } catch (cause) {
-            setError(cause instanceof SyntaxError ? "JSON 파일을 읽지 못했습니다." : cause.message);
+            setError(cause.message);
         } finally {
             setBusy(false);
         }
@@ -123,8 +124,8 @@ function ListingManager() {
         <form className="card card-body gap-3 mb-4" onSubmit={submit}>
             <h2 className="h5 m-0">{form.id ? "계정 수정" : "새 계정"}</h2>
             <div>
-                <label className="form-label" htmlFor="listing-file">수집기 JSON 파일{form.id && " (바꿀 때만 선택)"}</label>
-                <input key={`${form.id}-${listings?.length}`} id="listing-file" type="file" className="form-control" accept=".json,application/json" disabled={busy} onChange={event => openFile(event.target.files?.[0])} />
+                <label className="form-label" htmlFor="listing-file">조사기 파일 (.twchar, .json){form.id && " (바꿀 때만 선택)"}</label>
+                <input key={`${form.id}-${listings?.length}`} id="listing-file" type="file" className="form-control" accept={REPORT_FILE_ACCEPT} disabled={busy} onChange={event => openFile(event.target.files?.[0])} />
                 <div className="form-text">UID·길드·생일은 저장하지 않고, 닉네임과 서버는 가린 상태로 저장합니다.</div>
                 {report && <div className="mt-2">{report.account.nickname} · {report.account.serverLabel}{report.account.season && `(${report.account.season})`} · Lv.{report.account.level} · VIP {report.account.vip} · {formatPowerM(report.account.power)} · 영웅 {report.heroes.length}명</div>}
             </div>
