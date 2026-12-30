@@ -256,11 +256,12 @@ export function describeBoost(fieldId, index, boost) {
     return { name: FIELD_BOOSTS[fieldId]?.[index] || "영역 능력치", total: formatBoost(boost.upgrade + boost.potential), upgrade: formatBoost(boost.upgrade), potential: formatBoost(boost.potential) };
 }
 
-// 슬롯이 켜지는 조건 [최소 성급, 에픽 마리 수]. 모든 슬롯에 동물이 있어야 하는 것은 공통이다. 게임 문구를 확인하지 못한 슬롯은 넣지 않았다.
+// 슬롯이 켜지는 조건 [최소 성급, 에픽 마리 수]. 모든 슬롯에 동물이 있어야 하는 것은 공통이다.
 const FIELD_CONDITIONS = {
     1: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]],
     2: [[0, 0], [0, 2], [0, 3], [0, 4], [2, 5], [2, 6], [2, 7]],
-    3: [[0, 0], [0, 1], [0, 2]],
+    3: [[0, 0], [0, 1], [0, 2], [2, 5], [2, 5], [2, 5]],
+    4: [[0, 0], [0, 1], [0, 2], [2, 4], [2, 5], [2, 6], [3, 7], [3, 8], [3, 9]],
     5: [[0, 0], [0, 1], [0, 2], [2, 4], [2, 5], [2, 6], [3, 7], [3, 8], [3, 9]],
 };
 
