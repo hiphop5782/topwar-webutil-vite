@@ -233,6 +233,35 @@
 .ar-beast dd { margin: 0; color: #14703a; font-weight: 800; }
 .ar-beast .main dt { color: #a14300; font-weight: 800; }
 .ar-beast > p { margin: auto; padding: 14px; color: #6b7280; }
+/* The field is drawn like the game screen: discs joined in slot order. Sizes follow the width of the map. */
+.ar-field-split { display: grid; gap: 10px; align-items: start; }
+.ar-field-split .ar-grid-beast { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.ar-field-split .ar-beast-name b { white-space: nowrap; }
+.ar-field-split .ar-beast-name small { grid-column: 1 / -1; text-align: left; }
+.ar-field { container-type: inline-size; position: relative; width: 100%; max-width: 520px; aspect-ratio: .78; margin: 0 auto; overflow: hidden; border-radius: 12px; background: radial-gradient(circle at 50% 35%, #e3b67c, #a8693a); }
+.ar-field-2 { background: radial-gradient(circle at 50% 35%, #a9def5, #3f86b8); }
+.ar-field-3 { background: radial-gradient(circle at 50% 35%, #7d5a7c, #33233f); }
+.ar-field-4 { background: radial-gradient(circle at 50% 35%, #b9d98a, #5f8f45); }
+.ar-field-5 { background: radial-gradient(circle at 50% 35%, #cbb5f0, #6a55a8); }
+.ar-field svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ar-field polyline { fill: none; stroke: #ffd25a; stroke-width: 5; stroke-linejoin: round; opacity: .85; }
+.ar-field-slot { position: absolute; display: flex; flex-direction: column; align-items: center; width: 27cqw; padding: 0; border: 0; background: none; color: #fff; transform: translate(-50%, -50%); }
+.ar-field-disc { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 18cqw; height: 16cqw; border: .8cqw solid var(--ar-f1); border-radius: 50%; background: #2a3550; box-shadow: 0 1.6cqw 0 #8a8f9d, 0 2.4cqw 1.6cqw rgb(0 0 0 / 45%); line-height: 1.15; }
+.ar-field-disc b { font-size: max(10px, 3.4cqw); font-weight: 900; white-space: nowrap; }
+.ar-field-disc small { color: #ffd23f; font-size: max(10px, 3.2cqw); font-weight: 900; }
+.ar-field-slot i { position: absolute; z-index: 1; top: -2cqw; left: 0; display: grid; place-items: center; min-width: 6cqw; height: max(16px, 5.4cqw); padding: 0 1cqw; border-radius: 999px; background: #6b7280; box-shadow: 0 0 0 1.5px #fff; font-size: max(9px, 2.6cqw); font-style: normal; font-weight: 800; }
+.ar-field-slot i.fire { background: #c8322b; }
+.ar-field-slot i.water { background: #1f66c9; }
+.ar-field-slot i.wind { background: #1f7a3a; }
+.ar-field-slot i.earth { background: #a85a00; }
+.ar-field-plate { z-index: 1; margin-top: .4cqw; padding: .3cqw 2cqw; border-radius: 999px; background: #4b5563; font-size: max(10px, 2.9cqw); font-weight: 700; white-space: nowrap; }
+.ar-field-slot.active .ar-field-plate { background: #1f2a47; box-shadow: 0 0 0 1.5px #ffd25a; }
+.ar-field-plate b { color: #ffd25a; }
+.ar-field-slot:not(.active) .ar-field-disc { filter: grayscale(.8); opacity: .8; }
+.ar-field-slot.selected .ar-field-disc { outline: 3px solid #2fb8ff; outline-offset: 2px; }
+.ar-field-card { display: grid; border-radius: 10px; scroll-margin: 60px; }
+.ar-field-card.selected { box-shadow: 0 0 0 3px #2fb8ff; }
+@media (min-width: 700px) { .ar-field-split { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); } .ar-field-split .ar-field { position: sticky; top: 56px; } }
 .ar-beast-note { margin: 10px 0 0; color: #4d5b75; font-size: .78rem; }
 
 /* Titan gear */

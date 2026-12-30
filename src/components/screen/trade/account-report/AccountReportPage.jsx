@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
@@ -232,6 +232,40 @@ function TroopScreen({ troops }) {
 const BEAST_GRADES = { 5: ["에픽", "gold"], 4: ["유니크", "purple"], 3: ["레어", "blue"], 2: ["매직", "green"] };
 const FIELD_PURPOSES = { 1: "전문강화", 2: "방어도·군진 강화", 3: "무기 장비·개조 강화", 4: "무기 장비·타이탄 강화", 5: "무기 장비·타이탄 강화" };
 
+// 게임의 초능력 영역 화면에서 각 슬롯이 놓인 자리(가로 %, 세로 %). 슬롯은 번호 순서대로 이어진다. 배치를 모르는 영역은 목록만 보여 준다.
+const FIELD_LAYOUTS = {
+    1: [[70, 14], [19, 24], [50, 42], [83, 63], [34, 80]],
+    2: [[58, 11], [84, 25], [51, 41], [18, 28], [17, 61], [79, 64], [43, 82]],
+    3: [[54, 11], [84, 25], [18, 30], [50, 45], [73, 80], [24, 72]],
+    4: [[82, 22], [55, 11], [26, 17], [18, 41], [49, 36], [82, 47], [82, 82], [53, 65], [22, 80]],
+    5: [[36, 13], [61, 26], [86, 26], [87, 51], [52, 47], [20, 40], [18, 70], [79, 75], [46, 86]],
+};
+const ELEMENT_TONES = { 불: "fire", 물: "water", 바람: "wind", 땅: "earth" };
+
+function FieldMap({ field, selected, onSelect }) {
+    const layout = FIELD_LAYOUTS[field.id];
+    return <div className={`ar-field ar-field-${field.id}`}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={layout.map(point => point.join(",")).join(" ")} vectorEffect="non-scaling-stroke" /></svg>
+        {field.slots.map(({ level, active, beast }, index) => <button type="button" key={index} className={`ar-field-slot ${BEAST_GRADES[beast?.quality]?.[1] || "gray"} ${active ? "active" : ""} ${selected === index ? "selected" : ""}`} style={{ left: `${layout[index][0]}%`, top: `${layout[index][1]}%` }} aria-pressed={selected === index} aria-label={`${index + 1}번 슬롯 레벨 ${level} ${beast ? `${beast.name} ${beast.star}성` : "빈 슬롯"} ${active ? "활성" : "비활성"}`} onClick={() => onSelect(index)}>
+            <span className="ar-field-disc">{beast ? <><b>{beast.species || beast.name}</b><small>★{beast.star}</small></> : <b>빈 슬롯</b>}</span>
+            {beast?.element && <i className={ELEMENT_TONES[beast.element]}>{beast.element}</i>}
+            <span className="ar-field-plate">{index + 1}번 <b>Lv.{level}</b></span>
+        </button>)}
+    </div>;
+}
+
+function FieldSlots({ field }) {
+    const [selected, setSelected] = useState(null);
+    const cards = useRef([]);
+    const select = index => {
+        setSelected(index);
+        cards.current[index]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    const list = <div className="ar-grid ar-grid-beast">{field.slots.map((slot, index) => <div key={index} ref={element => { cards.current[index] = element; }} className={`ar-field-card ${selected === index ? "selected" : ""}`}><BeastCard beast={slot.beast} head={<><b>{index + 1}번 슬롯</b><strong>Lv.{slot.level}</strong><span className={slot.active ? "on" : ""}>{slot.active ? "활성" : "비활성"}</span></>} /></div>)}</div>;
+    if (FIELD_LAYOUTS[field.id]?.length !== field.slots.length) return list;
+    return <div className="ar-field-split"><FieldMap field={field} selected={selected} onSelect={select} />{list}</div>;
+}
+
 function BeastCard({ beast, head }) {
     const [grade, tone] = BEAST_GRADES[beast?.quality] || ["", "gray"];
     return <article className={`ar-beast ${tone}`}>
@@ -255,7 +289,7 @@ function BeastScreen({ beasts }) {
             <Tabs items={[...beasts.fields.map(item => [item.id, `${item.id}영역${item.open ? "" : " 🔒"}`]), ["all", "동물"]]} active={tab} onChange={setTab} className="ar-tabs-folder" />
             <div className="ar-panel">
                 {field && <><div className="ar-panel-head"><b>{FIELD_PURPOSES[field.id]}</b>{field.open && <span>레벨 합계 {field.level} · 활성 슬롯 {field.slots.filter(slot => slot.active).length}/{field.slots.length}</span>}</div>
-                    {field.open ? <div className="ar-grid ar-grid-beast">{field.slots.map((slot, index) => <BeastCard key={index} beast={slot.beast} head={<><b>{index + 1}번 슬롯</b><strong>Lv.{slot.level}</strong><span className={slot.active ? "on" : ""}>{slot.active ? "활성" : "비활성"}</span></>} />)}</div> : <p className="ar-empty">아직 열리지 않은 영역입니다.</p>}</>}
+                    {field.open ? <FieldSlots key={field.id} field={field} /> : <p className="ar-empty">아직 열리지 않은 영역입니다.</p>}</>}
                 {!field && <><div className="ar-panel-head"><b>전체 {formatCount(beasts.count)}마리</b><span>{beasts.qualities.map(({ quality, count }) => `${BEAST_GRADES[quality]?.[0] || "기타"} ${formatCount(count)}`).join(" · ")}</span></div>
                     <Tabs items={[["", "전체"], ...[...new Set(beasts.items.map(item => item.species).filter(Boolean))].map(name => [name, name])]} active={species} onChange={setSpecies} className="ar-tabs-small" />
                     <div className="ar-grid ar-grid-beast ar-scroll">{list.map((beast, index) => <BeastCard key={index} beast={beast} head={<><b>{beast.place ? `${beast.place.field}영역 ${beast.place.slot}번` : "미장착"}</b>{beast.place && <span className="on">장착 중</span>}</>} />)}</div>
