@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isBuffBase, isFeatured, maskNickname, serverSeasonLabel, serverText, sumBeastOptions, summarizeBag } from "./accountReportModel";
+import { cleanSavedReport, describeBoost, featuredItems, formatCount, formatPowerM, isBuffBase, isFeatured, maskNickname, serverSeasonLabel, serverText, sumBeastOptions, summarizeBag, titanEffectGrade } from "./accountReportModel";
 import { LISTING_STATUS, loadListing } from "@src/services/accountListingRepository";
 import { REPORT_FILE_ACCEPT, readCharacterReport } from "@src/services/characterFileReader";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
@@ -261,15 +261,16 @@ function FieldSlots({ field }) {
         setSelected(index);
         cards.current[index]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
-    const list = <div className="ar-grid ar-grid-beast">{field.slots.map((slot, index) => <div key={index} ref={element => { cards.current[index] = element; }} className={`ar-field-card ${selected === index ? "selected" : ""}`}><BeastCard beast={slot.beast} head={<><b>{index + 1}번 슬롯</b><strong>Lv.{slot.level}</strong><span className={slot.active ? "on" : ""}>{slot.active ? "활성" : "비활성"}</span></>} /></div>)}</div>;
+    const list = <div className="ar-grid ar-grid-beast">{field.slots.map((slot, index) => <div key={index} ref={element => { cards.current[index] = element; }} className={`ar-field-card ${selected === index ? "selected" : ""}`}><BeastCard beast={slot.beast} boost={describeBoost(field.id, index, slot.boost)} active={slot.active} head={<><b>{index + 1}번 슬롯</b><strong>Lv.{slot.level}</strong><span className={slot.active ? "on" : ""}>{slot.active ? "활성" : "비활성"}</span></>} /></div>)}</div>;
     if (FIELD_LAYOUTS[field.id]?.length !== field.slots.length) return list;
     return <div className="ar-field-split"><FieldMap field={field} selected={selected} onSelect={select} />{list}</div>;
 }
 
-function BeastCard({ beast, head }) {
+function BeastCard({ beast, head, boost, active }) {
     const [grade, tone] = BEAST_GRADES[beast?.quality] || ["", "gray"];
     return <article className={`ar-beast ${tone}`}>
         {head && <header>{head}</header>}
+        {boost && <div className={`ar-boost ${active ? "" : "off"}`}><span>{boost.name}</span><b>{boost.total}</b><small>{active ? `슬롯 ${boost.upgrade} · 동물 ${boost.potential}` : "비활성 상태라 적용되지 않음"}</small></div>}
         {beast ? <>
             <div className="ar-beast-name"><b>{beast.name}</b><Stars count={beast.star} /><small>{[grade, [beast.element, beast.species].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</small><small>Lv.{beast.level} · 잠재력 {beast.potential?.toLocaleString("ko-KR") ?? "-"}</small></div>
             <dl>{beast.options.map((option, index) => <div key={index} className={option.main ? "main" : ""}><dt>{option.name}</dt><dd>{option.text}</dd></div>)}</dl>
@@ -304,11 +305,12 @@ const TITAN_PARTS = { 1: "pistol", 2: "backarmor", 3: "addon", 4: "headset", 5: 
 const TITAN_EFFECTS = { "폭발의 허리케인": "storm", "전군 돌격": "surge", "강철의 흐름": "steel", 불굴: "unbreakable", "전장 통찰": "awareness", 점화: "searing", 취약: "breaking", 쇠약: "impact", 자기장: "magnetic", "스텔스 홀로그램": "hologram", 인화: "flammable", "헤비 스매시": "heavyblow", "해비 스매시": "heavyblow", 진동: "debilitate", 자석화: "magnetize" };
 
 function TitanGear({ gear }) {
+    const grade = gear.effect && titanEffectGrade(gear.effect);
     if (!gear.equipped) return <div className="ar-titan-gear empty">미장착</div>;
     return <div className="ar-titan-gear">
         <div className="ar-titan-gear-head"><img src={`${PUBLIC_URL}/images/titan/${TITAN_PARTS[gear.slot]}-${gear.grade}.png`} alt="" loading="lazy" /><div><b>{gear.name}</b><small>Lv.{gear.level}</small></div></div>
         <ul>{gear.base.map((option, index) => <li key={`base-${index}`} className="base">{option.name}<em>{option.value}</em></li>)}{gear.random.map((option, index) => <li key={index}>{option.name}<em>{option.value}</em></li>)}</ul>
-        {gear.effect && <div className="ar-titan-effect"><b>{TITAN_EFFECTS[gear.effect.name] && <img src={`${PUBLIC_URL}/images/titan/${TITAN_EFFECTS[gear.effect.name]}.png`} alt="" loading="lazy" />}{gear.effect.name}{gear.effect.star && <span className="ar-titan-stars" role="img" aria-label={`${gear.effect.star}성`}>{"★".repeat(gear.effect.star)}</span>}</b><p>{gear.effect.text}</p></div>}
+        {gear.effect && <div className="ar-titan-effect"><b>{TITAN_EFFECTS[gear.effect.name] && <img src={`${PUBLIC_URL}/images/titan/${TITAN_EFFECTS[gear.effect.name]}.png`} alt="" loading="lazy" />}{gear.effect.name}{grade && <span className="ar-titan-stars">{grade.best && "★ "}{grade.text}</span>}</b><p>{gear.effect.text}</p></div>}
     </div>;
 }
 

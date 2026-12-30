@@ -232,6 +232,11 @@
 .ar-beast dt { font-weight: 600; }
 .ar-beast dd { margin: 0; color: #14703a; font-weight: 800; }
 .ar-beast .main dt { color: #a14300; font-weight: 800; }
+.ar-boost { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 8px; padding: 6px 8px; background: #d5f2df; font-size: .82rem; font-weight: 800; word-break: keep-all; }
+.ar-boost b { color: #0f6430; font-size: .95rem; font-weight: 900; }
+.ar-boost small { grid-column: 1 / -1; color: #35563f; font-size: .72rem; font-weight: 700; }
+.ar-boost.off { background: #e4e6ea; }
+.ar-boost.off b, .ar-boost.off small { color: #545c69; }
 .ar-beast > p { margin: auto; padding: 14px; color: #6b7280; }
 /* The field is drawn like the game screen: discs joined in slot order. Sizes follow the width of the map. */
 .ar-field-split { display: grid; gap: 10px; align-items: start; }

@@ -130,10 +130,10 @@ function normalizeHeroes(raw) {
 const TITAN_GRADES = { 1: "green", 2: "blue", 3: "purple", 4: "gold" };
 const titanOptions = options => (options?.items || []).map(item => ({ name: item.name, value: (item.values || []).map(value => value.text).join(" ") }));
 
-// 수집기는 특수 효과의 성급을 숫자로 주지 않는다. 20레벨 장비 점수는 1성 20000에서 시작해 1성마다 7000씩 오르고,
+// 수집기는 마석의 강화 단계를 숫자로 주지 않는다. 20레벨 장비 점수는 1단계 20000에서 시작해 1단계마다 7000씩 오르고,
 // 랜덤 능력치 점수는 해당 병종에만 더해지므로 세 병종 중 가장 낮은 점수가 기본값이다.
 const TITAN_STAR_SCORE = { first: 20000, step: 7000 };
-// 점수로 알 수 없을 때는 수치와 성급의 관계가 확인된 효과만 수치로 구한다.
+// 점수로 알 수 없을 때는 수치와 단계의 관계가 확인된 효과만 수치로 구한다.
 const TITAN_STAR_RATES = { "전장 통찰": ["10%", "15%", "20%", "25%"], "스텔스 홀로그램": ["10%", "15%", "20%", "25%"], "헤비 스매시": ["15%", "22%", "30%"], "해비 스매시": ["15%", "22%", "30%"], 진동: ["15%", "22%", "30%"], 자석화: ["15%", "22%", "30%"] };
 
 function titanStar({ level, score, specialEffect }) {
@@ -143,12 +143,21 @@ function titanStar({ level, score, specialEffect }) {
     return (TITAN_STAR_RATES[specialEffect.name] || []).indexOf(rate) + 1 || null;
 }
 
+// 단계는 별 개수가 아니다. 이 마석들은 별이 1칸뿐이고 3단계가 최고다. 별 칸 수는 조사기가 남긴 별 노드 개수로 안다.
+const SINGLE_STAR_EFFECTS = new Set(["자기장", "자석화", "인화", "점화", "쇠약", "진동", "취약", "헤비 스매시", "해비 스매시"]);
+
+export function titanEffectGrade({ name, star, starSlots }) {
+    if (!star) return null;
+    const single = SINGLE_STAR_EFFECTS.has(name) || starSlots === 1;
+    return { text: single ? `${star}/3단계` : `${star}단계`, best: single && star === 3 };
+}
+
 function normalizeTitanSlot(slot) {
     if (!slot.equipped) return { slot: slot.slot, equipped: false };
     const equipId = (slot.componentData || []).map(item => item.fields?.["_equipData.equipId"]).find(Boolean);
     const effect = slot.specialEffect;
     // 효과 설명 조각은 화면 뒤쪽부터 담겨 있어 뒤집어야 문장이 된다.
-    return { slot: slot.slot, equipped: true, name: slot.name, level: slot.level, grade: TITAN_GRADES[equipId % 100] || "gold", base: titanOptions(slot.baseOptions), random: titanOptions(slot.randomOptions), effect: effect?.name ? { name: effect.name, star: titanStar(slot), text: [...(effect.texts || [])].reverse().join(" ") } : null };
+    return { slot: slot.slot, equipped: true, name: slot.name, level: slot.level, grade: TITAN_GRADES[equipId % 100] || "gold", base: titanOptions(slot.baseOptions), random: titanOptions(slot.randomOptions), effect: effect?.name ? { name: effect.name, star: titanStar(slot), starSlots: (slot.componentData || []).filter(item => item.component === "HeroEquipSpeEffectStar").length || null, text: [...(effect.texts || [])].reverse().join(" ") } : null };
 }
 
 function normalizeTitans(raw) {
@@ -204,6 +213,14 @@ function normalizeBeast(beast) {
     };
 }
 
+// 조사기는 영역 능력치를 백만 배 한 퍼센트 값으로 담는다(99000000 → 99%).
+const boostPercent = attributes => Array.isArray(attributes) && attributes.length ? attributes.reduce((sum, item) => sum + (Number(item.rawValue) || 0), 0) / 1e6 : null;
+
+function normalizeBoost(slot) {
+    const upgrade = boostPercent(slot.upgradeAttributes), potential = boostPercent(slot.beastAttributes);
+    return upgrade == null && potential == null ? null : { upgrade: upgrade || 0, potential: potential || 0 };
+}
+
 // 동물은 천 마리가 넘기도 해서 장착 중이거나 에픽이거나 3성 이상인 것만 자세히 담고, 전체는 등급별 마리 수로 남긴다.
 function normalizeBeasts(raw) {
     const items = raw.beasts?.inventory?.items;
@@ -213,11 +230,26 @@ function normalizeBeasts(raw) {
     return {
         count: raw.beasts.inventory.count ?? items.length,
         qualities: qualities.map(quality => ({ quality, count: items.filter(item => item.quality === quality).length })),
-        fields: raw.beasts.fields.map(field => ({ id: field.id, open: field.unlockStatus === "OPEN", level: field.levelTotal || 0, slots: (field.slots || []).map(slot => ({ level: slot.level || 0, active: slot.activationStatus === "ACTIVE", beast: normalizeBeast(slot.beast) })) })),
+        fields: raw.beasts.fields.map(field => ({ id: field.id, open: field.unlockStatus === "OPEN", level: field.levelTotal || 0, slots: (field.slots || []).map(slot => ({ level: slot.level || 0, active: slot.activationStatus === "ACTIVE", boost: normalizeBoost(slot), beast: normalizeBeast(slot.beast) })) })),
         items: items.filter(item => item.quality >= 5 || item.star >= 3 || item.placements?.length)
             .map(item => ({ ...normalizeBeast(item), place: slotNumbers.get(item.placements?.[0]?.slotId) || null }))
             .sort((a, b) => b.quality - a.quality || b.star - a.star || b.level - a.level || b.potential - a.potential),
     };
+}
+
+// 슬롯마다 강화하는 대상. 5영역 3~9번은 게임 문구를 확인하지 못해 비워 두었다.
+const FIELD_BOOSTS = {
+    1: ["전문강화 5단계 효과", "전문강화 10단계 효과", "해군 전문강화 15단계 효과", "공군 전문강화 15단계 효과", "육군 전문강화 15단계 효과"],
+    2: ["방어 군진 효과", "샤크 군진 단계 효과", "스콜피온 군진 단계 효과", "이글 군진 단계 효과", "샤크 군진 슬롯 효과", "스콜피온 군진 슬롯 효과", "이글 군진 슬롯 효과"],
+    3: ["육군 장비(무기) 효과", "공군 장비(무기) 효과", "해군 장비(무기) 효과", "육군 장비 개조 32단 효과", "해군 장비 개조 32단 효과", "공군 장비 개조 32단 효과"],
+    4: ["육군 장비(엔진) 효과", "해군 장비(엔진) 효과", "공군 장비(엔진) 효과", "레이서 헤드셋 기본 능력치", "파워 부츠 기본 능력치", "택티컬 아머 기본 능력치", "레이서 헤드셋 랜덤 능력치", "파워 부츠 랜덤 능력치", "택티컬 아머 랜덤 능력치"],
+    5: ["공군 장비(변속기) 효과", "해군 장비(변속기) 효과"],
+};
+const formatBoost = value => `+${Number(value.toFixed(3)).toLocaleString("ko-KR", { maximumFractionDigits: 3 })}%`;
+
+export function describeBoost(fieldId, index, boost) {
+    if (!boost) return null;
+    return { name: FIELD_BOOSTS[fieldId]?.[index] || "영역 능력치", total: formatBoost(boost.upgrade + boost.potential), upgrade: formatBoost(boost.upgrade), potential: formatBoost(boost.potential) };
 }
 
 // 장착한 동물의 능력치를 이름별로 더한다. 영역 슬롯 강화 효과는 들어 있지 않다.
