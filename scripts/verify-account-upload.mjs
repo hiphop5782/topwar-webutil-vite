@@ -90,6 +90,7 @@ try {
     for (const { report: { marchId, mailId, actualPower } } of marches) for (const secret of [marchId, mailId, actualPower]) if (secret) assert.ok(!dump.includes(String(secret)), 'Battle report identifiers must not be stored');
     assert.equal(report.beasts?.fields.length ?? 0, raw.beasts?.fields?.length ?? 0);
     for (const { id } of raw.beasts?.inventory?.items || []) assert.ok(!dump.includes(String(id)), 'Beast identifiers must not be stored');
+    assert.ok(['', '*****'].includes(report.account.nickname), 'The whole nickname must be masked');
     assert.match(report.account.serverLabel, /^S\dX*$/);
     console.log(`Stored report: ${(saved[`accountListings/${id}/data/report`].json.length / 1024).toFixed(0)} KB`);
 

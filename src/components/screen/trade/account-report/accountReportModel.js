@@ -4,27 +4,31 @@
 // Appearances worth pointing out on a sale post, per skin category, in the order they are shown.
 export const FEATURED_GROUPS = [
     { key: "baseSkins", title: "주요 기지 외관", names: ["구름 위의 성", "풍간만년권", "운산미경도", "히페리온 천공성", "신비한 매직볼", "팬클럽 단장", "인기 스타", "영광의 전당", "팬텀 전투함"] },
-    { key: "formationSkins", title: "주요 대열 외관", names: ["헬 파이어"] },
+    { key: "formationSkins", title: "주요 대열 외관", names: ["헬 파이어", "황금 눈물", "히페리온 정찰자", "신선의 유람", "보이드 아이", "좀비 군단", "찬란한 날개", "운권용행", "라이트 퓨어리", "투슬리스", "가면 슈퍼스타"] },
     { key: "baseEffects", title: "주요 기지 효과", names: ["폭풍의 불씨", "눈보라 강림", "플로팅 라이트", "스타더스트 글로우", "환영의 삼각"] },
 ];
+
+// "찬란한 날개"는 이름이 같은 외관이 둘이다. 85번은 보유 효과가 없어, 전체 공격력이 붙는 218번만 주요 외관으로 본다.
+const FEATURED_IDS = { "찬란한 날개": "218" };
+const matchesFeatured = (item, name) => item.name === name && (!FEATURED_IDS[name] || String(item.id) === FEATURED_IDS[name]);
 
 export function featuredItems(skins) {
     return FEATURED_GROUPS.map(group => {
         const items = skins.find(category => category.key === group.key)?.items || [];
-        return { ...group, items: group.names.map(name => items.find(item => item.name === name)).filter(Boolean) };
+        return { ...group, items: group.names.map(name => items.find(item => matchesFeatured(item, name))).filter(Boolean) };
     }).filter(group => group.items.length);
 }
 
-export const isFeatured = (categoryKey, name) => FEATURED_GROUPS.some(group => group.key === categoryKey && group.names.includes(name));
+export const isFeatured = (categoryKey, item) => FEATURED_GROUPS.some(group => group.key === categoryKey && group.names.some(name => matchesFeatured(item, name)));
 
-// Sale posts hide what identifies the account: server digits after the first, and the middle of the nickname.
+// 버프기지: 주요 외관은 아니지만 능력치 때문에 찾는 기지. 목록에서 주요 외관 바로 다음에 다른 색으로 모은다.
+const BUFF_BASES = new Set(["섀터돔", "섀도우 드래곤", "유령 해적선", "블루 드림", "핑크 럭셔리", "가면 카니발", "아크", "비취옥 궁전", "코브라 아일랜드", "크리스탈 오두막", "아틀란티스", "플라잉 매직 캐슬", "피닉스 캐슬", "R.P.D."]);
+export const isBuffBase = (categoryKey, item) => categoryKey === "baseSkins" && BUFF_BASES.has(item.name);
+
+// Sale posts hide what identifies the account: server digits after the first, and the whole nickname.
 export const maskServer = server => server ? `S${String(server)[0]}${"X".repeat(Math.max(String(server).length - 1, 0))}` : "-";
-export function maskNickname(name = "") {
-    const chars = [...name];
-    if (chars.length <= 1) return chars.length ? `${chars[0]}*` : "";
-    if (chars.length === 2) return `${chars[0]}*`;
-    return `${chars[0]}${"*".repeat(chars.length - 2)}${chars[chars.length - 1]}`;
-}
+// 글자 수도 드러나지 않게 길이를 고정한다.
+export const maskNickname = name => name ? "*****" : "";
 // 공유용으로 저장한 리포트에는 원래 서버 번호가 없고 가린 표시만 있다.
 export const serverText = account => account.serverLabel || maskServer(account.server);
 export const formatPowerM = power => `${(Number(power || 0) / 1e6).toFixed(1)}M`;

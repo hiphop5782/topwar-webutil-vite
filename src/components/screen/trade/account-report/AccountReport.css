@@ -124,6 +124,12 @@
 .ar-skin b { width: 100%; padding: 4px 2px; background: #3f4c66; color: #fff; text-align: center; font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-skin.featured { box-shadow: inset 0 0 0 2px #ffd34d, 0 0 8px #ffb300; }
 .ar-skin.featured b { background: linear-gradient(#c98a12, #8a5a06); }
+.ar-skin.buff { box-shadow: inset 0 0 0 2px #b77bff, 0 0 8px #9a4dff; }
+.ar-skin.buff b { background: linear-gradient(#8a4fd6, #5b2a9e); }
+.ar-skin.current.featured, .ar-skin.current.buff { box-shadow: 0 0 0 3px #2fb8ff, 0 0 10px #2fb8ff; }
+.ar-legend { display: flex; align-items: center; gap: 4px; }
+.ar-legend i { width: 12px; height: 12px; border-radius: 3px; background: #c98a12; }
+.ar-legend i.buff { margin-left: 6px; background: #8a4fd6; }
 /* The picture is taken out of the flow so every card keeps the same art box whatever the image size. */
 .ar-skin-art { position: relative; flex: 0 0 auto; }
 .ar-skin-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -148,8 +154,6 @@
     .ar-profile .ar-stack { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .ar-profile .ar-paper, .ar-profile .ar-current-skin { grid-column: span 3; }
     .ar-profile .ar-paper:not(:has(+ .ar-current-skin)), .ar-profile .ar-featured { grid-column: span 6; }
-    .ar-profile .ar-featured-formationSkins { grid-column: span 2; }
-    .ar-profile .ar-featured-baseEffects { grid-column: span 4; }
     .ar-profile .ar-grid-auto { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
     .ar-profile .ar-skin b { font-size: .8rem; }
 }

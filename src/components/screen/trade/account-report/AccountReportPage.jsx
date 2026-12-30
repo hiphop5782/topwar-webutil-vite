@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, serverSeasonLabel, serverText, sumBeastOptions, summarizeBag } from "./accountReportModel";
+import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isBuffBase, isFeatured, maskNickname, serverSeasonLabel, serverText, sumBeastOptions, summarizeBag } from "./accountReportModel";
 import { LISTING_STATUS, loadListing } from "@src/services/accountListingRepository";
 import { REPORT_FILE_ACCEPT, readCharacterReport } from "@src/services/characterFileReader";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
@@ -75,7 +75,7 @@ function LocalReport() {
     };
 
     if (!report) return <Uploader onFile={openFile} error={error} loading={loading} />;
-    return <ReportView key={report.collectedAt} report={report} title={maskNickname(report.account.nickname) || "계정 리포트"} notice={error && <p className="ar-file-error" role="alert">{error} 기존 정보는 그대로입니다.</p>} action={<label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept={REPORT_FILE_ACCEPT} onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label>} />;
+    return <ReportView key={report.collectedAt} report={report} title="계정 리포트" notice={error && <p className="ar-file-error" role="alert">{error} 기존 정보는 그대로입니다.</p>} action={<label className="ar-open-file" title="새 파일을 읽으면 지금 정보를 바꿉니다.">{loading ? "읽는 중…" : "다른 파일 열기"}<input type="file" accept={REPORT_FILE_ACCEPT} onChange={event => { openFile(event.target.files?.[0]); event.target.value = ""; }} hidden /></label>} />;
 }
 
 function ReportView({ report, title, notice, action }) {
@@ -154,15 +154,16 @@ function ProfileScreen({ report }) {
     const category = skins.find(item => item.key === tab) || skins[0];
     const current = skins.flatMap(item => item.items).find(item => item.current);
     const featured = featuredItems(skins);
-    const featuredHere = item => isFeatured(category?.key, item.name);
-    const items = (category?.items || []).filter(item => showAll || item.owned).sort((a, b) => Number(featuredHere(b)) - Number(featuredHere(a)) || Number(b.current) - Number(a.current) || Number(b.owned) - Number(a.owned));
+    const tier = item => isFeatured(category?.key, item) ? "featured" : isBuffBase(category?.key, item) ? "buff" : "";
+    const tierOrder = item => ["featured", "buff", ""].indexOf(tier(item));
+    const items = (category?.items || []).filter(item => showAll || item.owned).sort((a, b) => tierOrder(a) - tierOrder(b) || Number(b.current) - Number(a.current) || Number(b.owned) - Number(a.owned));
     const nickname = maskNickname(account.nickname);
     return <div className="ar-split ar-profile">
         <div className="ar-stack">
         <section className="ar-paper">
             <div className="ar-paper-name"><span className="ar-vip">VIP {account.vip}</span><b>{nickname}</b></div>
             <div className="ar-paper-grid">
-                <div className="ar-avatar"><span>{[...nickname][0] || "?"}</span><small>❤ {account.likes}</small></div>
+                <div className="ar-avatar"><span aria-hidden="true">👤</span><small>❤ {account.likes}</small></div>
                 <dl>
                     <dt>서버:</dt><dd>{serverText(account)}{season && <span className="ar-season">{season}</span>}</dd><dt>레벨:</dt><dd>{account.level}</dd>
                     <dt>전투력:</dt><dd>{formatPowerM(account.power)}</dd><dt>유닛 전투력</dt><dd>{account.unitPower || "-"}</dd>
@@ -170,13 +171,13 @@ function ProfileScreen({ report }) {
             </div>
         </section>
         {current && <section className="ar-current-skin">{skinImage("baseSkins", current) && <img src={skinImage("baseSkins", current)} alt="" />}<h2>{current.name}</h2><span>사용 중</span></section>}
-        {featured.map(group => <section key={group.key} className={`ar-featured ar-featured-${group.key}`}><h2>{group.title}</h2><div className="ar-featured-list">{group.items.map(item => <div key={item.name} className={`ar-featured-item ${item.owned ? "owned" : "locked"}`}>{skinImage(group.key, item) ? <img src={skinImage(group.key, item)} alt="" /> : <i className="ar-featured-blank" aria-hidden="true" />}<b>{item.name}</b><span>{item.owned ? "보유" : "미보유"}</span></div>)}</div></section>)}
+        {featured.map(group => <section key={group.key} className="ar-featured"><h2>{group.title}</h2><div className="ar-featured-list">{group.items.map(item => <div key={item.name} className={`ar-featured-item ${item.owned ? "owned" : "locked"}`}>{skinImage(group.key, item) ? <img src={skinImage(group.key, item)} alt="" /> : <i className="ar-featured-blank" aria-hidden="true" />}<b>{item.name}</b><span>{item.owned ? "보유" : "미보유"}</span></div>)}</div></section>)}
         </div>
         <div>
         <Tabs items={skins.map(item => [item.key, item.label])} active={category?.key} onChange={setTab} className="ar-tabs-scroll" />
         <div className="ar-panel">
-            <div className="ar-panel-head"><span>보유 {category?.ownedCount ?? 0} / {category?.count ?? 0}</span><label><input type="checkbox" checked={showAll} onChange={event => setShowAll(event.target.checked)} /> 미보유 포함</label></div>
-            <div className="ar-grid ar-grid-auto ar-scroll">{items.map((item, index) => <div key={`${category.key}-${item.id}-${index}`} className={`ar-skin ${item.current ? "current" : ""} ${item.owned ? "" : "locked"} ${featuredHere(item) ? "featured" : ""}`}><div className="ar-skin-art" aria-hidden="true">{skinImage(category.key, item) ? <img src={skinImage(category.key, item)} alt="" loading="lazy" /> : [...item.name][0]}</div>{item.current && <span className="ar-skin-flag">현재 사용</span>}<b>{item.name}</b></div>)}</div>
+            <div className="ar-panel-head"><span>보유 {category?.ownedCount ?? 0} / {category?.count ?? 0}</span>{category?.key === "baseSkins" && <span className="ar-legend"><i className="featured" />주요 <i className="buff" />버프기지</span>}<label><input type="checkbox" checked={showAll} onChange={event => setShowAll(event.target.checked)} /> 미보유 포함</label></div>
+            <div className="ar-grid ar-grid-auto ar-scroll">{items.map((item, index) => <div key={`${category.key}-${item.id}-${index}`} className={`ar-skin ${item.current ? "current" : ""} ${item.owned ? "" : "locked"} ${tier(item)}`}><div className="ar-skin-art" aria-hidden="true">{skinImage(category.key, item) ? <img src={skinImage(category.key, item)} alt="" loading="lazy" /> : [...item.name][0]}</div>{item.current && <span className="ar-skin-flag">현재 사용</span>}<b>{item.name}</b></div>)}</div>
             {items.length === 0 && <p className="ar-empty">보유한 항목이 없습니다.</p>}
         </div>
         </div>
