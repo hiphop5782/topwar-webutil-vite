@@ -54,8 +54,8 @@
 .ar-screen-nav button span { filter: grayscale(.5); }
 .ar-screen-nav button.active { color: #fff; border-bottom-color: #6fb6ff; background: linear-gradient(#3d5d9e, #2a4277); }
 .ar-screen-nav button.active span { filter: none; }
-/* All ten labels must fit without scrolling where there is only a mouse. */
-@media (min-width: 768px) and (max-width: 1199px) { .ar-screen-nav button { padding-inline: 4px; } .ar-screen-nav button span { display: none; } }
+/* All the labels must fit without scrolling where there is only a mouse. */
+@media (min-width: 768px) { .ar-screen-nav button { padding-inline: 4px; } .ar-screen-nav button span { display: none; } }
 
 /* Wide screens put related blocks side by side instead of stacking them. */
 .ar-split { display: grid; gap: 10px; align-items: start; }
@@ -142,6 +142,18 @@
 .ar-featured-blank { width: 100%; aspect-ratio: 1.1; }
 .ar-season { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #2f56c4; color: #fff; font-size: .72rem; letter-spacing: 0; }
 
+/* The side column only fits wide screens. Below that (a Galaxy Fold opened out, tablets) the profile lies on top and the list takes the full width. */
+@media (max-width: 1099px) { .ar-split.ar-profile { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 700px) and (max-width: 1099px) {
+    .ar-profile .ar-stack { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .ar-profile .ar-paper, .ar-profile .ar-current-skin { grid-column: span 3; }
+    .ar-profile .ar-paper:not(:has(+ .ar-current-skin)), .ar-profile .ar-featured { grid-column: span 6; }
+    .ar-profile .ar-featured-formationSkins { grid-column: span 2; }
+    .ar-profile .ar-featured-baseEffects { grid-column: span 4; }
+    .ar-profile .ar-grid-auto { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+    .ar-profile .ar-skin b { font-size: .8rem; }
+}
+
 /* Rarity frames shared by heroes, items and decorations */
 .ar-page .gold { --ar-f1: var(--ar-gold-1); --ar-f2: var(--ar-gold-2); }
 .ar-page .purple { --ar-f1: var(--ar-purple-1); --ar-f2: var(--ar-purple-2); }
@@ -198,6 +210,26 @@
 .ar-troop-stats dd { margin: 0; color: var(--ar-green); font-weight: 800; }
 .ar-troop-skipped { margin: 0; color: #4d5b75; font-size: .78rem; }
 @media (min-width: 720px) { .ar-troop-body { grid-template-columns: 1fr 1fr 1fr; gap: 14px; } }
+
+/* Psychic fields and beasts */
+.ar-grid-beast { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.ar-beast { display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--ar-f2); border-radius: 10px; background: #fff; color: var(--ar-ink); }
+.ar-beast header { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: #1f2a47; color: #fff; font-size: .8rem; }
+.ar-beast header strong { color: #ffd25a; font-weight: 900; }
+.ar-beast header span { margin-left: auto; padding: 0 8px; border-radius: 999px; background: #6b7280; font-size: .7rem; font-weight: 800; }
+.ar-beast header span.on { background: #1f7a3a; }
+.ar-beast-name { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 8px; background: #3f4c66; color: #e8edf5; }
+.ar-beast-name b { color: var(--ar-f1); font-size: .95rem; font-weight: 900; }
+.ar-beast-name .ar-stars { font-size: .85rem; }
+.ar-beast-name small { font-size: .75rem; font-weight: 700; }
+.ar-beast-name small:last-child { text-align: right; }
+.ar-beast dl { margin: 0; padding: 6px 8px; font-size: .8rem; }
+.ar-beast dl div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.ar-beast dt { font-weight: 600; }
+.ar-beast dd { margin: 0; color: #14703a; font-weight: 800; }
+.ar-beast .main dt { color: #a14300; font-weight: 800; }
+.ar-beast > p { margin: auto; padding: 14px; color: #6b7280; }
+.ar-beast-note { margin: 10px 0 0; color: #4d5b75; font-size: .78rem; }
 
 /* Titan gear */
 .ar-titan { padding: 10px; border-radius: 12px; background: linear-gradient(#25345c, #1b2643); color: #fff; }
@@ -266,6 +298,8 @@
 .ar-bonus h2 { margin: 0; padding: 6px; background: linear-gradient(#3b5c95, #2a4473); text-align: center; font-size: 1rem; font-weight: 800; }
 .ar-bonus dl { display: grid; gap: 4px 14px; margin: 0; padding: 10px 12px; }
 .ar-bonus dl.cols-2 { grid-template-columns: 1fr 1fr; }
+.ar-bonus dl.cols-3 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.ar-bonus dl.cols-3 > div.wide { grid-column: auto; }
 .ar-bonus dl > div { display: flex; justify-content: space-between; gap: 6px; font-size: .84rem; }
 .ar-bonus dl > div.wide { grid-column: 1 / -1; }
 .ar-bonus dt { font-weight: 600; }

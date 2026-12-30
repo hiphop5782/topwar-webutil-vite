@@ -187,6 +187,46 @@ function normalizeTroops(raw) {
     };
 }
 
+const BEAST_SPECIES = { 1: "사슴", 2: "가오리", 3: "독수리", 4: "곰", 5: "스라소니", 6: "캥거루", 7: "말", 8: "사자", 9: "해오라기" };
+const BEAST_ELEMENTS = { 1: "불", 2: "물", 3: "바람", 4: "땅" };
+
+function normalizeBeast(beast) {
+    if (!beast) return null;
+    const config = beast.fields?._cfg || {}, species = BEAST_SPECIES[config.type] || "";
+    return {
+        name: beast.name || species || "이름 미확인", species, element: BEAST_ELEMENTS[config.faction] || "",
+        quality: beast.quality, level: beast.level, star: beast.star, potential: beast.potential,
+        options: (beast.options || []).filter(option => option.name && (option.displayValue || option.value != null)).map(option => ({ main: option.kind === "main", name: option.name, value: option.value, percent: option.unit === "percent", text: option.displayValue || `+${option.value}${option.unit === "percent" ? "%" : ""}` })),
+    };
+}
+
+// 동물은 천 마리가 넘기도 해서 장착 중이거나 에픽이거나 3성 이상인 것만 자세히 담고, 전체는 등급별 마리 수로 남긴다.
+function normalizeBeasts(raw) {
+    const items = raw.beasts?.inventory?.items;
+    if (!Array.isArray(items) || !Array.isArray(raw.beasts.fields)) return null;
+    const qualities = [...new Set(items.map(item => item.quality))].filter(Boolean).sort((a, b) => b - a);
+    const slotNumbers = new Map(raw.beasts.fields.flatMap(field => (field.slots || []).map((slot, index) => [slot.id, { field: field.id, slot: index + 1 }])));
+    return {
+        count: raw.beasts.inventory.count ?? items.length,
+        qualities: qualities.map(quality => ({ quality, count: items.filter(item => item.quality === quality).length })),
+        fields: raw.beasts.fields.map(field => ({ id: field.id, open: field.unlockStatus === "OPEN", level: field.levelTotal || 0, slots: (field.slots || []).map(slot => ({ level: slot.level || 0, active: slot.activationStatus === "ACTIVE", beast: normalizeBeast(slot.beast) })) })),
+        items: items.filter(item => item.quality >= 5 || item.star >= 3 || item.placements?.length)
+            .map(item => ({ ...normalizeBeast(item), place: slotNumbers.get(item.placements?.[0]?.slotId) || null }))
+            .sort((a, b) => b.quality - a.quality || b.star - a.star || b.level - a.level || b.potential - a.potential),
+    };
+}
+
+// 장착한 동물의 능력치를 이름별로 더한다. 영역 슬롯 강화 효과는 들어 있지 않다.
+export function sumBeastOptions(beasts) {
+    const totals = new Map();
+    for (const option of beasts.fields.flatMap(field => field.slots).flatMap(slot => slot.beast?.options || [])) {
+        const total = totals.get(option.name) || { name: option.name, percent: option.percent, value: 0 };
+        total.value += Number(option.value) || 0;
+        totals.set(option.name, total);
+    }
+    return [...totals.values()].sort((a, b) => a.name.localeCompare(b.name, "ko")).map(total => ({ name: total.name, value: `+${Number(total.value.toFixed(2)).toLocaleString("ko-KR")}${total.percent ? "%" : ""}` }));
+}
+
 function normalizeInventory(raw) {
     const inventory = raw.inventory || {};
     const byId = new Map((inventory.items || []).map(item => [item.itemId, item]));
@@ -321,6 +361,7 @@ export function normalizeReport(raw) {
         heroes: normalizeHeroes(raw),
         titans: normalizeTitans(raw),
         troops: normalizeTroops(raw),
+        beasts: normalizeBeasts(raw),
         inventory: normalizeInventory(raw),
         armies: normalizeArmies(raw),
         formations: normalizeFormations(raw),

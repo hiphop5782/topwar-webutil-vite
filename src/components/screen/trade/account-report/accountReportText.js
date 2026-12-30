@@ -1,5 +1,5 @@
 // Plain text version of the report, for pasting into a sale post or a chat.
-import { featuredItems, formatPowerM, serverText } from "./accountReportModel";
+import { featuredItems, formatCount, formatPowerM, serverText, sumBeastOptions } from "./accountReportModel";
 
 const HERO_GRADES = [[5, "금색"], [4, "보라"], [3, "파랑"]];
 
@@ -7,7 +7,7 @@ const ownedNames = category => (category?.items || []).filter(item => item.owned
 
 // Nothing that identifies the account goes in: no UID, guild or nickname, and the server is masked.
 export function buildAccountText(report, { season = "" } = {}) {
-    const { account, skins, heroes, titans, troops, armies, formations, tactics, decorations } = report;
+    const { account, skins, heroes, titans, troops, beasts, armies, formations, tactics, decorations } = report;
     const lines = [];
     const section = title => lines.push("", `■ ${title}`);
 
@@ -55,6 +55,16 @@ export function buildAccountText(report, { season = "" } = {}) {
             lines.push(`${march.number}번 ${march.armyName} ${formatPowerM(march.power)}: ${march.heroes.map(hero => hero.name || "이름 미확인").join(", ")}${march.formation ? ` · 군진 ${march.formation}` : ""} · 병력 ${march.soldiers}${march.reinforcements ? `+${march.reinforcements}` : ""}`);
             if (march.stats.length) lines.push(`  ${march.stats.map(stat => `${stat.name} ${stat.value}`).join(", ")}`);
         }
+    }
+
+    if (beasts) {
+        section(`초능력 영역 · 동물 ${formatCount(beasts.count)}마리`);
+        for (const field of beasts.fields) {
+            if (!field.open) { lines.push(`${field.id}영역: 잠김`); continue; }
+            lines.push(`${field.id}영역 (레벨 합계 ${field.level}, 활성 ${field.slots.filter(slot => slot.active).length}/${field.slots.length}): ${field.slots.map(slot => `Lv.${slot.level} ${slot.beast ? `${slot.beast.name} ${slot.beast.star}성` : "빈 슬롯"}`).join(", ")}`);
+        }
+        const totals = sumBeastOptions(beasts);
+        if (totals.length) lines.push(`장착 동물 능력치 합계: ${totals.map(total => `${total.name} ${total.value}`).join(", ")}`);
     }
 
     if (titans?.heroes.length) {

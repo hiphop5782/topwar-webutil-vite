@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, serverSeasonLabel, serverText, summarizeBag } from "./accountReportModel";
+import { cleanSavedReport, featuredItems, formatCount, formatPowerM, isFeatured, maskNickname, serverSeasonLabel, serverText, sumBeastOptions, summarizeBag } from "./accountReportModel";
 import { LISTING_STATUS, loadListing } from "@src/services/accountListingRepository";
 import { REPORT_FILE_ACCEPT, readCharacterReport } from "@src/services/characterFileReader";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
@@ -18,7 +18,7 @@ const HERO_IMAGES = imageMap(import.meta.glob("/src/assets/images/heros/*.webp",
 const UNIT_IMAGES = imageMap(import.meta.glob("/src/assets/images/units/*.webp", { eager: true, import: "default" }));
 const MECHA_IMAGES = imageMap(import.meta.glob("/src/assets/images/ht/*.webp", { eager: true, import: "default" }));
 const SLOT_ICONS = { 무기: "weapon-orange", 장갑: "armor-orange", 엔진: "engine-orange", 변속: "transmission-orange", 칩: "chip-orange" };
-const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["troops", "부대", "⚔️"], ["titan", "타이탄", "🤖"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
+const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["troops", "부대", "⚔️"], ["titan", "타이탄", "🤖"], ["beasts", "초능력", "🦌"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
 const ARMY_ICONS = { 101: "🛡️", 201: "⚓", 301: "✈️" };
 
 function loadSaved() {
@@ -89,6 +89,7 @@ function ReportView({ report, title, notice, action }) {
             {screen === "heroes" && <HeroScreen heroes={report.heroes} />}
             {screen === "troops" && <TroopScreen troops={report.troops} />}
             {screen === "titan" && <TitanScreen titans={report.titans} />}
+            {screen === "beasts" && <BeastScreen beasts={report.beasts} />}
             {screen === "bag" && <BagScreen tabs={report.inventory} />}
             {screen === "equipment" && <EquipmentScreen armies={report.armies} />}
             {screen === "arsenal" && <ArsenalScreen armies={report.armies} />}
@@ -156,7 +157,7 @@ function ProfileScreen({ report }) {
     const featuredHere = item => isFeatured(category?.key, item.name);
     const items = (category?.items || []).filter(item => showAll || item.owned).sort((a, b) => Number(featuredHere(b)) - Number(featuredHere(a)) || Number(b.current) - Number(a.current) || Number(b.owned) - Number(a.owned));
     const nickname = maskNickname(account.nickname);
-    return <div className="ar-split">
+    return <div className="ar-split ar-profile">
         <div className="ar-stack">
         <section className="ar-paper">
             <div className="ar-paper-name"><span className="ar-vip">VIP {account.vip}</span><b>{nickname}</b></div>
@@ -169,7 +170,7 @@ function ProfileScreen({ report }) {
             </div>
         </section>
         {current && <section className="ar-current-skin">{skinImage("baseSkins", current) && <img src={skinImage("baseSkins", current)} alt="" />}<h2>{current.name}</h2><span>사용 중</span></section>}
-        {featured.map(group => <section key={group.key} className="ar-featured"><h2>{group.title}</h2><div className="ar-featured-list">{group.items.map(item => <div key={item.name} className={`ar-featured-item ${item.owned ? "owned" : "locked"}`}>{skinImage(group.key, item) ? <img src={skinImage(group.key, item)} alt="" /> : <i className="ar-featured-blank" aria-hidden="true" />}<b>{item.name}</b><span>{item.owned ? "보유" : "미보유"}</span></div>)}</div></section>)}
+        {featured.map(group => <section key={group.key} className={`ar-featured ar-featured-${group.key}`}><h2>{group.title}</h2><div className="ar-featured-list">{group.items.map(item => <div key={item.name} className={`ar-featured-item ${item.owned ? "owned" : "locked"}`}>{skinImage(group.key, item) ? <img src={skinImage(group.key, item)} alt="" /> : <i className="ar-featured-blank" aria-hidden="true" />}<b>{item.name}</b><span>{item.owned ? "보유" : "미보유"}</span></div>)}</div></section>)}
         </div>
         <div>
         <Tabs items={skins.map(item => [item.key, item.label])} active={category?.key} onChange={setTab} className="ar-tabs-scroll" />
@@ -224,6 +225,43 @@ function TroopScreen({ troops }) {
         {troops.marches.length === 0 && <p className="ar-empty">출정 조사가 완료된 부대가 없습니다.</p>}
         {troops.marches.map(march => <TroopCard key={march.number} march={march} />)}
         {troops.skipped.length > 0 && <p className="ar-troop-skipped">출정 조사를 하지 않은 부대: {troops.skipped.map(item => `${item.number}번(${item.reason})`).join(", ")}</p>}
+    </>;
+}
+
+const BEAST_GRADES = { 5: ["에픽", "gold"], 4: ["유니크", "purple"], 3: ["레어", "blue"], 2: ["매직", "green"] };
+const FIELD_PURPOSES = { 1: "전문강화", 2: "방어도·군진 강화", 3: "무기 장비·개조 강화", 4: "무기 장비·타이탄 강화", 5: "무기 장비·타이탄 강화" };
+
+function BeastCard({ beast, head }) {
+    const [grade, tone] = BEAST_GRADES[beast?.quality] || ["", "gray"];
+    return <article className={`ar-beast ${tone}`}>
+        {head && <header>{head}</header>}
+        {beast ? <>
+            <div className="ar-beast-name"><b>{beast.name}</b><Stars count={beast.star} /><small>{[grade, [beast.element, beast.species].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</small><small>Lv.{beast.level} · 잠재력 {beast.potential?.toLocaleString("ko-KR") ?? "-"}</small></div>
+            <dl>{beast.options.map((option, index) => <div key={index} className={option.main ? "main" : ""}><dt>{option.name}</dt><dd>{option.text}</dd></div>)}</dl>
+        </> : <p>빈 슬롯</p>}
+    </article>;
+}
+
+function BeastScreen({ beasts }) {
+    const [tab, setTab] = useState(beasts?.fields[0]?.id ?? "all");
+    const [species, setSpecies] = useState("");
+    if (!beasts) return <p className="ar-empty">이 리포트에는 초능력 영역과 동물 정보가 없습니다. 조사기 파일을 다시 열어 주세요.</p>;
+    const field = beasts.fields.find(item => item.id === tab);
+    const totals = sumBeastOptions(beasts);
+    const list = beasts.items.filter(item => !species || item.species === species);
+    return <>
+        <div>
+            <Tabs items={[...beasts.fields.map(item => [item.id, `${item.id}영역${item.open ? "" : " 🔒"}`]), ["all", "동물"]]} active={tab} onChange={setTab} className="ar-tabs-folder" />
+            <div className="ar-panel">
+                {field && <><div className="ar-panel-head"><b>{FIELD_PURPOSES[field.id]}</b>{field.open && <span>레벨 합계 {field.level} · 활성 슬롯 {field.slots.filter(slot => slot.active).length}/{field.slots.length}</span>}</div>
+                    {field.open ? <div className="ar-grid ar-grid-beast">{field.slots.map((slot, index) => <BeastCard key={index} beast={slot.beast} head={<><b>{index + 1}번 슬롯</b><strong>Lv.{slot.level}</strong><span className={slot.active ? "on" : ""}>{slot.active ? "활성" : "비활성"}</span></>} />)}</div> : <p className="ar-empty">아직 열리지 않은 영역입니다.</p>}</>}
+                {!field && <><div className="ar-panel-head"><b>전체 {formatCount(beasts.count)}마리</b><span>{beasts.qualities.map(({ quality, count }) => `${BEAST_GRADES[quality]?.[0] || "기타"} ${formatCount(count)}`).join(" · ")}</span></div>
+                    <Tabs items={[["", "전체"], ...[...new Set(beasts.items.map(item => item.species).filter(Boolean))].map(name => [name, name])]} active={species} onChange={setSpecies} className="ar-tabs-small" />
+                    <div className="ar-grid ar-grid-beast ar-scroll">{list.map((beast, index) => <BeastCard key={index} beast={beast} head={<><b>{beast.place ? `${beast.place.field}영역 ${beast.place.slot}번` : "미장착"}</b>{beast.place && <span className="on">장착 중</span>}</>} />)}</div>
+                    <p className="ar-beast-note">장착 중이거나 에픽 등급이거나 3성 이상인 동물 {beasts.items.length}마리만 자세히 표시합니다.</p></>}
+            </div>
+        </div>
+        {field && totals.length > 0 && <BonusTable title="장착 동물 능력치 합계 (전체 영역, 슬롯 강화 제외)" rows={totals} columns={3} />}
     </>;
 }
 
