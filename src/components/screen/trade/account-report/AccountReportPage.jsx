@@ -7,6 +7,7 @@ import { LISTING_STATUS, loadListing } from "@src/services/accountListingReposit
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
 import { appearanceImage, loadAppearanceImages } from "./appearanceAssets";
 import { buildAccountText } from "./accountReportText";
+import { MECHA_NAMES } from "../mechaNames";
 import "./AccountReport.css";
 
 const STORAGE_KEY = "account-report:v1";
@@ -14,8 +15,9 @@ const PUBLIC_URL = import.meta.env.VITE_PUBLIC_URL;
 const imageMap = modules => Object.fromEntries(Object.entries(modules).map(([path, url]) => [path.split("/").pop().replace(/\.\w+$/, ""), url]));
 const HERO_IMAGES = imageMap(import.meta.glob("/src/assets/images/heros/*.webp", { eager: true, import: "default" }));
 const UNIT_IMAGES = imageMap(import.meta.glob("/src/assets/images/units/*.webp", { eager: true, import: "default" }));
+const MECHA_IMAGES = imageMap(import.meta.glob("/src/assets/images/ht/*.webp", { eager: true, import: "default" }));
 const SLOT_ICONS = { 무기: "weapon-orange", 장갑: "armor-orange", 엔진: "engine-orange", 변속: "transmission-orange", 칩: "chip-orange" };
-const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["titan", "타이탄", "🤖"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
+const SCREENS = [["profile", "개인정보", "👤"], ["heroes", "영웅 목록", "🎖️"], ["troops", "부대", "⚔️"], ["titan", "타이탄", "🤖"], ["bag", "가방", "🎒"], ["equipment", "장비 설정", "🛠️"], ["arsenal", "무기고", "⚙️"], ["formation", "군진", "🔷"], ["decor", "장식 도감", "🏛️"], ["text", "텍스트", "📝"]];
 const ARMY_ICONS = { 101: "🛡️", 201: "⚓", 301: "✈️" };
 
 function loadSaved() {
@@ -84,6 +86,7 @@ function ReportView({ report, title, notice, action }) {
         <main className="ar-body">
             {screen === "profile" && <ProfileScreen report={report} />}
             {screen === "heroes" && <HeroScreen heroes={report.heroes} />}
+            {screen === "troops" && <TroopScreen troops={report.troops} />}
             {screen === "titan" && <TitanScreen titans={report.titans} />}
             {screen === "bag" && <BagScreen tabs={report.inventory} />}
             {screen === "equipment" && <EquipmentScreen armies={report.armies} />}
@@ -197,6 +200,30 @@ function HeroScreen({ heroes }) {
             <h3>{hero.name}</h3>
         </article>)}</div>
     </div>;
+}
+
+function TroopCard({ march }) {
+    return <section className="ar-troop">
+        <header><h2>{march.number}번 부대</h2><span>{ARMY_ICONS[march.armyType]} {march.armyName}</span>{march.formation && <span>군진 {march.formation}</span>}<span>병력 {march.soldiers}{march.reinforcements > 0 && ` + 지원 ${march.reinforcements}`}</span><strong><small>출정 전투력</small>{formatPowerM(march.power)}</strong></header>
+        <div className="ar-troop-body">
+            <ul className="ar-troop-heroes">{march.heroes.map((hero, index) => <li key={`${hero.id}-${index}`}>{HERO_IMAGES[hero.id] ? <img src={HERO_IMAGES[hero.id]} alt="" loading="lazy" /> : <i aria-hidden="true">?</i>}<b>{hero.name || "이름 미확인"}</b></li>)}</ul>
+            <ul className="ar-troop-units">{march.units.map(unit => {
+                const image = unit.mechaId ? MECHA_IMAGES[unit.mechaId] : UNIT_IMAGES[unit.id];
+                const name = unit.mechaId ? MECHA_NAMES[unit.mechaId] || "메카" : `${march.armyName} 유닛`;
+                return <li key={unit.pos} className={unit.mechaId ? "mecha" : ""} title={name}>{image ? <img src={image} alt={name} loading="lazy" /> : <span>{name}</span>}<b>{unit.count}</b></li>;
+            })}</ul>
+            <dl className="ar-troop-stats">{march.stats.map(stat => <div key={stat.name}><dt>{stat.name}</dt><dd>{stat.value}</dd></div>)}</dl>
+        </div>
+    </section>;
+}
+
+function TroopScreen({ troops }) {
+    if (!troops) return <p className="ar-empty">이 리포트에는 부대 조사 정보가 없습니다. 부대 조사가 들어 있는 수집기 파일로 다시 만들어야 표시됩니다.</p>;
+    return <>
+        {troops.marches.length === 0 && <p className="ar-empty">출정 조사가 완료된 부대가 없습니다.</p>}
+        {troops.marches.map(march => <TroopCard key={march.number} march={march} />)}
+        {troops.skipped.length > 0 && <p className="ar-troop-skipped">출정 조사를 하지 않은 부대: {troops.skipped.map(item => `${item.number}번(${item.reason})`).join(", ")}</p>}
+    </>;
 }
 
 const TITAN_PARTS = { 1: "pistol", 2: "backarmor", 3: "addon", 4: "headset", 5: "gps", 6: "boots" };

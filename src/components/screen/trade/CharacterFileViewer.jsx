@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { MECHA_NAMES as mechas } from './mechaNames';
 import './CharacterFileViewer.css';
 
 const API = (import.meta.env.VITE_CHARACTER_FILE_API_URL || 'https://api.progamer.info/character-files').replace(/\/$/, '');
-const mechas = {1002: '사막 정찰자 E-100', 1003: '질풍의 불꽃 Rx', 1004: '파도 분쇄자 BW-3', 1005: '파멸의 톱날 D-4', 1006: '광휘의 기사 LP-4', 1007: '블레이드 엔젤 BA-6', 1008: '메카모함'};
 const position = {0: 5, 1: 1, 2: 4, 3: 7, 4: 3, 5: 6, 6: 9};
 const labels = {
     ko: {title: '캐릭터 조사 결과', upload: '전용 파일 열기', busy: '파일 확인 중…', clear: '닫기', tabs: ['부대', '영웅', '동물', '메카·HT', '군진', '외관', '아이템'], owned: '보유', absent: '미보유', unknown: '미확인'},

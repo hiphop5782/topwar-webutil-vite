@@ -157,6 +157,36 @@ function normalizeTitans(raw) {
     };
 }
 
+const SKIP_REASONS = { UNITS_NOT_FULL: "병력 부족", EMPTY_HEROES: "영웅 없음", HUNTING_HERO_INCLUDED: "사냥용 영웅 포함", COMBAT_HERO_NOT_VERIFIED: "전투용 영웅 아님" };
+
+function skipReason({ reasons = [], duplicateOf }) {
+    if (duplicateOf) return `${duplicateOf}번과 같은 편성`;
+    return SKIP_REASONS[["EMPTY_HEROES", "UNITS_NOT_FULL", "HUNTING_HERO_INCLUDED", "COMBAT_HERO_NOT_VERIFIED"].find(reason => reasons.includes(reason))] || "조사 제외";
+}
+
+// 부대 번호별 실제 출정 조사. 전투 리포트까지 받은 출정만 전투력을 믿을 수 있다.
+function normalizeTroops(raw) {
+    const troops = raw.troopSpecs;
+    if (!Array.isArray(troops?.items)) return null;
+    const heroNames = new Map([...(raw.heroes?.titanScan?.items || []).map(hero => [hero.heroId, hero.name]), ...(raw.heroes?.listItems || []).map(hero => [hero.heroIdCandidate, hero.name])]);
+    const formationNames = new Map((raw.formation?.formations || []).map(formation => [formation.id, formation.name]));
+    const presets = new Map((troops.survey?.presets || []).map(preset => [preset.number, preset]));
+    const surveyed = troops.items.filter(item => item.ok && item.report?.actualPower);
+    return {
+        marches: surveyed.map(({ number, armyType, armyName, params, report }) => ({
+            number, armyType, armyName,
+            formation: formationNames.get(params.formationV2) || "",
+            power: Math.round(report.actualPower / 1e5) * 1e5,
+            soldiers: report.primaryTroops ?? 0,
+            reinforcements: report.reinforcementTroops ?? 0,
+            heroes: (params.heroList || []).map(id => ({ id, name: heroNames.get(id) || "" })),
+            units: (presets.get(number)?.units || params.armyListNew || []).filter(unit => !unit.extra).map(unit => ({ pos: unit.pos, id: unit.armyId, count: unit.armyNum, mechaId: unit.configCandidates?.find(item => item.mechaId)?.mechaId || null })).sort((a, b) => a.pos - b.pos),
+            stats: (report.stats || []).map(stat => ({ name: stat.name, value: stat.value })),
+        })).sort((a, b) => a.number - b.number),
+        skipped: (troops.skipped || []).map(item => ({ number: item.number, reason: skipReason(item) })),
+    };
+}
+
 function normalizeInventory(raw) {
     const inventory = raw.inventory || {};
     const byId = new Map((inventory.items || []).map(item => [item.itemId, item]));
@@ -290,6 +320,7 @@ export function normalizeReport(raw) {
         skins: normalizeSkins(raw),
         heroes: normalizeHeroes(raw),
         titans: normalizeTitans(raw),
+        troops: normalizeTroops(raw),
         inventory: normalizeInventory(raw),
         armies: normalizeArmies(raw),
         formations: normalizeFormations(raw),

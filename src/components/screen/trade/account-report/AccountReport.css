@@ -54,6 +54,8 @@
 .ar-screen-nav button span { filter: grayscale(.5); }
 .ar-screen-nav button.active { color: #fff; border-bottom-color: #6fb6ff; background: linear-gradient(#3d5d9e, #2a4277); }
 .ar-screen-nav button.active span { filter: none; }
+/* All ten labels must fit without scrolling where there is only a mouse. */
+@media (min-width: 768px) and (max-width: 1199px) { .ar-screen-nav button { padding-inline: 4px; } .ar-screen-nav button span { display: none; } }
 
 /* Wide screens put related blocks side by side instead of stacking them. */
 .ar-split { display: grid; gap: 10px; align-items: start; }
@@ -172,6 +174,31 @@
 .ar-listing-status.reserved { background: #9a5b00; }
 .ar-listing-status.sold { background: #6b7280; }
 
+/* Surveyed marches */
+.ar-troop { padding: 10px; border-radius: 12px; background: linear-gradient(#25345c, #1b2643); color: #fff; }
+.ar-troop header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 10px; }
+.ar-troop h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.ar-troop header span { padding: 1px 8px; border-radius: 6px; background: rgb(255 255 255 / 14%); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.ar-troop header strong { display: flex; align-items: baseline; gap: 6px; margin-left: auto; color: #ffd25a; font-size: 1.35rem; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+.ar-troop header strong small { color: #c9d3e6; font-size: .72rem; font-weight: 700; }
+.ar-troop ul { margin: 0; padding: 0; list-style: none; }
+.ar-troop-body { display: grid; gap: 10px; }
+.ar-troop-heroes, .ar-troop-units { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ar-troop-heroes { align-content: center; }
+.ar-troop-heroes li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.ar-troop-heroes img, .ar-troop-heroes i { display: grid; place-items: center; width: 100%; max-width: 92px; aspect-ratio: 1; border: 2px solid var(--ar-gold-1); border-radius: 10px; background: rgb(0 0 0 / 25%); object-fit: cover; object-position: top; font-style: normal; }
+.ar-troop-heroes b { font-size: .8rem; font-weight: 800; line-height: 1.25; word-break: keep-all; }
+.ar-troop-units li { position: relative; display: grid; place-items: center; height: 62px; border-radius: 8px; background: rgb(255 255 255 / 8%); font-size: .7rem; text-align: center; }
+.ar-troop-units li.mecha { background: rgb(255 210 90 / 18%); box-shadow: inset 0 0 0 1px rgb(255 210 90 / 50%); }
+.ar-troop-units img { width: 100%; height: 54px; object-fit: contain; }
+.ar-troop-units b { position: absolute; right: 4px; bottom: 3px; padding: 0 5px; border-radius: 5px; background: rgb(10 16 32 / 75%); font-size: .72rem; }
+.ar-troop-stats { display: grid; align-content: center; gap: 4px; margin: 0; font-size: .8rem; }
+.ar-troop-stats div { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 6px; background: rgb(255 255 255 / 8%); }
+.ar-troop-stats dt { font-weight: 600; }
+.ar-troop-stats dd { margin: 0; color: var(--ar-green); font-weight: 800; }
+.ar-troop-skipped { margin: 0; color: #4d5b75; font-size: .78rem; }
+@media (min-width: 720px) { .ar-troop-body { grid-template-columns: 1fr 1fr 1fr; gap: 14px; } }
+
 /* Titan gear */
 .ar-titan { padding: 10px; border-radius: 12px; background: linear-gradient(#25345c, #1b2643); color: #fff; }
 .ar-titan header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
@@ -191,6 +218,12 @@
 .ar-titan-gear li.base { color: #a9b8d8; }
 .ar-titan-gear em { margin-left: auto; color: var(--ar-green); font-style: normal; font-weight: 800; }
 .ar-titan-effect { margin-top: auto; padding: 5px 6px; border-radius: 6px; background: rgb(255 210 90 / 16%); box-shadow: inset 0 0 0 1px rgb(255 210 90 / 45%); }
+/* Gears in a row share their row heights, so stats and effect boxes line up. */
+@supports (grid-template-rows: subgrid) {
+    .ar-titan-gear { grid-row: span 3; }
+    .ar-titan-gear:not(.empty) { display: grid; grid-template-rows: subgrid; }
+    .ar-titan-effect { margin-top: 0; }
+}
 .ar-titan-effect b { display: flex; align-items: center; gap: 4px; color: #ffd25a; font-size: .78rem; font-weight: 800; }
 .ar-titan-effect b img { width: 20px; height: 20px; object-fit: contain; }
 .ar-titan-stars { margin-left: auto; font-size: .8rem; letter-spacing: 1px; white-space: nowrap; }

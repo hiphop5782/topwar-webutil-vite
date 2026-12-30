@@ -32,7 +32,7 @@ export const writeBatch = () => { const work = []; return { set: (ref, value, op
 export const setDoc = deny, updateDoc = deny, deleteDoc = deny, runTransaction = deny, onSnapshot = () => () => {}, deleteField = () => null, increment = n => n, arrayUnion = () => null, arrayRemove = () => null, limit = () => ({}), addDoc = deny;`;
 const fakes = { 'firebase/app': 'export const initializeApp = () => ({});', 'firebase/auth': fakeAuth, 'firebase/firestore': fakeStore };
 
-const sample = { schemaVersion: 'test', collectedAt: '2026-12-08T00:00:00Z', account: { nickname: 'SecretName', uid: '998877665544', server: 3123, level: 150, vip: 12, power: 123456789 }, inventory: { items: [], tabs: [] }, diagnostics: { profileHeaderLabels: [{ path: 'a/alianNode/value', text: 'SecretGuild' }, { path: 'a/desnode/day', text: '12-31-birthday' }] }, heroes: { items: [], listItems: [] } };
+const sample = { schemaVersion: 'test', collectedAt: '2026-12-08T00:00:00Z', account: { nickname: 'SecretName', uid: '998877665544', server: 3123, level: 150, vip: 12, power: 123456789 }, inventory: { items: [], tabs: [] }, diagnostics: { profileHeaderLabels: [{ path: 'a/alianNode/value', text: 'SecretGuild' }, { path: 'a/desnode/day', text: '12-31-birthday' }] }, heroes: { items: [], listItems: [{ heroIdCandidate: 240, name: '시노페' }] }, troopSpecs: { items: [{ ok: true, number: 1, armyType: 201, armyName: '해군', params: { heroList: [240], formationV2: 1001, armyListNew: [{ pos: 1, armyId: 903103, armyNum: 24 }] }, report: { marchId: '4964000000000000001', mailId: '4964000000000000002', actualPower: 39703694, primaryTroops: 213, reinforcementTroops: 20, stats: [{ name: '해군 공격력 증가', value: '4058.2%' }] } }, { ok: false, number: 3, params: {} }], skipped: [{ number: 2, reasons: ['UNITS_NOT_FULL'] }] } };
 const file = process.argv[2] || path.join(await fs.mkdtemp(path.join(os.tmpdir(), 'account-upload-')), 'sample.json');
 if (!process.argv[2]) await fs.writeFile(file, JSON.stringify(sample));
 const raw = JSON.parse(await fs.readFile(file, 'utf8'));
@@ -85,6 +85,9 @@ try {
     const birthday = raw.diagnostics?.profileHeaderLabels?.find(label => label.path?.endsWith('desnode/day'))?.text;
     for (const [name, secret] of Object.entries({ uid: raw.account.uid, nickname: raw.account.nickname, guild, birthday, power: raw.account.power })) if (secret) assert.ok(!dump.includes(String(secret)), `${name} must not be stored`);
     assert.deepEqual(Object.keys(report.account).sort(), ['level', 'likes', 'nickname', 'power', 'season', 'serverLabel', 'unitPower', 'vip']);
+    const marches = (raw.troopSpecs?.items || []).filter(item => item.ok && item.report?.actualPower);
+    assert.deepEqual(report.troops?.marches.map(item => item.number) || [], marches.map(item => item.number).sort((a, b) => a - b));
+    for (const { report: { marchId, mailId, actualPower } } of marches) for (const secret of [marchId, mailId, actualPower]) if (secret) assert.ok(!dump.includes(String(secret)), 'Battle report identifiers must not be stored');
     assert.match(report.account.serverLabel, /^S\dX*$/);
     console.log(`Stored report: ${(saved[`accountListings/${id}/data/report`].json.length / 1024).toFixed(0)} KB`);
 
