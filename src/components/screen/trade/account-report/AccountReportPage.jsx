@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "@src/components/template/SEO";
-import { cleanSavedReport, describeBoost, featuredItems, formatCount, formatPowerM, isBuffBase, isFeatured, maskNickname, serverSeasonLabel, serverText, sumBeastOptions, summarizeBag, titanEffectGrade } from "./accountReportModel";
+import { cleanSavedReport, describeBoost, describeInactive, featuredItems, formatCount, formatPowerM, isBuffBase, isFeatured, maskNickname, serverSeasonLabel, serverText, sumBeastOptions, summarizeBag, titanEffectGrade } from "./accountReportModel";
 import { LISTING_STATUS, loadListing } from "@src/services/accountListingRepository";
 import { REPORT_FILE_ACCEPT, readCharacterReport } from "@src/services/characterFileReader";
 import { loadServerDirectory } from "@src/services/topwarDataRepository";
@@ -249,6 +249,7 @@ function FieldMap({ field, selected, onSelect }) {
         {field.slots.map(({ level, active, beast }, index) => <button type="button" key={index} className={`ar-field-slot ${BEAST_GRADES[beast?.quality]?.[1] || "gray"} ${active ? "active" : ""} ${selected === index ? "selected" : ""}`} style={{ left: `${layout[index][0]}%`, top: `${layout[index][1]}%` }} aria-pressed={selected === index} aria-label={`${index + 1}번 슬롯 레벨 ${level} ${beast ? `${beast.name} ${beast.star}성` : "빈 슬롯"} ${active ? "활성" : "비활성"}`} onClick={() => onSelect(index)}>
             <span className="ar-field-disc">{beast ? <><b>{beast.species || beast.name}</b><small>★{beast.star}</small></> : <b>빈 슬롯</b>}</span>
             {beast?.element && <i className={ELEMENT_TONES[beast.element]}>{beast.element}</i>}
+            <em className={active ? "on" : ""} aria-hidden="true">{active ? "✓" : "✕"}</em>
             <span className="ar-field-plate">{index + 1}번 <b>Lv.{level}</b></span>
         </button>)}
     </div>;
@@ -261,21 +262,26 @@ function FieldSlots({ field }) {
         setSelected(index);
         cards.current[index]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
-    const list = <div className="ar-grid ar-grid-beast">{field.slots.map((slot, index) => <div key={index} ref={element => { cards.current[index] = element; }} className={`ar-field-card ${selected === index ? "selected" : ""}`}><BeastCard beast={slot.beast} boost={describeBoost(field.id, index, slot.boost)} active={slot.active} head={<><b>{index + 1}번 슬롯</b><strong>Lv.{slot.level}</strong><span className={slot.active ? "on" : ""}>{slot.active ? "활성" : "비활성"}</span></>} /></div>)}</div>;
+    const list = <div className="ar-grid ar-grid-beast">{field.slots.map((slot, index) => <div key={index} ref={element => { cards.current[index] = element; }} className={`ar-field-card ${selected === index ? "selected" : ""}`}><BeastCard beast={slot.beast} boost={describeBoost(field.id, index, slot.boost)} active={slot.active} reason={describeInactive(field, index)} head={<><b>{index + 1}번 슬롯</b><strong>Lv.{slot.level}</strong><span className={slot.active ? "on" : "off"}>{slot.active ? "활성" : "비활성"}</span></>} /></div>)}</div>;
     if (FIELD_LAYOUTS[field.id]?.length !== field.slots.length) return list;
     return <div className="ar-field-split"><FieldMap field={field} selected={selected} onSelect={select} />{list}</div>;
 }
 
-function BeastCard({ beast, head, boost, active }) {
+function BeastCard({ beast, head, boost, active = true, reason }) {
     const [grade, tone] = BEAST_GRADES[beast?.quality] || ["", "gray"];
     return <article className={`ar-beast ${tone}`}>
         {head && <header>{head}</header>}
-        {boost && <div className={`ar-boost ${active ? "" : "off"}`}><span>{boost.name}</span><b>{boost.total}</b><small>{active ? `슬롯 ${boost.upgrade} · 동물 ${boost.potential}` : "비활성 상태라 적용되지 않음"}</small></div>}
+        {(boost || !active) && <div className={`ar-boost ${active ? "" : "off"}`}>{boost && <><span>{boost.name}</span><b>{boost.total}</b></>}<small>{active ? `슬롯 ${boost.upgrade} · 동물 ${boost.potential}` : <>비활성이라 적용되지 않음{reason && <><br />{reason}</>}</>}</small></div>}
         {beast ? <>
             <div className="ar-beast-name"><b>{beast.name}</b><Stars count={beast.star} /><small>{[grade, [beast.element, beast.species].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</small><small>Lv.{beast.level} · 잠재력 {beast.potential?.toLocaleString("ko-KR") ?? "-"}</small></div>
             <dl>{beast.options.map((option, index) => <div key={index} className={option.main ? "main" : ""}><dt>{option.name}</dt><dd>{option.text}</dd></div>)}</dl>
         </> : <p>빈 슬롯</p>}
     </article>;
+}
+
+function FieldStatus({ field }) {
+    const inactive = field.slots.flatMap((slot, index) => slot.active ? [] : [index + 1]);
+    return <span className="ar-field-status">레벨 합계 {field.level} · <b className="on">✓ 활성 {field.slots.length - inactive.length}</b>{inactive.length > 0 && <> · <b className="off">✕ 비활성 {inactive.length} ({inactive.join("·")}번)</b></>}</span>;
 }
 
 function BeastScreen({ beasts }) {
@@ -289,7 +295,7 @@ function BeastScreen({ beasts }) {
         <div>
             <Tabs items={[...beasts.fields.map(item => [item.id, `${item.id}영역${item.open ? "" : " 🔒"}`]), ["all", "동물"]]} active={tab} onChange={setTab} className="ar-tabs-folder" />
             <div className="ar-panel">
-                {field && <><div className="ar-panel-head"><b>{FIELD_PURPOSES[field.id]}</b>{field.open && <span>레벨 합계 {field.level} · 활성 슬롯 {field.slots.filter(slot => slot.active).length}/{field.slots.length}</span>}</div>
+                {field && <><div className="ar-panel-head"><b>{FIELD_PURPOSES[field.id]}</b>{field.open && <FieldStatus field={field} />}</div>
                     {field.open ? <FieldSlots key={field.id} field={field} /> : <p className="ar-empty">아직 열리지 않은 영역입니다.</p>}</>}
                 {!field && <><div className="ar-panel-head"><b>전체 {formatCount(beasts.count)}마리</b><span>{beasts.qualities.map(({ quality, count }) => `${BEAST_GRADES[quality]?.[0] || "기타"} ${formatCount(count)}`).join(" · ")}</span></div>
                     <Tabs items={[["", "전체"], ...[...new Set(beasts.items.map(item => item.species).filter(Boolean))].map(name => [name, name])]} active={species} onChange={setSpecies} className="ar-tabs-small" />
@@ -310,7 +316,7 @@ function TitanGear({ gear }) {
     return <div className="ar-titan-gear">
         <div className="ar-titan-gear-head"><img src={`${PUBLIC_URL}/images/titan/${TITAN_PARTS[gear.slot]}-${gear.grade}.png`} alt="" loading="lazy" /><div><b>{gear.name}</b><small>Lv.{gear.level}</small></div></div>
         <ul>{gear.base.map((option, index) => <li key={`base-${index}`} className="base">{option.name}<em>{option.value}</em></li>)}{gear.random.map((option, index) => <li key={index}>{option.name}<em>{option.value}</em></li>)}</ul>
-        {gear.effect && <div className="ar-titan-effect"><b>{TITAN_EFFECTS[gear.effect.name] && <img src={`${PUBLIC_URL}/images/titan/${TITAN_EFFECTS[gear.effect.name]}.png`} alt="" loading="lazy" />}{gear.effect.name}{grade && <span className="ar-titan-stars">{grade.best && "★ "}{grade.text}</span>}</b><p>{gear.effect.text}</p></div>}
+        {gear.effect && <div className="ar-titan-effect"><b>{TITAN_EFFECTS[gear.effect.name] && <img src={`${PUBLIC_URL}/images/titan/${TITAN_EFFECTS[gear.effect.name]}.png`} alt="" loading="lazy" />}{gear.effect.name}{grade?.stars.length > 0 && <span className="ar-titan-stars" role="img" aria-label={grade.text || "켜진 별 없음"}>{grade.stars.map((state, index) => <i key={index} className={state}>★</i>)}</span>}</b><p>{gear.effect.text}</p></div>}
     </div>;
 }
 

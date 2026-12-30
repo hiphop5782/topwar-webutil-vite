@@ -143,13 +143,17 @@ function titanStar({ level, score, specialEffect }) {
     return (TITAN_STAR_RATES[specialEffect.name] || []).indexOf(rate) + 1 || null;
 }
 
-// 단계는 별 개수가 아니다. 이 마석들은 별이 1칸뿐이고 3단계가 최고다. 별 칸 수는 조사기가 남긴 별 노드 개수로 안다.
+// 별 하나는 테두리가 켜지고 나서 색칠되므로 2단계씩 걸린다. 1단계는 켜진 별이 없고, 별 1칸은 3단계, 3칸은 7단계가 최고다.
+// 별 칸 수는 조사기가 남긴 별 노드 개수로 안다. 칸 수가 없는 예전 리포트에서 두 가지가 다 있는 마석은 4단계부터만 3칸으로 확정되므로, 그 아래는 켜진 별만 보여 준다.
 const SINGLE_STAR_EFFECTS = new Set(["자기장", "자석화", "인화", "점화", "쇠약", "진동", "취약", "헤비 스매시", "해비 스매시"]);
+const MIXED_STAR_EFFECTS = new Set(["스텔스 홀로그램", "전장 통찰"]);
 
 export function titanEffectGrade({ name, star, starSlots }) {
     if (!star) return null;
-    const single = SINGLE_STAR_EFFECTS.has(name) || starSlots === 1;
-    return { text: single ? `${star}/3단계` : `${star}단계`, best: single && star === 3 };
+    const slots = SINGLE_STAR_EFFECTS.has(name) ? 1 : starSlots || (MIXED_STAR_EFFECTS.has(name) && star <= 3 ? null : 3);
+    const stars = Array.from({ length: slots || Math.floor(star / 2) }, (_, index) => star >= index * 2 + 3 ? "full" : star === index * 2 + 2 ? "edge" : "");
+    const full = stars.filter(state => state === "full").length;
+    return { stars, text: [full && `별 ${full}개`, stars.includes("edge") && "테두리 별 1개"].filter(Boolean).join(" + ") };
 }
 
 function normalizeTitanSlot(slot) {
@@ -237,19 +241,35 @@ function normalizeBeasts(raw) {
     };
 }
 
-// 슬롯마다 강화하는 대상. 5영역 3~9번은 게임 문구를 확인하지 못해 비워 두었다.
+// 슬롯마다 강화하는 대상.
 const FIELD_BOOSTS = {
     1: ["전문강화 5단계 효과", "전문강화 10단계 효과", "해군 전문강화 15단계 효과", "공군 전문강화 15단계 효과", "육군 전문강화 15단계 효과"],
     2: ["방어 군진 효과", "샤크 군진 단계 효과", "스콜피온 군진 단계 효과", "이글 군진 단계 효과", "샤크 군진 슬롯 효과", "스콜피온 군진 슬롯 효과", "이글 군진 슬롯 효과"],
     3: ["육군 장비(무기) 효과", "공군 장비(무기) 효과", "해군 장비(무기) 효과", "육군 장비 개조 32단 효과", "해군 장비 개조 32단 효과", "공군 장비 개조 32단 효과"],
     4: ["육군 장비(엔진) 효과", "해군 장비(엔진) 효과", "공군 장비(엔진) 효과", "레이서 헤드셋 기본 능력치", "파워 부츠 기본 능력치", "택티컬 아머 기본 능력치", "레이서 헤드셋 랜덤 능력치", "파워 부츠 랜덤 능력치", "택티컬 아머 랜덤 능력치"],
-    5: ["공군 장비(변속기) 효과", "해군 장비(변속기) 효과"],
+    5: ["공군 장비(변속기) 효과", "해군 장비(변속기) 효과", "육군 장비(변속기) 효과", "시야 확장기 기본 능력치", "위치 추적기 기본 능력치", "돌격 권총 기본 능력치", "시야 확장기 랜덤 능력치", "위치 추적기 랜덤 능력치", "돌격 권총 랜덤 능력치"],
 };
 const formatBoost = value => `+${Number(value.toFixed(3)).toLocaleString("ko-KR", { maximumFractionDigits: 3 })}%`;
 
 export function describeBoost(fieldId, index, boost) {
     if (!boost) return null;
     return { name: FIELD_BOOSTS[fieldId]?.[index] || "영역 능력치", total: formatBoost(boost.upgrade + boost.potential), upgrade: formatBoost(boost.upgrade), potential: formatBoost(boost.potential) };
+}
+
+// 슬롯이 켜지는 조건 [최소 성급, 에픽 마리 수]. 모든 슬롯에 동물이 있어야 하는 것은 공통이다. 게임 문구를 확인하지 못한 슬롯은 넣지 않았다.
+const FIELD_CONDITIONS = {
+    1: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]],
+    2: [[0, 0], [0, 2], [0, 3], [0, 4], [2, 5], [2, 6], [2, 7]],
+    3: [[0, 0], [0, 1], [0, 2]],
+    5: [[0, 0], [0, 1], [0, 2], [2, 4], [2, 5], [2, 6], [3, 7], [3, 8], [3, 9]],
+};
+
+export function describeInactive(field, index) {
+    const empty = field.slots.filter(slot => !slot.beast).length, condition = FIELD_CONDITIONS[field.id]?.[index];
+    if (empty) return `모든 슬롯에 동물 필요 (빈 슬롯 ${empty}개)`;
+    if (!condition?.[1]) return "";
+    const [star, count] = condition;
+    return `${star ? `${star}성 이상 ` : ""}에픽 ${count}마리 필요 (현재 ${field.slots.filter(({ beast }) => beast.quality >= 5 && beast.star >= star).length}마리)`;
 }
 
 // 장착한 동물의 능력치를 이름별로 더한다. 영역 슬롯 강화 효과는 들어 있지 않다.

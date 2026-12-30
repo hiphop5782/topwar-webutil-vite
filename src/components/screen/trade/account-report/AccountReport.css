@@ -222,6 +222,7 @@
 .ar-beast header strong { color: #ffd25a; font-weight: 900; }
 .ar-beast header span { margin-left: auto; padding: 0 8px; border-radius: 999px; background: #6b7280; font-size: .7rem; font-weight: 800; }
 .ar-beast header span.on { background: #1f7a3a; }
+.ar-beast header span.off { background: #b3362d; }
 .ar-beast-name { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 8px; background: #3f4c66; color: #e8edf5; }
 .ar-beast-name b { color: var(--ar-f1); font-size: .95rem; font-weight: 900; }
 .ar-beast-name .ar-stars { font-size: .85rem; }
@@ -259,11 +260,16 @@
 .ar-field-slot i.water { background: #1f66c9; }
 .ar-field-slot i.wind { background: #1f7a3a; }
 .ar-field-slot i.earth { background: #a85a00; }
+.ar-field-slot em { position: absolute; z-index: 1; top: -1cqw; right: 2cqw; display: grid; place-items: center; width: max(16px, 5.4cqw); height: max(16px, 5.4cqw); border-radius: 50%; background: #b3362d; box-shadow: 0 0 0 1.5px #fff; font-size: max(10px, 3cqw); font-style: normal; font-weight: 900; }
+.ar-field-slot em.on { background: #1f7a3a; }
 .ar-field-plate { z-index: 1; margin-top: .4cqw; padding: .3cqw 2cqw; border-radius: 999px; background: #4b5563; font-size: max(10px, 2.9cqw); font-weight: 700; white-space: nowrap; }
 .ar-field-slot.active .ar-field-plate { background: #1f2a47; box-shadow: 0 0 0 1.5px #ffd25a; }
 .ar-field-plate b { color: #ffd25a; }
 .ar-field-slot:not(.active) .ar-field-disc { filter: grayscale(.8); opacity: .8; }
 .ar-field-slot.selected .ar-field-disc { outline: 3px solid #2fb8ff; outline-offset: 2px; }
+.ar-field-status { text-align: right; }
+.ar-field-status .on { color: #14703a; }
+.ar-field-status .off { color: #a32a22; }
 .ar-field-card { display: grid; border-radius: 10px; scroll-margin: 60px; }
 .ar-field-card.selected { box-shadow: 0 0 0 3px #2fb8ff; }
 @media (min-width: 700px) { .ar-field-split { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); } .ar-field-split .ar-field { position: sticky; top: 56px; } }
@@ -296,7 +302,10 @@
 }
 .ar-titan-effect b { display: flex; align-items: center; gap: 4px; color: #ffd25a; font-size: .78rem; font-weight: 800; }
 .ar-titan-effect b img { width: 20px; height: 20px; object-fit: contain; }
-.ar-titan-stars { margin-left: auto; font-size: .8rem; letter-spacing: 1px; white-space: nowrap; }
+.ar-titan-stars { display: inline-flex; align-items: center; margin-left: auto; white-space: nowrap; }
+.ar-titan-stars i { color: transparent; font-size: 1.05rem; font-style: normal; line-height: 1; -webkit-text-stroke: 1px #8a909c; }
+.ar-titan-stars i.edge { -webkit-text-stroke-color: #ffe27a; filter: drop-shadow(0 0 2px #ffd23f); }
+.ar-titan-stars i.full { color: #ffd23f; -webkit-text-stroke-color: #ffd23f; }
 .ar-titan-effect p { margin: 2px 0 0; font-size: .7rem; line-height: 1.35; word-break: keep-all; }
 
 /* Bag */

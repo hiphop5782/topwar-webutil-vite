@@ -1,5 +1,5 @@
 // Plain text version of the report, for pasting into a sale post or a chat.
-import { describeBoost, featuredItems, formatCount, formatPowerM, serverText, sumBeastOptions, titanEffectGrade } from "./accountReportModel";
+import { describeBoost, describeInactive, featuredItems, formatCount, formatPowerM, serverText, sumBeastOptions, titanEffectGrade } from "./accountReportModel";
 
 const HERO_GRADES = [[5, "금색"], [4, "보라"], [3, "파랑"]];
 
@@ -61,9 +61,9 @@ export function buildAccountText(report, { season = "" } = {}) {
         section(`초능력 영역 · 동물 ${formatCount(beasts.count)}마리`);
         for (const field of beasts.fields) {
             if (!field.open) { lines.push(`${field.id}영역: 잠김`); continue; }
-            lines.push(`${field.id}영역 (레벨 합계 ${field.level}, 활성 ${field.slots.filter(slot => slot.active).length}/${field.slots.length}): ${field.slots.map(slot => `Lv.${slot.level} ${slot.beast ? `${slot.beast.name} ${slot.beast.star}성` : "빈 슬롯"}`).join(", ")}`);
+            lines.push(`${field.id}영역 (레벨 합계 ${field.level}, 활성 ${field.slots.filter(slot => slot.active).length}/${field.slots.length}): ${field.slots.map(slot => `Lv.${slot.level} ${slot.beast ? `${slot.beast.name} ${slot.beast.star}성` : "빈 슬롯"}(${slot.active ? "활성" : "비활성"})`).join(", ")}`);
             const boosts = field.slots.map((slot, index) => ({ active: slot.active, boost: describeBoost(field.id, index, slot.boost) }));
-            if (boosts.some(({ boost }) => boost)) lines.push(`  영역 능력치: ${boosts.map(({ active, boost }, index) => boost && `${index + 1}번 ${boost.name} ${boost.total}${active ? "" : "(비활성)"}`).filter(Boolean).join(", ")}`);
+            if (boosts.some(({ boost }) => boost)) lines.push(`  영역 능력치: ${boosts.map(({ active, boost }, index) => boost && `${index + 1}번 ${boost.name} ${boost.total}${active ? "" : `(비활성${describeInactive(field, index) && `, ${describeInactive(field, index)}`})`}`).filter(Boolean).join(", ")}`);
         }
         const totals = sumBeastOptions(beasts);
         if (totals.length) lines.push(`장착 동물 능력치 합계: ${totals.map(total => `${total.name} ${total.value}`).join(", ")}`);
@@ -71,7 +71,7 @@ export function buildAccountText(report, { season = "" } = {}) {
 
     if (titans?.heroes.length) {
         section(`타이탄 장착 ${titans.heroes.length}명`);
-        for (const hero of titans.heroes) lines.push(`${hero.name} ${hero.equippedCount}/6: ${hero.slots.filter(gear => gear.equipped).map(gear => `${gear.name} Lv.${gear.level}${gear.effect ? `(${gear.effect.name}${gear.effect.star ? ` ${titanEffectGrade(gear.effect).text}` : ""})` : ""}`).join(", ")}`);
+        for (const hero of titans.heroes) lines.push(`${hero.name} ${hero.equippedCount}/6: ${hero.slots.filter(gear => gear.equipped).map(gear => `${gear.name} Lv.${gear.level}${gear.effect ? `(${gear.effect.name}${titanEffectGrade(gear.effect)?.text ? ` ${titanEffectGrade(gear.effect).text}` : ""})` : ""}`).join(", ")}`);
     }
 
     if (armies.length) {
