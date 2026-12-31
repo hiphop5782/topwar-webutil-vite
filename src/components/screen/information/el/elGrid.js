@@ -85,17 +85,30 @@ function getOutside() {
     return outside;
 }
 
+// 연맹을 구분하는 이니셜. 보루는 같은 글자에 번호가 붙으므로(A, A2, A3) 뒤의 숫자를 뺀다. 글자가 없는 보루는 지도에 보이는 대로 F이고, 글자가 없는 발전소와 유적은 이니셜이 없다("").
+function initialOf({ type, label }) {
+    const text = (label?.trim() || (type === "fort" ? "F" : "PS")).toUpperCase(), initial = text.replace(/[\d\s_-]+$/, "") || "#";
+    return type === "fort" || (type === "ps" && initial !== "PS") ? initial : "";
+}
+
 // 끌기 시작점에서 끝점까지 영역이 맞닿도록 가장 적은 시설로 잇는 함수를 만든다. 끄는 동안 바뀌지 않는 시작점은 미리 받아 계산을 재사용한다.
 // 기존 시설이나 유적에서 시작하거나 끝나면 거기에 붙이고, 이미 놓은 시설은 새로 짓지 않고 거쳐 갈 수 있다. 빈 곳에서 끝나면 마지막 시설이 그 지점을 덮는다.
+// 이니셜이 다른 시설은 연결 상대로 보지 않고 피해 가기만 한다. 이니셜이 없는 발전소는 어느 쪽과도 이어지며, 끌기를 시작한 시설이 있으면 그 이니셜을 따른다.
 // 결과는 새로 지을 시설의 위치 목록이고, 이을 수 없으면 null이다.
-export function createConnector(points, type, from) {
+export function createConnector(points, type, label, from) {
     const size = cells[type];
     const toArea = p => {
         const [u, v] = toTile(p);
-        return { u, v, size: cells[p.type] };
+        return { u, v, size: cells[p.type], initial: initialOf(p) };
     };
-    const owned = points.map(toArea), obstacles = [...ruins.map(toArea), ...owned];
+    const built = points.map(toArea), obstacles = [...ruins.map(toArea), ...built];
+    let initial = initialOf({ type, label });
+    const friendly = area => !initial || !area.initial || area.initial === initial;
     const start = findEnd(from);
+    // 이니셜이 다른 시설의 영역 안에서 시작하면 클릭으로 놓을 때와 똑같이 지을 수 없다.
+    if (start.fresh && isBlocked(points, { type, ...from })) return () => null;
+    initial ||= start.initial ?? "";
+    const owned = built.filter(friendly);
 
     // counts는 칸마다 그 자리에 시설을 지어 시작점과 이으려면 필요한 새 시설 수(그 시설 포함, 0은 아직 모름), roots는 그 줄이 뻗어 나온 기존 영역이다.
     const closed = getOutside().slice(), counts = new Uint16Array(closed.length), roots = new Int16Array(closed.length);
@@ -173,7 +186,7 @@ export function createConnector(points, type, from) {
 
     function findEnd(point) {
         const [u, v] = toTile(point), spot = { u, v, size, fresh: true };
-        return obstacles.filter(p => distance(p, spot) < reach(p, spot) - overlapLimit).sort((a, b) => distance(a, spot) - distance(b, spot))[0] ?? spot;
+        return obstacles.filter(p => friendly(p) && distance(p, spot) < reach(p, spot) - overlapLimit).sort((a, b) => distance(a, spot) - distance(b, spot))[0] ?? spot;
     }
 
     // 마지막 시설부터 거꾸로 짚어 가며 곧은 줄에 가장 가까운 배치를 고른다. 새 시설끼리도 1칸 넘게 겹치면 다른 후보로 바꾼다.

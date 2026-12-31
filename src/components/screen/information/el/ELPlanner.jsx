@@ -268,7 +268,7 @@ export default function ELPlanner() {
                 return;
             }
         }
-        const connect = event.button === 0 && status === "ready" && colors[mode] && createConnector(points, mode, snap(x, y));
+        const connect = event.button === 0 && status === "ready" && colors[mode] && createConnector(points, mode, label, snap(x, y));
         drag.current = { active: [0, 2].includes(event.button), moved: false, touch, connect, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop };
     }
 
