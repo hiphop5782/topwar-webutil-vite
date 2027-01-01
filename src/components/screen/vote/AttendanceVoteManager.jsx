@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFirebase } from "@src/hooks/useFirebase";
+import VoteChoiceColors from "./VoteChoiceColors";
 import { useParams } from "react-router-dom";
 import { FaPlay, FaStop, FaUpload, FaXmark } from "react-icons/fa6";
 import { toast } from "react-toastify";
@@ -204,6 +205,7 @@ export default function AttendanceVoteManager() {
         </div>
 
         {vote !== null && (<>
+        {!finalVote(vote) && loadedAccess && <VoteChoiceColors key={loadedAccess.uuid} uuid={loadedAccess.uuid} vote={vote} access={loadedAccess} disabled={changing || deleting} onBusy={setChanging} />}
         <div className="d-flex gap-2 mt-3">
             {vote.serverId && <LanguageRouterLink className="btn btn-outline-primary" to={`/vote/cast/${vote.serverId}`}>서버 투표 내역</LanguageRouterLink>}
             <LanguageRouterLink className="btn btn-outline-secondary" to={vote.serverId ? `/vote/cast/${vote.serverId}/${loadedAccess.uuid}` : `/vote/cast/${loadedAccess.uuid}`}>투표 화면</LanguageRouterLink>

@@ -77,6 +77,17 @@ const errors = [];
 console.error = (...args) => errors.push(args);
 try {
     const reset = () => { data = poll(); writes = []; docError = transactionError = snapshotError = null; };
+    reset(); data.password = 'secret'; data.choices[0].players = [user]; data.choices[0].currentCount = 1;
+    await api.updateVoteChoiceColor('id', 'secret', 1, '#123abc');
+    assert.deepEqual(writes[0].choices[0], { ...data.choices[0], color: '#123abc' });
+    for (const setup of [() => { data.password = 'other'; }, () => { data.status = 'archiving'; }, () => { data.status = 'archived'; }, () => { data.choices = []; }]) {
+        reset(); data.password = 'secret'; setup();
+        await assert.rejects(() => api.updateVoteChoiceColor('id', 'secret', 1, '#123abc'));
+        assert.equal(writes.length, 0);
+    }
+    reset(); data.password = 'secret';
+    await assert.rejects(() => api.updateVoteChoiceColor('id', 'secret', 1, 'red'));
+    assert.equal(writes.length, 0);
     reset();
     assert.equal(await api.castVote('id', 1, user), true);
     assert.equal(writes[0].choices[0].players[0].nickname, user.nickname);

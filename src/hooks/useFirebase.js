@@ -308,5 +308,19 @@ export const useFirebase = () => {
         }
     };
 
-    return { saveVote, getVote, getVoteManager, getVoteHistory, getVoteRoster, castVote, closeVoteManually, openVoteManually, endVote, deletePlayerFromVote, getGuildChangePreview, restrictVoteToGuild};
+    const updateVoteChoiceColor = async (voteId, password, choiceNo, color) => {
+        if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error("올바른 색상을 선택하세요.");
+        await runTransaction(db, async transaction => {
+            const voteRef = doc(db, "votes", voteId);
+            const snapshot = await transaction.get(voteRef);
+            if (!snapshot.exists()) throw new Error("투표를 찾을 수 없습니다.");
+            const data = snapshot.data();
+            const upgrade = await authorizeAdmin(data, password);
+            if (finalVote(data)) throw new Error("최종 종료된 투표는 수정할 수 없습니다.");
+            if (!data.choices.some(choice => choice.no === choiceNo)) throw new Error("투표 항목을 찾을 수 없습니다.");
+            transaction.update(voteRef, { ...upgrade, choices: data.choices.map(choice => choice.no === choiceNo ? { ...choice, color } : choice) });
+        });
+        return true;
+    };
+    return { saveVote, getVote, getVoteManager, getVoteHistory, getVoteRoster, castVote, closeVoteManually, openVoteManually, endVote, deletePlayerFromVote, getGuildChangePreview, restrictVoteToGuild, updateVoteChoiceColor};
 };
